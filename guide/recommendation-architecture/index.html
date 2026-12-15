@@ -2721,10 +2721,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#priority-tags" class="md-nav__link">
+  <a href="#priority-measured-axis" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Priority Tags
+        Priority → Measured Axis
       
     </span>
   </a>
@@ -2815,10 +2815,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#phase-b-scoring-top-candidates" class="md-nav__link">
+  <a href="#phase-b-scoring" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Phase B -- Scoring (top candidates)
+        Phase B -- Scoring
       
     </span>
   </a>
@@ -3224,10 +3224,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#priority-tags" class="md-nav__link">
+  <a href="#priority-measured-axis" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Priority Tags
+        Priority → Measured Axis
       
     </span>
   </a>
@@ -3318,10 +3318,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#phase-b-scoring-top-candidates" class="md-nav__link">
+  <a href="#phase-b-scoring" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Phase B -- Scoring (top candidates)
+        Phase B -- Scoring
       
     </span>
   </a>
@@ -3451,6 +3451,8 @@
         O3["explanation"]
         O4["alternatives\[\]"]
         O5["confidence"]
+        O6["feature_range"]
+        O7["scale_warning"]
     end
 
     INPUT --&gt; KB --&gt; OUTPUT</code></pre>
@@ -3727,9 +3729,9 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 
         S2 --&gt; S3
 
-        subgraph S3["Step 3 — Priority Matching"]
+        subgraph S3["Step 3 — Empirical Priority Match"]
             direction TB
-            PR["+0.10 per tag _W_PRIORITY_PER_TAG (max 2 tags)&lt;br/&gt;user's priority mapped to tags via _PRIORITY_TAG_MAP&lt;br/&gt;each tag found in best_for adds +0.10"]
+            PR["+0.30 × evidence _W_EVIDENCE&lt;br/&gt;the encoding's measured benchmark value on the&lt;br/&gt;user's priority, min-max normalised to 0 – 1&lt;br/&gt;&lt;i&gt;Only when n_features ≤ 8 (_EVIDENCE_MAX_FEATURES)&lt;/i&gt;"]
         end
 
         S3 --&gt; S4
@@ -3767,7 +3769,6 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
         subgraph S8["Step 8 — Feature Count"]
             direction TB
             LOG["+0.15 _W_LOGARITHMIC_BONUS&lt;br/&gt;n_features &gt; 8 AND&lt;br/&gt;qubit_scaling == 'logarithmic'"]
-            ACC["+0.12 _W_ACCURACY_DEFAULT_BONUS&lt;br/&gt;priority == 'accuracy' AND encoding is&lt;br/&gt;the default for this feature range"]
             SMALL["+0.03 _W_SMALL_FEATURE_BONUS&lt;br/&gt;n_features &lt;= 4 AND&lt;br/&gt;max_features &gt;= n_features"]
         end
 
@@ -3783,11 +3784,11 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 <h3 id="weight-hierarchy">Weight Hierarchy<a class="headerlink" href="#weight-hierarchy" title="Anchor link to this section">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Step 1 bonuses  (0.10 – 0.50)  ██████████████████████████  Structural match — "this encoding EXISTS for your use case"
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Step 2 penalty  (-0.20)        ████████                    Binary mismatch — "wrong data type assumption"
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Step 3 bonuses  (0.10 – 0.20)  ██████████                  Priority match — "this encoding FITS your priorities"
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Step 3 evidence (0.00 – 0.30)  ███████████████             Measured priority — "the benchmark MEASURED this encoding best" (≤ 8 features)
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Step 4–5 bonuses(0.35 – 0.36)  ██████████████████          Domain match — "this encoding is DESIGNED for your domain"
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Step 6 bonus    (0.04)         ██                          Task match — "small nudge for task-relevant encodings"
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Step 7 mixed    (-0.15 – +0.10)████████                    Hardware — "NISQ bonus / deep penalty / avoid_when penalty"
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>Step 8 bonuses  (0.03 – 0.15)  ██████                      Feature count — "qubit efficiency tiebreakers"
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>Step 8 bonuses  (0.03 – 0.15)  ██████                      Feature count — "qubit efficiency"
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>Step 9 bonus    (0.03)         ██                          Sample count — "prefer cheap for tiny datasets"
 </span></code></pre></div>
 <div class="admonition info">
@@ -3797,14 +3798,16 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 <hr />
 <h2 id="tag-mappings">Tag Mappings<a class="headerlink" href="#tag-mappings" title="Anchor link to this section">&para;</a></h2>
 <p>The user's string parameters are expanded into <code>best_for</code> tags for matching.</p>
-<h3 id="priority-tags">Priority Tags<a class="headerlink" href="#priority-tags" title="Anchor link to this section">&para;</a></h3>
+<h3 id="priority-measured-axis">Priority → Measured Axis<a class="headerlink" href="#priority-measured-axis" title="Anchor link to this section">&para;</a></h3>
+<p>The user's priority is not matched against tags: Step 3 scores it by the benchmark axis that measures it (<code>encoding_atlas.guide._evidence</code>), normalised across the 16 encodings so the best-measured encoding scores 1 and the worst 0.</p>
 <pre class="mermaid"><code>flowchart LR
-    subgraph "User Priority → Matched Tags"
-        SPEED["priority = 'speed'"] --&gt; SPEED_TAGS["speed, simplicity"]
-        NOISE["priority = 'noise_resilience'"] --&gt; NOISE_TAGS["nisq_hardware, native_gates,&lt;br/&gt;noise_resilience"]
-        TRAIN["priority = 'trainability'"] --&gt; TRAIN_TAGS["trainability, task_specific,&lt;br/&gt;optimization"]
-        ACC["priority = 'accuracy'"] --&gt; ACC_TAGS["expressibility, quantum_advantage,&lt;br/&gt;universal_approximation,&lt;br/&gt;kernel_methods"]
+    subgraph "User Priority → Atlas Metric"
+        ACC["priority = 'accuracy'"] --&gt; ACC_M["max(vqc_accuracy, kernel_accuracy)&lt;br/&gt;each at the feature range the benchmark&lt;br/&gt;selected by nested cross-validation"]
+        TRAIN["priority = 'trainability'"] --&gt; TRAIN_M["trainability_estimate&lt;br/&gt;(at the encoding's operating range)"]
+        SPEED["priority = 'speed'"] --&gt; SPEED_M["depth, inverted"]
+        NOISE["priority = 'noise_resilience'"] --&gt; NOISE_M["noise_resilience&lt;br/&gt;(at [0, 2π])"]
     end</code></pre>
+<p>The evidence was measured on circuits of 2–8 qubits, so it is applied only up to 8 features; wider problems are scored by the rule base alone, where qubit-count scaling decides. Accuracy is accuracy <em>at a range</em>: every <code>Recommendation</code> carries <code>feature_range</code>, the range its encoding's best measured accuracy was obtained at.</p>
 <h3 id="problem-structure-tags">Problem Structure Tags<a class="headerlink" href="#problem-structure-tags" title="Anchor link to this section">&para;</a></h3>
 <pre class="mermaid"><code>flowchart LR
     subgraph "Problem Structure → Matched Tags"
@@ -3869,13 +3872,18 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
     L5 -- "custom_pauli" --&gt; PFM([pauli_feature_map])
     L5 -- "none" --&gt; L6{"&lt;b&gt;Level 6&lt;/b&gt;&lt;br/&gt;priority?"}
 
-    L6 -- "speed" --&gt; ANGLE([angle])
-    L6 -- "noise_resilience" --&gt; HWE([hardware_efficient])
-    L6 -- "trainability" --&gt; DRU([data_reuploading])
+    L6 -- "speed / trainability" --&gt; L6A{"n_features?"}
+    L6 -- "noise_resilience" --&gt; L6B{"n_features?"}
     L6 -- "accuracy" --&gt; L7{"&lt;b&gt;Level 7&lt;/b&gt;&lt;br/&gt;n_features?"}
 
-    L7 -- "&lt;= 4" --&gt; IQP([iqp])
-    L7 -- "5 – 8" --&gt; ZZ([zz_feature_map])
+    L6A -- "1 or 5 – 8" --&gt; ANGLE([angle])
+    L6A -- "2 – 4" --&gt; HOA2([higher_order_angle])
+    L6A -- "&gt; 8" --&gt; AMP2([amplitude])
+    L6B -- "1" --&gt; ANGLE2([angle])
+    L6B -- "2 – 8" --&gt; HOA3([higher_order_angle])
+    L6B -- "&gt; 8" --&gt; AMP3([amplitude])
+
+    L7 -- "&lt;= 8" --&gt; PFM2([pauli_feature_map])
     L7 -- "&gt; 8" --&gt; AMP([amplitude])
 
     style BASIS fill:#4a9,stroke:#333,color:#fff
@@ -3889,15 +3897,17 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
     style HOA fill:#4a9,stroke:#333,color:#fff
     style PFM fill:#4a9,stroke:#333,color:#fff
     style ANGLE fill:#4a9,stroke:#333,color:#fff
-    style HWE fill:#4a9,stroke:#333,color:#fff
-    style DRU fill:#4a9,stroke:#333,color:#fff
+    style ANGLE2 fill:#4a9,stroke:#333,color:#fff
+    style HOA2 fill:#4a9,stroke:#333,color:#fff
+    style HOA3 fill:#4a9,stroke:#333,color:#fff
+    style AMP2 fill:#4a9,stroke:#333,color:#fff
+    style AMP3 fill:#4a9,stroke:#333,color:#fff
+    style PFM2 fill:#4a9,stroke:#333,color:#fff
     style DRU2 fill:#4a9,stroke:#333,color:#fff
-    style IQP fill:#4a9,stroke:#333,color:#fff
-    style ZZ fill:#4a9,stroke:#333,color:#fff
     style AMP fill:#4a9,stroke:#333,color:#fff</code></pre>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>All 16 encodings are reachable. <code>data_reuploading</code> is reachable by <strong>two</strong> distinct paths: <code>problem_structure="time_series"</code> (Level 4) and <code>priority="trainability"</code> (Level 6).</p>
+<p>Thirteen encodings are leaves; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are not, because the recommender ranks none of them first for a general-purpose query. Levels 6–7 reproduce the recommender's choice for classification on a simulator at every feature count, except trainability with a single feature (the recommender picks <code>iqp</code> there; the tree keeps <code>angle</code>).</p>
 </div>
 <hr />
 <h2 id="recommender-vs-decision-tree">Recommender vs Decision Tree<a class="headerlink" href="#recommender-vs-decision-tree" title="Anchor link to this section">&para;</a></h2>
@@ -3947,7 +3957,7 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 </tr>
 <tr>
 <td><strong>Consistency</strong></td>
-<td>Top pick usually agrees with decision tree</td>
+<td>Agrees with the tree in the default context (one documented exception)</td>
 <td>Always deterministic</td>
 </tr>
 </tbody>
@@ -3982,39 +3992,38 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 </span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>cyclic_equivariant  — requires symmetry=cyclic → ELIMINATED
 </span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>swap_equivariant    — requires symmetry=perm.  → ELIMINATED
 </span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>Candidates: 11 survive
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>Candidates: 10 survive
 </span></code></pre></div>
-<h3 id="phase-b-scoring-top-candidates">Phase B -- Scoring (top candidates)<a class="headerlink" href="#phase-b-scoring-top-candidates" title="Anchor link to this section">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Encoding            Step 1   Step 2  Step 3       Step 6     Step 7           Step 8       Total
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>                    (precon) (bin)   (priority)   (task)     (hardware)       (feat. cnt)
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>──────────          ──────── ──────  ──────────   ──────     ────────────     ───────────  ─────
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>iqp                 +0.00    —       +0.20        +0.04      -0.08 (avoid)    +0.03        ≈ 0.19
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>                                     (2 acc tags) (classif)  (noisy_hw+nisq)  (small feat)
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>zz_feature_map      +0.00    —       +0.10        +0.04      +0.00            +0.12        ≈ 0.26
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>                                     (kernel)     (classif)                   (acc default)
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>pauli_feature_map   +0.00    —       +0.10        +0.00      +0.00            +0.03        ≈ 0.13
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>                                     (kernel)                                 (small feat)
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>data_reuploading    +0.00    —       +0.10        +0.00      -0.15 (deep)     +0.00        ≈ 0.00
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>                                     (univ.)                  -0.08 (avoid)
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>hardware_efficient  +0.00    —       +0.00        +0.00      +0.10 (nisq)     +0.00        ≈ 0.10
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>amplitude           +0.00    —       +0.00        +0.00      -0.15 (deep)     +0.00        ≈ 0.00
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>                                                              -0.08 (avoid)
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>angle               +0.00    —       +0.00        +0.00      +0.00            +0.00        ≈ 0.00
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>hamiltonian         +0.00    —       +0.00        +0.00      -0.15 (deep)     +0.00        ≈ 0.00
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>                                                              -0.08 (avoid)
+<h3 id="phase-b-scoring">Phase B -- Scoring<a class="headerlink" href="#phase-b-scoring" title="Anchor link to this section">&para;</a></h3>
+<p>Step 3 contributes <code>0.30 × evidence</code>, where the evidence is each encoding's best measured accuracy normalised across the atlas; the other steps come from the rule base. Values are those of the bundled atlas.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Encoding            Step 3 (evidence)   Step 6 (task)   Step 7 (hardware)          Total
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>──────────          ─────────────────   ─────────────   ─────────────────          ─────
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>angle               +0.245              —               +0.10 (nisq)               0.345
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>hardware_efficient  +0.243              —               +0.10 (nisq)               0.343
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>zz_feature_map      +0.271              +0.04 (classif) —                          0.311
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>pauli_feature_map   +0.271              +0.04 (classif) —                          0.311
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>qaoa                +0.294              —               —                          0.294
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>iqp                 +0.250              +0.04 (classif) -0.08 (avoid)              0.210
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>higher_order_angle  +0.177              —               —                          0.177
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>hamiltonian         +0.273              —               -0.15 (deep), -0.08 (avoid) 0.043
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>data_reuploading    +0.243              —               -0.15 (deep), -0.08 (avoid) 0.013
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>amplitude           +0.048              —               -0.15 (deep), -0.08 (avoid) 0.000 (clamped)
 </span></code></pre></div>
 <h3 id="result">Result<a class="headerlink" href="#result" title="Anchor link to this section">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">Recommendation</span><span class="p">(</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">encoding_name</span>  <span class="o">=</span> <span class="s2">"zz_feature_map"</span><span class="p">,</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">explanation</span>    <span class="o">=</span> <span class="s2">"ZZ Feature Map provides standard pairwise feature interactions ..."</span><span class="p">,</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">alternatives</span>   <span class="o">=</span> <span class="p">[</span><span class="s2">"iqp"</span><span class="p">,</span> <span class="s2">"pauli_feature_map"</span><span class="p">,</span> <span class="s2">"hardware_efficient"</span><span class="p">],</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">confidence</span>     <span class="o">=</span> <span class="mf">0.63</span><span class="p">,</span>    <span class="c1"># lower band — weak soft match only</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">encoding_name</span>  <span class="o">=</span> <span class="s2">"angle"</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">explanation</span>    <span class="o">=</span> <span class="s2">"Angle encoding provides O(1) depth with simple rotations, ideal for "</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                     <span class="s2">"accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum "</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>                     <span class="s2">"kernel, features min-max scaled into [0, π]]"</span><span class="p">,</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">alternatives</span>   <span class="o">=</span> <span class="p">[</span><span class="s2">"hardware_efficient"</span><span class="p">,</span> <span class="s2">"pauli_feature_map"</span><span class="p">,</span> <span class="s2">"zz_feature_map"</span><span class="p">],</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">confidence</span>     <span class="o">=</span> <span class="mf">0.70</span><span class="p">,</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">scale_warning</span>  <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">feature_range</span>  <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">3.141592653589793</span><span class="p">),</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition example">
-<p class="admonition-title">Why the low confidence?</p>
-<p>No Step 1 bonuses fired because the user didn't specify symmetry, data type constraints, or trainable. The system is saying: <em>"ZZ Feature Map is my best guess, but I'm not very confident because your requirements are generic."</em></p>
-<p>The <code>avoid_when</code> penalty (Step 7) penalises IQP on real hardware (<code>"noisy_hardware"</code> and <code>"nisq_hardware"</code> in its <code>avoid_when</code> tags), allowing ZZ Feature Map to overtake it despite IQP having more priority tag matches.</p>
+<p class="admonition-title">Why angle, on hardware?</p>
+<p>On a simulator the same query returns <code>pauli_feature_map</code>: its kernel accuracy, with features scaled into <span class="arithmatex">\([0, \pi/4]\)</span>, is the best measured among the general-purpose candidates. On real hardware the NISQ bonus (Step 7) goes to the shallow, native-gate encodings, and <code>angle</code> — rank 1 on the benchmark's composite score — edges out <code>hardware_efficient</code> by 0.002. Margins this small are what the confidence score reports: no Step 1 bonus fired, because the query states no structural constraint.</p>
 </div>
 
 

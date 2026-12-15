@@ -3169,6 +3169,10 @@
 <h1 id="encoding-properties">Encoding Properties<a class="headerlink" href="#encoding-properties" title="Anchor link to this section">&para;</a></h1>
 <p>Every quantum encoding can be characterised by a set of measurable properties that determine its suitability for a given task. The Quantum Encoding Atlas computes these properties automatically through the <code>analysis</code> module and exposes them via the <code>EncodingProperties</code> dataclass.</p>
 <p>This page defines each property, explains what it measures, and provides intuition for how to interpret the values.</p>
+<div class="admonition info">
+<p class="admonition-title">Input-dependent properties depend on the input range</p>
+<p>Expressibility, entanglement capability and trainability are averages over inputs drawn uniformly from <code>input_range</code> (default <span class="arithmatex">\([0, 2\pi]\)</span>), so they describe an encoding <em>together with</em> the range its features are scaled into. The bundled atlas reports each one at the encoding's operating range — the feature range the benchmark <a href="../feature-scaling/#how-the-benchmark-selects-the-range">selected for it</a> — and again at <span class="arithmatex">\([0, 2\pi]\)</span> under a <code>_reference</code> name (<code>expressibility_reference</code>, ...), the range at which every encoding can be compared with every other and with <code>profile_encoding</code>.</p>
+</div>
 <hr />
 <h2 id="property-summary">Property Summary<a class="headerlink" href="#property-summary" title="Anchor link to this section">&para;</a></h2>
 <table>

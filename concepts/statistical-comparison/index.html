@@ -3197,12 +3197,13 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">compare_over_datasets</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
 </span></code></pre></div>
+<p>On the atlas's quantum-kernel accuracies, each encoding at the feature range the benchmark <a href="../feature-scaling/#how-the-benchmark-selects-the-range">selected for it</a>:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>15 methods over 8 datasets
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  Friedman chi2(14) = 79.093, p = 4.17e-11
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  Iman-Davenport F(14, 98) = 16.825, p = 3.26e-20
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  omnibus rejects at alpha = 0.05; nemenyi CD = 7.583 over a rank range of 11.19
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  best: angle (rank 2.81)
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  separated from best: 5/14 -&gt; ['basis', 'iqp', 'pauli_feature_map', 'zz_feature_map', 'hamiltonian_encoding']
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  Friedman chi2(14) = 33.024, p = 0.00286
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  Iman-Davenport F(14, 98) = 2.927, p = 0.000959
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  omnibus rejects at alpha = 0.05; nemenyi CD = 7.583 over a rank range of 9.12
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  best: cyclic_equivariant (rank 4.62)
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  separated from best: 1/14 -&gt; ['basis']
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  excluded (incomplete): so2_equivariant lacks ['breast_cancer', 'digits_01', 'iris', 'wine']
 </span></code></pre></div>
 <div class="admonition warning">
@@ -3227,17 +3228,17 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <tbody>
 <tr>
 <td style="text-align: left;">SO(2), VQC</td>
-<td style="text-align: right;">10.50</td>
-<td style="text-align: right;"><strong>5.00</strong></td>
+<td style="text-align: right;">12.88</td>
+<td style="text-align: right;"><strong>9.75</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">SO(2), kernel-SVM</td>
-<td style="text-align: right;">10.19</td>
-<td style="text-align: right;"><strong>4.38</strong></td>
+<td style="text-align: right;">13.38</td>
+<td style="text-align: right;"><strong>10.75</strong></td>
 </tr>
 </tbody>
 </table>
-<p>The encoding moves from the bottom half to the top third, and every <em>other</em> encoding's rank is unchanged — the distortion falls entirely on the method with the missing cells.</p>
+<p>Imputing zeros costs the encoding about three ranks for being <em>inapplicable</em> rather than for performing badly, and the distortion falls entirely on the method with the missing cells.</p>
 <p>So nothing is imputed. Incomplete methods are excluded and <strong>named</strong>, so the exclusion is reported rather than silent:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">result</span><span class="o">.</span><span class="n">excluded</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1"># {'so2_equivariant': ('breast_cancer', 'digits_01', 'iris', 'wine')}</span>
@@ -3245,7 +3246,7 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <p>Their descriptive ranks are still available, with a caveat that matters:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.benchmark</span><span class="w"> </span><span class="kn">import</span> <span class="n">average_ranks</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">average_ranks</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="s2">"available"</span><span class="p">)[</span><span class="s2">"so2_equivariant"</span><span class="p">]</span>  <span class="c1"># 4.38</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">average_ranks</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="s2">"available"</span><span class="p">)[</span><span class="s2">"so2_equivariant"</span><span class="p">]</span>  <span class="c1"># 10.75</span>
 </span></code></pre></div>
 <div class="admonition danger">
 <p class="admonition-title">Descriptive ranks are not on a common scale</p>
@@ -3254,7 +3255,7 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <hr />
 <h2 id="read-the-critical-difference-before-the-diagram">Read the critical difference before the diagram<a class="headerlink" href="#read-the-critical-difference-before-the-diagram" title="Anchor link to this section">&para;</a></h2>
 <p><code>CD</code> scales as <span class="arithmatex">\(\sqrt{k(k+1)/6N}\)</span>: it grows with the number of methods and shrinks only with the square root of the number of <em>datasets</em>. Adding encodings costs resolution; the only way to buy it back is more datasets.</p>
-<p>At the atlas's <span class="arithmatex">\(k = 15\)</span>, <span class="arithmatex">\(N = 8\)</span>, <code>CD = 7.58</code> against a total rank range of <code>11.19</code>. Two thirds of the scale is consumed by the critical difference, and only 5 of 14 encodings separate from the best. That is the honest headline, and it is a statement about the size of the suite as much as about the encodings.</p>
+<p>At the atlas's <span class="arithmatex">\(k = 15\)</span>, <span class="arithmatex">\(N = 8\)</span>, <code>CD = 7.58</code> against a total rank range of <code>9.12</code>. Most of the scale is consumed by the critical difference, and only 1 of 14 encodings separates from the best. That is the honest headline, and it is a statement about the size of the suite as much as about the encodings — with every encoding's feature range selected, the kernels lie close together.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.benchmark</span><span class="w"> </span><span class="kn">import</span> <span class="n">critical_difference</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">critical_difference</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>    <span class="c1"># 7.583</span>

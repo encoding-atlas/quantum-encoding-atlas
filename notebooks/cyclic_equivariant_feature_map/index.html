@@ -10871,10 +10871,10 @@ print("  - Features where cyclic permutation is a meaningful symmetry")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Recommendation for n_features=4, classification, accuracy:
-  Encoding:     iqp
-  Explanation:  IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods
-  Alternatives: ['data_reuploading', 'zz_feature_map', 'pauli_feature_map']
-  Confidence:   0.74
+  Encoding:     pauli_feature_map
+  Explanation:  Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
+  Alternatives: ['zz_feature_map', 'iqp', 'qaoa']
+  Confidence:   0.6913504923091662
 
 Note: CyclicEquivariantFeatureMap is ideal when you have:
   - Periodic signals (time series with cyclical patterns)

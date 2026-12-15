@@ -3168,7 +3168,11 @@
 
 <h1 id="screening-encodings-on-your-data">Screening Encodings on Your Data<a class="headerlink" href="#screening-encodings-on-your-data" title="Anchor link to this section">&para;</a></h1>
 <p><a href="../which-encoding/"><code>recommend_encoding</code></a> answers from <em>metadata</em> — how many features you have, which task, which hardware. It never looks at your data.</p>
-<p>But the benchmark's central positive result is about a quantity computed <strong>on your data</strong>: the centered kernel-target alignment tracks downstream kernel accuracy closely (Spearman ρ = 0.91, p ≈ 3×10⁻⁴⁸, positive and significant on all eight datasets). <code>screen_encodings</code> turns that result into the workflow it implies — score every candidate on your own <code>(X, y)</code>, train only the ones that score well.</p>
+<p>But the benchmark's central positive result is about a quantity computed <strong>on your data</strong>: at a fixed feature range, the centered kernel-target alignment tracks downstream kernel accuracy closely (Spearman ρ = 0.91, p ≈ 1×10⁻⁴⁷ at <span class="arithmatex">\([0, 2\pi]\)</span>, positive and significant on all eight datasets). <code>screen_encodings</code> turns that result into the workflow it implies — score every candidate on your own <code>(X, y)</code>, train only the ones that score well.</p>
+<div class="admonition note">
+<p class="admonition-title">Alignment ranks encodings at one range; it says less once ranges are tuned</p>
+<p>When each encoding is scaled into the range the benchmark <a href="../../concepts/feature-scaling/#how-the-benchmark-selects-the-range">selected for it</a>, accuracies bunch together and alignment's correlation with accuracy falls to ρ = 0.49 over (encoding, dataset) pairs — and to none at all across the encodings' averages. Much of alignment's predictive power at a fixed range lies in recognising encoding–range pairs that fail. Screen the range too (<code>feature_ranges=</code>), and treat the result as a shortlist.</p>
+</div>
 <hr />
 <h2 id="the-30-second-version">The 30-second version<a class="headerlink" href="#the-30-second-version" title="Anchor link to this section">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.benchmark</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset</span>
@@ -3196,48 +3200,49 @@
 <hr />
 <h2 id="read-it-as-a-shortlist-not-an-oracle">Read it as a shortlist, not an oracle<a class="headerlink" href="#read-it-as-a-shortlist-not-an-oracle" title="Anchor link to this section">&para;</a></h2>
 <p>This is the most important thing to know about screening, and it is worth being blunt about.</p>
-<p>On the benchmark's eight datasets:</p>
+<p>On the benchmark's eight datasets, with every encoding's features scaled into <span class="arithmatex">\([0, 2\pi]\)</span> — screening data as supplied, at one range:</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;">Strategy</th>
-<th style="text-align: right;">Mean accuracy</th>
+<th style="text-align: right;">Mean kernel accuracy</th>
 <th style="text-align: right;">Regret vs. oracle</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align: left;">Oracle (best encoding per dataset)</td>
-<td style="text-align: right;">0.974</td>
+<td style="text-align: right;">0.971</td>
 <td style="text-align: right;">—</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Alignment top-3 shortlist</strong></td>
-<td style="text-align: right;"><strong>0.973</strong></td>
-<td style="text-align: right;"><strong>0.001</strong></td>
+<td style="text-align: right;"><strong>0.970</strong></td>
+<td style="text-align: right;"><strong>0.0004</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">Alignment top-1</td>
-<td style="text-align: right;">0.960</td>
+<td style="text-align: right;">0.957</td>
 <td style="text-align: right;">0.014</td>
 </tr>
 <tr>
 <td style="text-align: left;">Always use <code>angle</code></td>
-<td style="text-align: right;">0.958</td>
-<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.956</td>
+<td style="text-align: right;">0.015</td>
 </tr>
 <tr>
 <td style="text-align: left;">Random pick</td>
-<td style="text-align: right;">0.815</td>
-<td style="text-align: right;">0.159</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.157</td>
 </tr>
 </tbody>
 </table>
-<p><strong>The single highest-aligned encoding is not meaningfully better than just defaulting to <code>angle</code></strong> (0.960 vs. 0.958). What screening buys you is the <em>shortlist</em>: taking the top three lands within 0.1 percentage points of the best achievable, while training three encodings instead of sixteen.</p>
+<p><strong>The single highest-aligned encoding is not meaningfully better than just defaulting to <code>angle</code></strong> (0.957 vs. 0.956). What screening buys you is the <em>shortlist</em>: taking the top three lands within 0.1 percentage points of the best achievable, while training three encodings instead of sixteen.</p>
+<p>With each encoding scaled into the range the benchmark <a href="../../concepts/feature-scaling/#how-the-benchmark-selects-the-range">selected for it</a>, the picture compresses: a random pick already scores 0.953, the top-1 alignment pick 0.955 falls below always-<code>angle</code> at 0.962, and the top-3 shortlist reaches 0.973 against an oracle's 0.979. Once ranges are right, the shortlist — not the single top pick — is still what alignment is good for.</p>
 <p>That is also exactly what the study prescribes — score, keep the ones that do well, train only those. <code>result.top()</code> defaults to 3 for this reason.</p>
 <div class="admonition warning">
 <p class="admonition-title">Where it can miss</p>
-<p>On <code>moons</code>, the alignment shortlist tops out at 0.890 against an oracle of 0.945. Alignment is a strong predictor, not a proof. Screening narrows the search; it does not replace measuring.</p>
+<p>With ranges selected, on <code>circles</code> the alignment shortlist tops out at 0.950 against an oracle of 0.985. Alignment is a strong predictor, not a proof. Screening narrows the search; it does not replace measuring.</p>
 </div>
 <p>The other reason to screen is <strong>adaptivity</strong>. The always-<code>angle</code> baseline looks strong partly because the benchmark's eight datasets are low-dimensional and mostly easy. When your data does not resemble them, the ranking moves — and that is precisely when a metadata-only recommendation is least reliable.</p>
 <hr />
@@ -3314,12 +3319,13 @@
 <p>It is computed from the same kernel, so it costs no extra simulation — and it deliberately <strong>does not affect the ranking</strong>. At a fixed circuit width, alignment already ranks the Haar-floor encodings last on its own, so a concentration veto would be redundant. Its value is telling you whether the ranking will survive at <em>wider</em> circuits.</p>
 <hr />
 <h2 id="screening-vs-the-atlas">Screening vs. the atlas<a class="headerlink" href="#screening-vs-the-atlas" title="Anchor link to this section">&para;</a></h2>
-<p>The benchmark's own measured alignment ships as a queryable column, so you can compare your data against it:</p>
+<p>The benchmark's own measured alignment ships as a queryable column, so you can compare your data against it. <code>kernel_target_alignment</code> is measured at each encoding's selected kernel range; <code>kernel_target_alignment_reference</code> at <span class="arithmatex">\([0, 2\pi]\)</span>, where every encoding shares one range:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">rank_encodings</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">rank_encodings</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="s2">"kernel_target_alignment"</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"kernel_target_alignment"</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">rank_encodings</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="s2">"kernel_target_alignment_reference"</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"kernel_target_alignment_reference"</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
 </span></code></pre></div>
+<p>At <span class="arithmatex">\([0, 2\pi]\)</span>:</p>
 <table>
 <thead>
 <tr>
@@ -3333,119 +3339,119 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>amplitude</code></td>
-<td style="text-align: right;">0.521</td>
-<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">0.520</td>
+<td style="text-align: right;">0.911</td>
 <td style="text-align: right;">—</td>
-<td style="text-align: right;">5</td>
+<td style="text-align: right;">13</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>angle</code></td>
-<td style="text-align: right;">0.486</td>
-<td style="text-align: right;">0.958</td>
-<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">0.476</td>
+<td style="text-align: right;">0.956</td>
+<td style="text-align: right;">0.933</td>
 <td style="text-align: right;">1</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>so2_equivariant</code></td>
-<td style="text-align: right;">0.447</td>
+<td style="text-align: right;">0.449</td>
 <td style="text-align: right;">0.895</td>
-<td style="text-align: right;">0.650</td>
+<td style="text-align: right;">0.570</td>
 <td style="text-align: right;">11</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>cyclic_equivariant</code></td>
-<td style="text-align: right;">0.374</td>
-<td style="text-align: right;">0.954</td>
+<td style="text-align: right;">0.373</td>
+<td style="text-align: right;">0.945</td>
 <td style="text-align: right;">0.989</td>
-<td style="text-align: right;">4</td>
+<td style="text-align: right;">7</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>qaoa</code></td>
-<td style="text-align: right;">0.344</td>
+<td style="text-align: right;">0.339</td>
 <td style="text-align: right;">0.917</td>
-<td style="text-align: right;">0.981</td>
-<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.984</td>
+<td style="text-align: right;">10</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>swap_equivariant</code></td>
-<td style="text-align: right;">0.317</td>
-<td style="text-align: right;">0.835</td>
-<td style="text-align: right;">0.860</td>
-<td style="text-align: right;">2</td>
+<td style="text-align: right;">0.306</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">4</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>hardware_efficient</code></td>
-<td style="text-align: right;">0.290</td>
-<td style="text-align: right;">0.863</td>
+<td style="text-align: right;">0.279</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.947</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data_reuploading</code></td>
+<td style="text-align: right;">0.279</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.948</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>trainable</code></td>
+<td style="text-align: right;">0.275</td>
+<td style="text-align: right;">0.868</td>
 <td style="text-align: right;">0.946</td>
 <td style="text-align: right;">9</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>data_reuploading</code></td>
-<td style="text-align: right;">0.290</td>
-<td style="text-align: right;">0.863</td>
-<td style="text-align: right;">0.946</td>
-<td style="text-align: right;">10</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>trainable</code></td>
-<td style="text-align: right;">0.279</td>
-<td style="text-align: right;">0.862</td>
-<td style="text-align: right;">0.941</td>
-<td style="text-align: right;">7</td>
-</tr>
-<tr>
 <td style="text-align: left;"><code>symmetry_inspired</code></td>
-<td style="text-align: right;">0.265</td>
-<td style="text-align: right;">0.849</td>
-<td style="text-align: right;">0.914</td>
-<td style="text-align: right;">8</td>
+<td style="text-align: right;">0.268</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">5</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>higher_order_angle</code></td>
 <td style="text-align: right;">0.186</td>
-<td style="text-align: right;">0.767</td>
+<td style="text-align: right;">0.769</td>
 <td style="text-align: right;">0.934</td>
 <td style="text-align: right;">3</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>basis</code></td>
-<td style="text-align: right;">0.129</td>
-<td style="text-align: right;">0.628</td>
+<td style="text-align: right;">0.134</td>
+<td style="text-align: right;">0.634</td>
 <td style="text-align: right;">—</td>
-<td style="text-align: right;">14</td>
+<td style="text-align: right;">2</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>hamiltonian</code></td>
 <td style="text-align: right;">0.097</td>
-<td style="text-align: right;">0.730</td>
+<td style="text-align: right;">0.734</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pauli_feature_map</code></td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.680</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>zz_feature_map</code></td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.680</td>
 <td style="text-align: right;"><strong>0.999</strong></td>
 <td style="text-align: right;">15</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>pauli_feature_map</code></td>
-<td style="text-align: right;">0.076</td>
-<td style="text-align: right;">0.693</td>
+<td style="text-align: left;"><code>iqp</code></td>
+<td style="text-align: right;">0.059</td>
+<td style="text-align: right;">0.625</td>
 <td style="text-align: right;"><strong>0.999</strong></td>
 <td style="text-align: right;">12</td>
 </tr>
-<tr>
-<td style="text-align: left;"><code>zz_feature_map</code></td>
-<td style="text-align: right;">0.076</td>
-<td style="text-align: right;">0.693</td>
-<td style="text-align: right;"><strong>0.998</strong></td>
-<td style="text-align: right;">13</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>iqp</code></td>
-<td style="text-align: right;">0.058</td>
-<td style="text-align: right;">0.639</td>
-<td style="text-align: right;"><strong>0.999</strong></td>
-<td style="text-align: right;">16</td>
-</tr>
 </tbody>
 </table>
-<p>Read the alignment and expressibility columns side by side. Across these encodings alignment tracks kernel accuracy at ρ = +0.91, while expressibility runs the <em>other</em> way (ρ = −0.49 here, −0.68 in the study's per-dataset analysis). The four circuits scoring ≈ 0.999 on expressibility sit at the bottom on both alignment and accuracy — the mechanism is <a href="../../concepts/kernel-concentration/">kernel concentration</a>.</p>
+<p>Read the alignment and expressibility columns side by side. At this range alignment tracks kernel accuracy at ρ = +0.91 across the encodings, while expressibility runs the <em>other</em> way (ρ = −0.49). The four circuits scoring ≈ 0.999 on expressibility sit at the bottom on both alignment and accuracy — the mechanism is <a href="../../concepts/kernel-concentration/">kernel concentration</a>. Scaled into their selected ranges, the same four reach 0.963–0.969 kernel accuracy.</p>
 <p><strong>Do not select an encoding by expressibility.</strong> Screen by alignment instead.</p>
 <hr />
 <h2 id="which-one-should-i-use">Which one should I use?<a class="headerlink" href="#which-one-should-i-use" title="Anchor link to this section">&para;</a></h2>

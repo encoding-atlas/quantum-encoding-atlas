@@ -11216,10 +11216,10 @@ print(f"  Alternatives: {rec.alternatives}")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Encoding Recommendation ===
-  Recommended: iqp
-  Confidence:  0.74
-  Explanation: IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods
-  Alternatives: ['data_reuploading', 'zz_feature_map', 'pauli_feature_map']
+  Recommended: pauli_feature_map
+  Confidence:  0.69
+  Explanation: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
+  Alternatives: ['zz_feature_map', 'iqp', 'qaoa']
 </pre>
 </div>
 </div>
@@ -11280,10 +11280,10 @@ for priority in ["accuracy", "trainability", "speed", "noise_resilience"]:
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Recommendations by priority ===
-  accuracy            : iqp (confidence: 0.74)
-  trainability        : data_reuploading (confidence: 0.56)
-  speed               : angle (confidence: 0.60)
-  noise_resilience    : hardware_efficient (confidence: 0.60)
+  accuracy            : pauli_feature_map (confidence: 0.69)
+  trainability        : higher_order_angle (confidence: 0.68)
+  speed               : higher_order_angle (confidence: 0.68)
+  noise_resilience    : higher_order_angle (confidence: 0.68)
 </pre>
 </div>
 </div>

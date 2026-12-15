@@ -3079,7 +3079,7 @@
 
 
 <h1 id="decision-flowchart">Decision Flowchart<a class="headerlink" href="#decision-flowchart" title="Anchor link to this section">&para;</a></h1>
-<p>A visual guide to selecting a quantum encoding. Start at the top and follow the arrows — every one of the 16 encodings is reachable.</p>
+<p>A visual guide to selecting a quantum encoding. Start at the top and follow the arrows. Thirteen of the 16 encodings are leaves; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are not, because for no general-purpose query does the evidence-based recommender rank them first (they remain available through <code>get_matching_encodings</code> and as alternatives).</p>
 <div class="admonition info">
 <p class="admonition-title">This flowchart mirrors <code>EncodingDecisionTree.decide()</code></p>
 <p>The flowchart below is a 1:1 representation of the deterministic decision tree implemented in <code>encoding_atlas.guide.decision_tree</code>. For the scored recommendation engine (which returns alternatives and confidence), see <a href="../recommendation-architecture/">Recommendation Architecture</a>.</p>
@@ -3110,13 +3110,18 @@
     L5 -- "custom Pauli strings" --&gt; PFM([Pauli Feature Map])
     L5 -- "none" --&gt; L6{"&lt;b&gt;Level 6&lt;/b&gt;&lt;br/&gt;What is your&lt;br/&gt;optimisation priority?"}
 
-    L6 -- "speed" --&gt; ANGLE([Angle Encoding])
-    L6 -- "noise_resilience" --&gt; HWE([Hardware Efficient])
-    L6 -- "trainability" --&gt; DRU_PR([Data Re-uploading])
+    L6 -- "speed / trainability" --&gt; L6A{"How many features?"}
+    L6 -- "noise_resilience" --&gt; L6B{"How many features?"}
     L6 -- "accuracy" --&gt; L7{"&lt;b&gt;Level 7&lt;/b&gt;&lt;br/&gt;How many features?"}
 
-    L7 -- "≤ 4" --&gt; IQP([IQP Encoding])
-    L7 -- "5 – 8" --&gt; ZZ([ZZ Feature Map])
+    L6A -- "1 or 5 – 8" --&gt; ANGLE([Angle Encoding])
+    L6A -- "2 – 4" --&gt; HOA_PR([Higher-Order Angle])
+    L6A -- "&gt; 8" --&gt; AMP_PR([Amplitude Encoding])
+    L6B -- "1" --&gt; ANGLE_N([Angle Encoding])
+    L6B -- "2 – 8" --&gt; HOA_N([Higher-Order Angle])
+    L6B -- "&gt; 8" --&gt; AMP_N([Amplitude Encoding])
+
+    L7 -- "≤ 8" --&gt; PFM_ACC([Pauli Feature Map])
     L7 -- "&gt; 8" --&gt; AMP([Amplitude Encoding])
 
     classDef green  fill:#388e3c,stroke:#1b5e20,color:#fff
@@ -3127,16 +3132,20 @@
     classDef brown  fill:#5d4037,stroke:#3e2723,color:#fff
     classDef pink   fill:#c2185b,stroke:#880e4f,color:#fff
 
-    class BASIS,ANGLE,HWE green
+    class BASIS,ANGLE,ANGLE_N green
     class SO2,CYCLIC,SWAP,SYMI blue
     class TRAIN purple
     class QAOA,HAM yellow
-    class DRU_TS,DRU_PR orange
-    class HOA,PFM brown
-    class IQP,ZZ,AMP pink</code></pre>
+    class DRU_TS orange
+    class HOA,PFM,HOA_PR,HOA_N,PFM_ACC brown
+    class AMP,AMP_PR,AMP_N pink</code></pre>
 <div class="admonition note">
-<p class="admonition-title">Data Re-uploading has two paths</p>
-<p><code>data_reuploading</code> is reachable via <strong>two</strong> distinct routes: <code>problem_structure="time_series"</code> (Level 4) and <code>priority="trainability"</code> (Level 6). All other encodings have exactly one path.</p>
+<p class="admonition-title">Several encodings have more than one path</p>
+<p>Levels 6 and 7 follow the recommender's evidence-based choice for a classification task on a simulator at every feature count. <code>angle</code>, <code>higher_order_angle</code>, <code>amplitude</code> and <code>pauli_feature_map</code> are therefore reachable from more than one level. In that default context the tree and <code>recommend_encoding</code> agree everywhere except trainability with a <em>single</em> feature, where the recommender's rule-base bonus for encodings that declare a feature limit lifts <code>iqp</code> just past <code>angle</code>.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Every leaf comes with a feature range</p>
+<p>The evidence behind Levels 6–7 was measured with each encoding's features scaled into the range the benchmark <a href="../../concepts/feature-scaling/#how-the-benchmark-selects-the-range">selected for it</a> — <code>pauli_feature_map</code>'s accuracy, for instance, at <span class="arithmatex">\([0, \pi/4]\)</span>. <code>recommend_encoding</code> returns that range as <code>Recommendation.feature_range</code>.</p>
 </div>
 <hr />
 <h2 id="colour-legend">Colour Legend<a class="headerlink" href="#colour-legend" title="Anchor link to this section">&para;</a></h2>
@@ -3152,7 +3161,7 @@
 <tr>
 <td style="text-align: left;"><img alt="🟩" class="twemoji md-color" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f7e9.svg" title=":green_square:" /> Green</td>
 <td style="text-align: left;">Simple / shallow</td>
-<td style="text-align: left;">Basis, Angle, Hardware Efficient</td>
+<td style="text-align: left;">Basis, Angle</td>
 </tr>
 <tr>
 <td style="text-align: left;"><img alt="🟦" class="twemoji md-color" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f7e6.svg" title=":blue_square:" /> Blue</td>
@@ -3181,8 +3190,8 @@
 </tr>
 <tr>
 <td style="text-align: left;"><img alt="🟥" class="twemoji md-color" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f7e5.svg" title=":red_square:" /> Pink</td>
-<td style="text-align: left;">Accuracy / kernel</td>
-<td style="text-align: left;">IQP, ZZ Feature Map, Amplitude</td>
+<td style="text-align: left;">Logarithmic qubits</td>
+<td style="text-align: left;">Amplitude</td>
 </tr>
 </tbody>
 </table>
@@ -3266,39 +3275,45 @@
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
-<td style="text-align: left;">Priority = speed</td>
+<td style="text-align: left;">Priority = speed or trainability, 2–4 features</td>
+<td style="text-align: left;">Higher-Order Angle</td>
+<td style="text-align: left;">Depth 1 with feature products</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">Priority = speed or trainability, 1 or 5–8 features</td>
 <td style="text-align: left;">Angle</td>
-<td style="text-align: left;">O(1) depth, no entanglement, no barren plateaus</td>
+<td style="text-align: left;">Depth 1, no entanglement; benchmark rank 1</td>
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
-<td style="text-align: left;">Priority = noise resilience</td>
-<td style="text-align: left;">Hardware Efficient</td>
-<td style="text-align: left;">Native gates, low CNOT count</td>
+<td style="text-align: left;">Priority = noise resilience, 2–8 features</td>
+<td style="text-align: left;">Higher-Order Angle</td>
+<td style="text-align: left;">Highest measured retention under noise</td>
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
-<td style="text-align: left;">Priority = trainability</td>
-<td style="text-align: left;">Data Re-uploading</td>
-<td style="text-align: left;">Universal approximation via repeated encoding</td>
+<td style="text-align: left;">Priority = noise resilience, 1 feature</td>
+<td style="text-align: left;">Angle</td>
+<td style="text-align: left;">Single qubit</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">Priority ≠ accuracy, &gt; 8 features</td>
+<td style="text-align: left;">Amplitude</td>
+<td style="text-align: left;">Exponential compression, logarithmic qubits</td>
 </tr>
 <tr>
 <td style="text-align: left;">7</td>
-<td style="text-align: left;">Priority = accuracy, ≤ 4 features</td>
-<td style="text-align: left;">IQP</td>
-<td style="text-align: left;">Provably hard kernels, full entanglement</td>
-</tr>
-<tr>
-<td style="text-align: left;">7</td>
-<td style="text-align: left;">Priority = accuracy, 5–8 features</td>
-<td style="text-align: left;">ZZ Feature Map</td>
-<td style="text-align: left;">Standard pairwise feature interactions</td>
+<td style="text-align: left;">Priority = accuracy, ≤ 8 features</td>
+<td style="text-align: left;">Pauli Feature Map</td>
+<td style="text-align: left;">Best measured kernel accuracy among general-purpose encodings, features in <span class="arithmatex">\([0, \pi/4]\)</span></td>
 </tr>
 <tr>
 <td style="text-align: left;">7</td>
 <td style="text-align: left;">Priority = accuracy, &gt; 8 features</td>
 <td style="text-align: left;">Amplitude</td>
-<td style="text-align: left;">Exponential compression, logarithmic qubits</td>
+<td style="text-align: left;">Beyond the widths the evidence describes, qubit count decides</td>
 </tr>
 </tbody>
 </table>
@@ -3315,7 +3330,7 @@
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">n_features</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>  <span class="c1"># "zz_feature_map"</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>  <span class="c1"># "pauli_feature_map"</span>
 </span></code></pre></div>
 <p>For ranked recommendations with confidence scores and alternatives, use the scored recommender instead:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.guide</span><span class="w"> </span><span class="kn">import</span> <span class="n">recommend_encoding</span>
@@ -3328,6 +3343,7 @@
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">encoding_name</span><span class="p">)</span>   <span class="c1"># Top pick</span>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">alternatives</span><span class="p">)</span>    <span class="c1"># Up to 3 runners-up</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">confidence</span><span class="p">)</span>      <span class="c1"># 0.50 – 0.95</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">feature_range</span><span class="p">)</span>   <span class="c1"># Range to scale features into, e.g. (0.0, 0.785...)</span>
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Want the full details?</p>

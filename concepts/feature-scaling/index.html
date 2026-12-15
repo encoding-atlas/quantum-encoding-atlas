@@ -970,6 +970,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-the-benchmark-selects-the-range" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the benchmark selects the range
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-consequence-for-hypothesis-h1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3033,6 +3044,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-the-benchmark-selects-the-range" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the benchmark selects the range
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-consequence-for-hypothesis-h1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3168,7 +3190,7 @@
 
 <h1 id="feature-scaling">Feature Scaling<a class="headerlink" href="#feature-scaling" title="Anchor link to this section">&para;</a></h1>
 <p>Encodings turn numbers into rotation angles. The numeric range you scale your features into therefore decides how much of each qubit's Bloch circle your data sweeps — and that changes the geometry of the kernel your model actually sees.</p>
-<p>This is not a tuning detail. For several encodings the scaling range moves accuracy <strong>further than the choice of encoding does</strong>, and it is the one axis of the benchmark that was held fixed rather than measured.</p>
+<p>This is not a tuning detail. For several encodings the scaling range moves accuracy <strong>further than the choice of encoding does</strong> — which is why the benchmark <a href="#how-the-benchmark-selects-the-range">selects it for every encoding</a> instead of fixing it.</p>
 <hr />
 <h2 id="the-mechanism">The mechanism<a class="headerlink" href="#the-mechanism" title="Anchor link to this section">&para;</a></h2>
 <p>Rotation gates have period <span class="arithmatex">\(2\pi\)</span>. Scaling into <span class="arithmatex">\([0, 2\pi]\)</span> drives every feature over a <em>full</em> period, which is exactly the regime <a href="../kernel-concentration/">kernel concentration</a> identifies as maximally Haar-like: pairwise fidelities collapse towards the <span class="arithmatex">\(1/2^n\)</span> floor and the kernel approaches the identity.</p>
@@ -3190,7 +3212,7 @@
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>[0, 0.785]  align=+0.517  mean=0.746
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>[0, 1.571]  align=+0.352  mean=0.423
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>[0, 3.142]  align=+0.167  mean=0.290
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>[0, 6.283]  align=+0.036  mean=0.315     &lt;- the pipeline's default
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>[0, 6.283]  align=+0.036  mean=0.315     &lt;- the reference range
 </span></code></pre></div>
 <p>Alignment falls monotonically as the range widens, and the mean overlap descends towards the Haar value (0.25 at two qubits).</p>
 <div class="admonition warning">
@@ -3366,8 +3388,54 @@
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># [('iqp', 0.343), ('hamiltonian', 0.268), ('pauli_feature_map', 0.214), ('zz_feature_map', 0.214)]</span>
 </span></code></pre></div>
 <hr />
+<h2 id="how-the-benchmark-selects-the-range">How the benchmark selects the range<a class="headerlink" href="#how-the-benchmark-selects-the-range" title="Anchor link to this section">&para;</a></h2>
+<p>The empirical pipeline used to scale every dataset into <span class="arithmatex">\([0, 2\pi]\)</span> before any split, so its accuracy columns ranked encodings partly by how well that one range happened to suit them. Stages 6a (VQC) and 6b (quantum kernel) now treat the range as a hyperparameter and select it by <strong>nested cross-validation</strong>, as a classical model's bandwidth would be selected:</p>
+<ol>
+<li>The outer folds are the stage's five stratified folds. Inside each outer training set, three stratified inner folds score each candidate range in <code>DEFAULT_FEATURE_RANGES</code> — <span class="arithmatex">\([0, \pi/4]\)</span>, <span class="arithmatex">\([0, \pi/2]\)</span>, <span class="arithmatex">\([0, \pi]\)</span>, <span class="arithmatex">\([0, 2\pi]\)</span>.</li>
+<li>The range with the best mean inner validation accuracy is selected (ties go to the wider range, so selection leaves <span class="arithmatex">\([0, 2\pi]\)</span> only on evidence), and the model refitted on the outer training set at that range is scored on the outer test fold — which plays no part in the choice.</li>
+<li>Every transform — the PCA projection of the real-world datasets and the min-max scaling — is fitted on the training rows of the split it serves.</li>
+</ol>
+<p>The classical baselines go through the same procedure on the same folds, so every model chooses its input scale the same way. Each dataset result also records the outer-test accuracy at <em>every</em> candidate range; the <span class="arithmatex">\([0, 2\pi]\)</span> column is the protocol used before ranges were selected.</p>
+<p>What selection changed, on the atlas's 16 encodings:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: right;">VQC</th>
+<th style="text-align: right;">Quantum kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Mean accuracy gain over <span class="arithmatex">\([0, 2\pi]\)</span></td>
+<td style="text-align: right;">+18.6 points</td>
+<td style="text-align: right;">+13.8 points</td>
+</tr>
+<tr>
+<td style="text-align: left;">Kendall τ, selected vs <span class="arithmatex">\([0, 2\pi]\)</span> ranking</td>
+<td style="text-align: right;">0.18 (p = 0.35)</td>
+<td style="text-align: right;">0.12 (p = 0.53)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Encodings whose most-selected range is not <span class="arithmatex">\([0, 2\pi]\)</span></td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">15</td>
+</tr>
+</tbody>
+</table>
+<p>The largest gains are exactly where the scan below predicts them: <code>iqp</code> rises from 0.540 to 0.918 VQC accuracy, <code>higher_order_angle</code> from 0.502 to 0.858, <code>basis</code> from 0.578 to 0.864. With the range selected, the ranking that <span class="arithmatex">\([0, 2\pi]\)</span> produced barely survives.</p>
+<p>The atlas records, for every encoding, the range its headline circuit selected most often — its <em>operating range</em> — and measures expressibility, entanglement and trainability <strong>at that range</strong>, so each property describes the regime its accuracy came from. Noise resilience is the exception: it is a ratio of capped expressibilities, which degenerates at narrow ranges, so it is compared at <span class="arithmatex">\([0, 2\pi]\)</span> for every encoding. Every input-dependent quantity is also published at <span class="arithmatex">\([0, 2\pi]\)</span> under a <code>_reference</code> name:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">atlas_metadata</span><span class="p">,</span> <span class="n">get_encoding_profile</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">iqp</span> <span class="o">=</span> <span class="n">get_encoding_profile</span><span class="p">(</span><span class="s2">"iqp"</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">iqp</span><span class="o">.</span><span class="n">feature_range</span>                          <span class="c1"># (0.0, 0.785...) — [0, π/4]</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy"</span><span class="p">)</span>                 <span class="c1"># selected range: 0.918</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy_reference"</span><span class="p">)</span>       <span class="c1"># [0, 2π]: 0.540</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">atlas_metadata</span><span class="p">()[</span><span class="s2">"feature_range_protocol"</span><span class="p">][</span><span class="s2">"candidate_ranges"</span><span class="p">]</span>
+</span></code></pre></div>
+<hr />
 <h2 id="the-consequence-for-hypothesis-h1">The consequence for hypothesis H1<a class="headerlink" href="#the-consequence-for-hypothesis-h1" title="Anchor link to this section">&para;</a></h2>
-<p>The empirical pipeline scales every dataset into <span class="arithmatex">\([0, 2\pi]\)</span> at load time, and the study's headline negative result — that expressibility is <em>anti</em>-correlated with accuracy — is measured under that choice. Since <span class="arithmatex">\([0, 2\pi]\)</span> is the range that pushes circuits hardest onto the concentration floor, and the most expressible circuits are pushed furthest, the natural question is whether the correlation is a property of expressibility or of the preprocessing.</p>
+<p>Before ranges were selected, the pipeline scaled every dataset into <span class="arithmatex">\([0, 2\pi]\)</span> at load time, and the study's headline negative result — that expressibility is <em>anti</em>-correlated with accuracy — was measured under that choice. Since <span class="arithmatex">\([0, 2\pi]\)</span> is the range that pushes circuits hardest onto the concentration floor, and the most expressible circuits are pushed furthest, the natural question is whether the correlation is a property of expressibility or of the preprocessing.</p>
 <p>The scan answers it by recomputing the correlation at each range, with expressibility re-measured in the same regime so both axes describe one setting:</p>
 <table>
 <thead>
@@ -3402,7 +3470,7 @@
 <td style="text-align: right;">0.728</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>[0, 2π]</strong> ← pipeline default</td>
+<td style="text-align: left;"><strong>[0, 2π]</strong> ← reference range</td>
 <td style="text-align: right;"><strong>−0.541</strong></td>
 <td style="text-align: right;"><strong>0.046</strong></td>
 <td style="text-align: right;">−0.286</td>
@@ -3410,11 +3478,12 @@
 </tr>
 </tbody>
 </table>
-<p><strong>The sign reverses.</strong> At the pipeline's own range the association is negative and significant, reproducing the direction the study reports. At <span class="arithmatex">\([0, \pi/2]\)</span> it is positive and more significant.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">expressibility_accuracy_correlation</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">expressibility_accuracy_correlation</span><span class="p">():</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"high"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"spearman_rho_atlas_subset"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"is_published_range"</span><span class="p">])</span>
+<p><strong>The sign reverses.</strong> At the reference range the association is negative and significant, reproducing the direction the study reports. At <span class="arithmatex">\([0, \pi/2]\)</span> it is positive and more significant.</p>
+<p>The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.76 (p = 0.005, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">expressibility_accuracy_correlation</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">expressibility_accuracy_correlation</span><span class="p">():</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"high"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"spearman_rho_atlas_subset"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"is_published_range"</span><span class="p">])</span>
 </span></code></pre></div>
 <p>The "atlas subset" column restricts to the 14 encodings the atlas records an expressibility for — <code>basis</code> and <code>amplitude</code> are state-preparation circuits whose expressibility the pipeline stores as null. That is the set the published analysis used, so it is the only column comparable with the published number.</p>
 <div class="admonition note">
@@ -3425,40 +3494,41 @@
 </div>
 <hr />
 <h2 id="choosing-a-range">Choosing a range<a class="headerlink" href="#choosing-a-range" title="Anchor link to this section">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">recommend_feature_range</span><span class="p">,</span> <span class="n">scale_to_range</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">recommend_feature_range</span><span class="p">(</span><span class="n">IQPEncoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">reps</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span> <span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">X_scaled</span> <span class="o">=</span> <span class="n">scale_to_range</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">recommend_feature_range</span><span class="p">,</span> <span class="n">scale_to_range</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">recommend_feature_range</span><span class="p">(</span><span class="n">IQPEncoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">reps</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span> <span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">X_scaled</span> <span class="o">=</span> <span class="n">scale_to_range</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>recommend_feature_range</code> picks the range with the highest kernel-target alignment — training-free, and alignment is the quantity that <a href="../../guide/screening/">predicts accuracy</a>. Ties break towards the narrower range, the more conservative side.</p>
 <p>To search encodings and ranges together, pass <code>feature_ranges=</code> to the screener:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_FEATURE_RANGES</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.guide</span><span class="w"> </span><span class="kn">import</span> <span class="n">screen_encodings</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">screen_encodings</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">feature_ranges</span><span class="o">=</span><span class="n">DEFAULT_FEATURE_RANGES</span><span class="p">)</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">top</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">feature_range</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">alignment</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_FEATURE_RANGES</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.guide</span><span class="w"> </span><span class="kn">import</span> <span class="n">screen_encodings</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">screen_encodings</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">feature_ranges</span><span class="o">=</span><span class="n">DEFAULT_FEATURE_RANGES</span><span class="p">)</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">top</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">feature_range</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">alignment</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
 </span></code></pre></div>
 <p>Candidates are then ranked over (encoding, range) pairs, so the same encoding can appear more than once.</p>
 <hr />
 <h2 id="scaling-inside-cross-validation">Scaling inside cross-validation<a class="headerlink" href="#scaling-inside-cross-validation" title="Anchor link to this section">&para;</a></h2>
 <p><code>scale_to_range</code> accepts a <code>reference</code> array, so the scaler can be fitted on a training split and applied to a test split without the test fold's extremes setting its own scale:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">X_train_scaled</span> <span class="o">=</span> <span class="n">scale_to_range</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">X_test_scaled</span> <span class="o">=</span> <span class="n">scale_to_range</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">X_train</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">X_train_scaled</span> <span class="o">=</span> <span class="n">scale_to_range</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">X_test_scaled</span> <span class="o">=</span> <span class="n">scale_to_range</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">X_train</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Transformed test values may then fall outside the target range, which is correct and matches <code>sklearn.preprocessing.MinMaxScaler</code>. The library's own benchmark does this per fold; fitting on the full dataset before splitting is a mild but real leak.</p>
+<p>Transformed test values may then fall outside the target range, which is correct and matches <code>sklearn.preprocessing.MinMaxScaler</code>. The library's benchmark module and the empirical pipeline both do this per fold; fitting on the full dataset before splitting is a mild but real leak.</p>
 <hr />
 <h2 id="practical-rules-of-thumb">Practical rules of thumb<a class="headerlink" href="#practical-rules-of-thumb" title="Anchor link to this section">&para;</a></h2>
 <ul>
 <li><strong>Report the range you used.</strong> It is a result-affecting choice, not a formatting detail.</li>
 <li><strong>Do not default to <span class="arithmatex">\([0, 2\pi]\)</span> for entangling feature maps.</strong> It is the worst of the four measured ranges for every one of them.</li>
-<li><strong><code>angle</code> is the exception</strong> — it is the only encoding that prefers the full period, which is worth knowing given it tops the benchmark ranking.</li>
+<li><strong>Even <code>angle</code> gains from a narrower range.</strong> It is the one encoding the scan finds most accurate at the full period, yet the benchmark's nested selection most often chose <span class="arithmatex">\([0, \pi]\)</span> for it — the shallowest encoding, at the top of the composite ranking.</li>
+<li><strong>Use the range the atlas records.</strong> <code>get_encoding_profile(name).feature_range</code> is the range the benchmark selected; <code>recommend_encoding</code> returns it with every recommendation.</li>
 <li><strong>Screen the range with your data</strong>, the same way you screen the encoding. It costs no training.</li>
 </ul>
 <hr />
 <h2 id="reproducing-the-scan">Reproducing the scan<a class="headerlink" href="#reproducing-the-scan" title="Anchor link to this section">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>-m<span class="w"> </span>experiments.scaling_scan<span class="w">            </span><span class="c1"># rewrite package data</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>python<span class="w"> </span>-m<span class="w"> </span>experiments.scaling_scan<span class="w"> </span>--check<span class="w">    </span><span class="c1"># verify, do not write</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>python<span class="w"> </span>-m<span class="w"> </span>experiments.scaling_scan<span class="w">            </span><span class="c1"># rewrite package data</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>python<span class="w"> </span>-m<span class="w"> </span>experiments.scaling_scan<span class="w"> </span>--check<span class="w">    </span><span class="c1"># verify, do not write</span>
 </span></code></pre></div>
 <p>Deterministic and seeded; <code>scaling_metadata()</code> returns the full protocol.</p>
 <hr />

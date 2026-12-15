@@ -2892,10 +2892,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#410-feature-count-and-accuracy-fallback" class="md-nav__link">
+  <a href="#410-feature-count-and-accuracy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.10 Feature Count and Accuracy Fallback
+        4.10 Feature Count and Accuracy
       
     </span>
   </a>
@@ -2980,10 +2980,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-all-16-encodings-reachability-proof" class="md-nav__link">
+  <a href="#6-reachability-which-encodings-are-primary-picks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. All 16 Encodings: Reachability Proof
+        6. Reachability: Which Encodings Are Primary Picks
       
     </span>
   </a>
@@ -3765,10 +3765,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#410-feature-count-and-accuracy-fallback" class="md-nav__link">
+  <a href="#410-feature-count-and-accuracy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.10 Feature Count and Accuracy Fallback
+        4.10 Feature Count and Accuracy
       
     </span>
   </a>
@@ -3853,10 +3853,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-all-16-encodings-reachability-proof" class="md-nav__link">
+  <a href="#6-reachability-which-encodings-are-primary-picks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. All 16 Encodings: Reachability Proof
+        6. Reachability: Which Encodings Are Primary Picks
       
     </span>
   </a>
@@ -4966,7 +4966,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <li><a href="#3-hard-constraint-filtering">Hard Constraint Filtering — <code>get_matching_encodings()</code></a></li>
 <li><a href="#4-the-recommender">The Recommender — <code>recommend_encoding()</code></a></li>
 <li><a href="#5-the-decision-tree">The Decision Tree — <code>EncodingDecisionTree</code></a></li>
-<li><a href="#6-all-16-encodings-reachability-proof">All 16 Encodings: Reachability Proof</a></li>
+<li><a href="#6-reachability">Reachability: Which Encodings Are Primary Picks</a></li>
 <li><a href="#7-decision-priority-hierarchy">Decision Priority Hierarchy</a></li>
 <li><a href="#8-parameter-deep-dives">Parameter Deep-Dives</a></li>
 <li><a href="#9-edge-cases--robustness">Edge Cases &amp; Robustness</a></li>
@@ -4997,7 +4997,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [91]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-1">
@@ -5099,7 +5099,7 @@ Encodings in registry: 26
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [92]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-2">
@@ -5179,7 +5179,7 @@ assert len(ENCODING_RULES) == 16, "Expected exactly 16 encodings"</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [93]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-3">
@@ -5216,17 +5216,18 @@ for field, field_type in EncodingRule.__annotations__.items():
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>EncodingRule TypedDict fields:
 ============================================================
-  best_for                  : ForwardRef('list[str]')
-  avoid_when                : ForwardRef('list[str]')
-  max_features              : ForwardRef('int | None')
-  simulable                 : ForwardRef('bool')
-  requires_data_type        : ForwardRef('list[str] | None')
-  requires_symmetry         : ForwardRef('str | None')
-  requires_n_features       : ForwardRef('int | None')
-  requires_even_features    : ForwardRef('bool')
-  requires_trainable        : ForwardRef('bool')
-  qubit_scaling             : ForwardRef("Literal['linear', 'logarithmic']")
-  circuit_depth             : ForwardRef("Literal['constant', 'shallow', 'moderate', 'deep']")
+  best_for                  : ForwardRef('list[str]', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  avoid_when                : ForwardRef('list[str]', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  min_features              : ForwardRef('int', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  max_features              : ForwardRef('int | None', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  simulable                 : ForwardRef('bool', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  requires_data_type        : ForwardRef('list[str] | None', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  requires_symmetry         : ForwardRef('str | None', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  requires_n_features       : ForwardRef('int | None', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  requires_even_features    : ForwardRef('bool', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  requires_trainable        : ForwardRef('bool', module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  qubit_scaling             : ForwardRef("Literal['linear', 'logarithmic']", module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
+  circuit_depth             : ForwardRef("Literal['constant', 'shallow', 'moderate', 'deep']", module='encoding_atlas.guide.rules', owner=&lt;class 'encoding_atlas.guide.rules.EncodingRule'&gt;)
 </pre>
 </div>
 </div>
@@ -5239,7 +5240,7 @@ for field, field_type in EncodingRule.__annotations__.items():
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [94]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-4">
@@ -5280,6 +5281,7 @@ for key, value in ENCODING_RULES[example_name].items():
 ============================================================
   best_for                  = ['quantum_advantage', 'expressibility', 'kernel_methods']
   avoid_when                = ['many_features', 'noisy_hardware', 'nisq_hardware']
+  min_features              = 1
   max_features              = 12
   simulable                 = False
   requires_data_type        = None
@@ -5312,7 +5314,7 @@ for key, value in ENCODING_RULES[example_name].items():
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [95]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-5">
@@ -5390,7 +5392,7 @@ Non-simulable encodings (13):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [96]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [6]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-6">
@@ -5469,7 +5471,7 @@ for depth in ["constant", "shallow", "moderate", "deep"]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [97]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [7]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-7">
@@ -5544,7 +5546,7 @@ for scaling in ["linear", "logarithmic"]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [98]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [8]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-8">
@@ -5661,6 +5663,7 @@ print(f"\nEncodings with NO hard constraints (always eligible): {sorted(unconstr
   so2_equivariant:
     - symmetry = 'rotation'
     - n_features = 2
+    - n_features must be even
     - max_features = 2
 
   swap_equivariant:
@@ -5669,6 +5672,7 @@ print(f"\nEncodings with NO hard constraints (always eligible): {sorted(unconstr
 
   symmetry_inspired:
     - symmetry = 'general'
+    - n_features must be even
 
   trainable:
     - trainable = True
@@ -5689,7 +5693,7 @@ Encodings with NO hard constraints (always eligible): ['amplitude', 'angle', 'ha
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [99]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [9]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-9">
@@ -5785,7 +5789,7 @@ for tag in sorted(all_best_for_tags):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [100]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [10]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-10">
@@ -5888,7 +5892,7 @@ for tag in sorted(all_avoid_tags):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [101]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [11]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-11">
@@ -5934,7 +5938,7 @@ assert "angle" in speed_encodings, "angle should match 'speed'"</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [102]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-12">
@@ -5984,7 +5988,7 @@ assert "pauli_feature_map" in kernel_encodings</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [103]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-13">
@@ -6039,7 +6043,7 @@ print(f"Encodings matching 'speed' OR 'quantum_advantage': {multi_tag}")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [104]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-14">
@@ -6102,7 +6106,7 @@ With 'noisy_hardware' constraint: []
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [105]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-15">
@@ -6171,7 +6175,7 @@ assert "data_reuploading" not in trainability_fast, (
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [106]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-16">
@@ -6217,7 +6221,7 @@ assert "basis" in binary_speed, "basis handles binary data and has 'speed' tag"<
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [107]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-17">
@@ -6269,7 +6273,7 @@ assert "cyclic_equivariant" in cyclic_match</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [108]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-18">
@@ -6327,7 +6331,7 @@ assert "data_reuploading" not in large_features</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [109]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-19">
@@ -6393,7 +6397,7 @@ Trainability with trainable=True: ['data_reuploading', 'trainable']
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [110]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-20">
@@ -6461,7 +6465,7 @@ Non-existent tag: []
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [111]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-21">
@@ -6519,7 +6523,7 @@ Basis with continuous data: False
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [112]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-22">
@@ -6582,7 +6586,7 @@ SO2 with 2 features + cyclic: False
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [113]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-23">
@@ -6640,7 +6644,7 @@ Swap with 6 features + permutation_pairs: True
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [114]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-24">
@@ -6703,7 +6707,7 @@ IQP with 13 features: False
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [115]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-25">
@@ -6798,7 +6802,7 @@ for name, rules in sorted(ENCODING_RULES.items()):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [116]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [26]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-26">
@@ -6852,10 +6856,10 @@ assert rec.encoding_name not in rec.alternatives</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Recommendation for 4 features (all defaults):
-  Encoding:    iqp
-  Explanation: IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods
-  Alternatives: ['data_reuploading', 'zz_feature_map', 'pauli_feature_map']
-  Confidence:  0.740
+  Encoding:    pauli_feature_map
+  Explanation: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
+  Alternatives: ['zz_feature_map', 'iqp', 'qaoa']
+  Confidence:  0.691
 </pre>
 </div>
 </div>
@@ -6868,7 +6872,7 @@ assert rec.encoding_name not in rec.alternatives</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [117]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [27]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-27">
@@ -6901,7 +6905,7 @@ assert rec.encoding_name in ENCODING_RULES</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>5-arg call: iqp (confidence: 0.740)
+<pre>5-arg call: pauli_feature_map (confidence: 0.691)
 </pre>
 </div>
 </div>
@@ -6914,7 +6918,7 @@ assert rec.encoding_name in ENCODING_RULES</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [118]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [28]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-28">
@@ -6954,10 +6958,10 @@ print(f"  confidence    : {rec.confidence!r}")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Recommendation object type: Recommendation
-  encoding_name : 'zz_feature_map'
-  explanation   : 'ZZ Feature Map provides standard pairwise feature interactions via (pi-x_i)(pi-x_j) phase encoding for kernel methods'
-  alternatives  : ['iqp', 'pauli_feature_map', 'angle']
-  confidence    : 0.63
+  encoding_name : 'angle'
+  explanation   : 'Angle encoding provides O(1) depth with simple rotations, ideal for accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]'
+  alternatives  : ['hardware_efficient', 'pauli_feature_map', 'zz_feature_map']
+  confidence    : 0.6953590900310872
 </pre>
 </div>
 </div>
@@ -7064,7 +7068,7 @@ print(f"  confidence    : {rec.confidence!r}")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [119]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [29]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-29">
@@ -7121,9 +7125,9 @@ print(f"  Confidence: {rec.confidence:.3f}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Full parameter call: hardware_efficient
-  Explanation: Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices
-  Confidence: 0.650
+<pre>Full parameter call: angle
+  Explanation: Angle encoding provides O(1) depth with simple rotations, ideal for noise_resilience [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  Confidence: 0.748
 </pre>
 </div>
 </div>
@@ -7147,7 +7151,7 @@ print(f"  Confidence: {rec.confidence:.3f}")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [120]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [30]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-30">
@@ -7186,10 +7190,10 @@ for priority in ["accuracy", "speed", "noise_resilience", "trainability"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of priority parameter (n_features=4):
 ============================================================
-  accuracy             -&gt; iqp                       (confidence: 0.740)
-  speed                -&gt; angle                     (confidence: 0.600)
-  noise_resilience     -&gt; hardware_efficient        (confidence: 0.600)
-  trainability         -&gt; data_reuploading          (confidence: 0.565)
+  accuracy             -&gt; pauli_feature_map         (confidence: 0.691)
+  speed                -&gt; higher_order_angle        (confidence: 0.680)
+  noise_resilience     -&gt; higher_order_angle        (confidence: 0.680)
+  trainability         -&gt; higher_order_angle        (confidence: 0.680)
 </pre>
 </div>
 </div>
@@ -7202,7 +7206,7 @@ for priority in ["accuracy", "speed", "noise_resilience", "trainability"]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [121]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [31]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-31">
@@ -7215,31 +7219,35 @@ for priority in ["accuracy", "speed", "noise_resilience", "trainability"]:
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Speed -&gt; angle encoding</span>
-<span class="n">rec_speed</span> <span class="o">=</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">)</span>
-<span class="k">assert</span> <span class="n">rec_speed</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"angle"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Expected 'angle' for speed, got '</span><span class="si">{</span><span class="n">rec_speed</span><span class="o">.</span><span class="n">encoding_name</span><span class="si">}</span><span class="s2">'"</span>
-
-<span class="c1"># Noise resilience -&gt; hardware_efficient</span>
-<span class="n">rec_noise</span> <span class="o">=</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"noise_resilience"</span><span class="p">)</span>
-<span class="k">assert</span> <span class="n">rec_noise</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"hardware_efficient"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Expected 'hardware_efficient', got '</span><span class="si">{</span><span class="n">rec_noise</span><span class="o">.</span><span class="n">encoding_name</span><span class="si">}</span><span class="s2">'"</span>
-
-<span class="c1"># Trainability -&gt; data_reuploading</span>
-<span class="n">rec_train</span> <span class="o">=</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"trainability"</span><span class="p">)</span>
-<span class="k">assert</span> <span class="n">rec_train</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"data_reuploading"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Expected 'data_reuploading', got '</span><span class="si">{</span><span class="n">rec_train</span><span class="o">.</span><span class="n">encoding_name</span><span class="si">}</span><span class="s2">'"</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Priority is scored by the measured benchmark axis, so the pick depends on</span>
+<span class="c1"># the feature count as well as the priority.</span>
+<span class="n">expected</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="p">(</span><span class="s2">"speed"</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span> <span class="s2">"higher_order_angle"</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">"speed"</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span> <span class="s2">"angle"</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">"speed"</span><span class="p">,</span> <span class="mi">16</span><span class="p">):</span> <span class="s2">"amplitude"</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">"noise_resilience"</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span> <span class="s2">"higher_order_angle"</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">"trainability"</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span> <span class="s2">"higher_order_angle"</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">"trainability"</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span> <span class="s2">"angle"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="k">for</span> <span class="p">(</span><span class="n">priority</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">expected</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">rec</span> <span class="o">=</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="n">priority</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">rec</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="n">name</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Expected '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' for </span><span class="si">{</span><span class="n">priority</span><span class="si">}</span><span class="s2"> at </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">, got '</span><span class="si">{</span><span class="n">rec</span><span class="o">.</span><span class="n">encoding_name</span><span class="si">}</span><span class="s2">'"</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">"All priority-based recommendations correct!"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-31"># Speed -&gt; angle encoding
-rec_speed = recommend_encoding(n_features=4, priority="speed")
-assert rec_speed.encoding_name == "angle", f"Expected 'angle' for speed, got '{rec_speed.encoding_name}'"
-
-# Noise resilience -&gt; hardware_efficient
-rec_noise = recommend_encoding(n_features=4, priority="noise_resilience")
-assert rec_noise.encoding_name == "hardware_efficient", f"Expected 'hardware_efficient', got '{rec_noise.encoding_name}'"
-
-# Trainability -&gt; data_reuploading
-rec_train = recommend_encoding(n_features=4, priority="trainability")
-assert rec_train.encoding_name == "data_reuploading", f"Expected 'data_reuploading', got '{rec_train.encoding_name}'"
+<div class="clipboard-copy-txt" id="cell-31"># Priority is scored by the measured benchmark axis, so the pick depends on
+# the feature count as well as the priority.
+expected = {
+    ("speed", 4): "higher_order_angle",
+    ("speed", 6): "angle",
+    ("speed", 16): "amplitude",
+    ("noise_resilience", 4): "higher_order_angle",
+    ("trainability", 4): "higher_order_angle",
+    ("trainability", 6): "angle",
+}
+for (priority, n), name in expected.items():
+    rec = recommend_encoding(n_features=n, priority=priority)
+    assert rec.encoding_name == name, f"Expected '{name}' for {priority} at {n}, got '{rec.encoding_name}'"
 
 print("All priority-based recommendations correct!")</div>
 </div>
@@ -7277,7 +7285,7 @@ print("All priority-based recommendations correct!")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [122]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [32]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-32">
@@ -7332,7 +7340,7 @@ print(f"Continuous data: {rec_continuous.encoding_name} (confidence: {rec_contin
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Binary data: basis (confidence: 0.850)
 Discrete data: basis (confidence: 0.850)
-Continuous data: iqp (confidence: 0.740)
+Continuous data: pauli_feature_map (confidence: 0.691)
 </pre>
 </div>
 </div>
@@ -7356,7 +7364,7 @@ Continuous data: iqp (confidence: 0.740)
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [123]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [33]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-33">
@@ -7413,11 +7421,11 @@ for case in symmetry_cases:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of symmetry parameter:
 ======================================================================
-  symmetry=rotation             n_features=2 -&gt; so2_equivariant           (confidence: 0.866)
-  symmetry=cyclic               n_features=4 -&gt; cyclic_equivariant        (confidence: 0.800)
-  symmetry=permutation_pairs    n_features=4 -&gt; swap_equivariant          (confidence: 0.800)
-  symmetry=general              n_features=4 -&gt; symmetry_inspired         (confidence: 0.800)
-  symmetry=None                 n_features=4 -&gt; iqp                       (confidence: 0.740)
+  symmetry=rotation             n_features=2 -&gt; so2_equivariant           (confidence: 0.897)
+  symmetry=cyclic               n_features=4 -&gt; cyclic_equivariant        (confidence: 0.900)
+  symmetry=permutation_pairs    n_features=4 -&gt; swap_equivariant          (confidence: 0.864)
+  symmetry=general              n_features=4 -&gt; symmetry_inspired         (confidence: 0.883)
+  symmetry=None                 n_features=4 -&gt; pauli_feature_map         (confidence: 0.691)
 </pre>
 </div>
 </div>
@@ -7430,7 +7438,7 @@ for case in symmetry_cases:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [124]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [34]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-34">
@@ -7491,7 +7499,7 @@ print("All symmetry-based recommendations correct!")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [125]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [35]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-35">
@@ -7536,8 +7544,8 @@ assert "trainable" not in rec_not_trainable.alternatives</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>trainable=True: trainable (confidence: 0.750)
-trainable=False: iqp
+<pre>trainable=True: trainable (confidence: 0.879)
+trainable=False: pauli_feature_map
 </pre>
 </div>
 </div>
@@ -7561,7 +7569,7 @@ trainable=False: iqp
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [126]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [36]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-36">
@@ -7614,9 +7622,9 @@ assert rec_ts.encoding_name in ENCODING_RULES</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>combinatorial: qaoa (confidence: 0.710)
-physics_simulation: hamiltonian (confidence: 0.810)
-time_series: data_reuploading (confidence: 0.868)
+<pre>combinatorial: qaoa (confidence: 0.881)
+physics_simulation: hamiltonian (confidence: 0.877)
+time_series: data_reuploading (confidence: 0.877)
 </pre>
 </div>
 </div>
@@ -7640,7 +7648,7 @@ time_series: data_reuploading (confidence: 0.868)
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [127]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [37]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-37">
@@ -7683,8 +7691,8 @@ assert rec_pauli.encoding_name == "pauli_feature_map"</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>polynomial: higher_order_angle (confidence: 0.730)
-custom_pauli: pauli_feature_map (confidence: 0.830)
+<pre>polynomial: higher_order_angle (confidence: 0.861)
+custom_pauli: pauli_feature_map (confidence: 0.880)
 </pre>
 </div>
 </div>
@@ -7708,7 +7716,7 @@ custom_pauli: pauli_feature_map (confidence: 0.830)
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [128]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [38]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-38">
@@ -7747,10 +7755,10 @@ for hw in ["simulator", "ibm", "ionq", "google"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of hardware parameter (n_features=4, priority='accuracy'):
 ============================================================
-  simulator       -&gt; iqp                       (confidence: 0.740)
-  ibm             -&gt; iqp                       (confidence: 0.660)
-  ionq            -&gt; iqp                       (confidence: 0.660)
-  google          -&gt; iqp                       (confidence: 0.660)
+  simulator       -&gt; pauli_feature_map         (confidence: 0.691)
+  ibm             -&gt; angle                     (confidence: 0.695)
+  ionq            -&gt; angle                     (confidence: 0.695)
+  google          -&gt; angle                     (confidence: 0.695)
 </pre>
 </div>
 </div>
@@ -7764,12 +7772,12 @@ for hw in ["simulator", "ibm", "ionq", "google"]:
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="410-feature-count-and-accuracy-fallback">4.10 Feature Count and Accuracy Fallback<a class="anchor-link" href="#410-feature-count-and-accuracy-fallback">¶</a></h3><p>When <code>priority='accuracy'</code> and no other strong signals, the feature count determines the recommendation:</p>
+<h3 id="410-feature-count-and-accuracy">4.10 Feature Count and Accuracy<a class="anchor-link" href="#410-feature-count-and-accuracy">¶</a></h3><p>When <code>priority='accuracy'</code> and no other strong signal applies, the recommender's measured-accuracy evidence decides among the general-purpose encodings, for up to 8 features — the widest circuits the atlas characterises:</p>
 <ul>
-<li>≤ 4 features → IQP</li>
-<li>5-8 features → ZZ Feature Map</li>
-<li>&gt; 8 features → Amplitude</li>
+<li>≤ 8 features → Pauli Feature Map, whose quantum-kernel accuracy, with features scaled into $[0, \pi/4]$, is the best measured among them</li>
+<li>&gt; 8 features → Amplitude: beyond the measured widths the evidence is not applied, and logarithmic qubit scaling decides</li>
 </ul>
+<p>Every recommendation reports the range its evidence was measured at as <code>feature_range</code>.</p>
 </div>
 </div>
 </div>
@@ -7779,7 +7787,7 @@ for hw in ["simulator", "ibm", "ionq", "google"]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [129]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [39]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-39">
@@ -7816,20 +7824,20 @@ for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 32, 64, 100]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Accuracy-priority feature count fallback:
 ============================================================
-  n_features=  1 -&gt; iqp                  (confidence: 0.740)
-  n_features=  2 -&gt; iqp                  (confidence: 0.740)
-  n_features=  3 -&gt; iqp                  (confidence: 0.740)
-  n_features=  4 -&gt; iqp                  (confidence: 0.740)
-  n_features=  5 -&gt; zz_feature_map       (confidence: 0.630)
-  n_features=  6 -&gt; zz_feature_map       (confidence: 0.630)
-  n_features=  7 -&gt; zz_feature_map       (confidence: 0.630)
-  n_features=  8 -&gt; zz_feature_map       (confidence: 0.630)
-  n_features=  9 -&gt; amplitude            (confidence: 0.635)
-  n_features= 10 -&gt; amplitude            (confidence: 0.635)
-  n_features= 16 -&gt; amplitude            (confidence: 0.635)
-  n_features= 32 -&gt; amplitude            (confidence: 0.635)
-  n_features= 64 -&gt; amplitude            (confidence: 0.635)
-  n_features=100 -&gt; amplitude            (confidence: 0.635)
+  n_features=  1 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_features=  2 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_features=  3 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_features=  4 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_features=  5 -&gt; pauli_feature_map    (confidence: 0.661)
+  n_features=  6 -&gt; pauli_feature_map    (confidence: 0.661)
+  n_features=  7 -&gt; pauli_feature_map    (confidence: 0.661)
+  n_features=  8 -&gt; pauli_feature_map    (confidence: 0.661)
+  n_features=  9 -&gt; amplitude            (confidence: 0.575)
+  n_features= 10 -&gt; amplitude            (confidence: 0.575)
+  n_features= 16 -&gt; amplitude            (confidence: 0.575)
+  n_features= 32 -&gt; amplitude            (confidence: 0.575)
+  n_features= 64 -&gt; amplitude            (confidence: 0.575)
+  n_features=100 -&gt; amplitude            (confidence: 0.575)
 </pre>
 </div>
 </div>
@@ -7842,7 +7850,7 @@ for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 32, 64, 100]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [130]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [40]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-40">
@@ -7855,17 +7863,27 @@ for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 32, 64, 100]:
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Verify the accuracy fallback ranges</span>
-<span class="k">assert</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"iqp"</span>
-<span class="k">assert</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"zz_feature_map"</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+
+<span class="c1"># Verify the accuracy picks and the range each one comes with</span>
+<span class="n">rec4</span> <span class="o">=</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">rec4</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"pauli_feature_map"</span>
+<span class="k">assert</span> <span class="n">rec4</span><span class="o">.</span><span class="n">feature_range</span> <span class="o">==</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"pauli_feature_map"</span>
 <span class="k">assert</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span><span class="o">.</span><span class="n">encoding_name</span> <span class="o">==</span> <span class="s2">"amplitude"</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"Accuracy fallback ranges verified!"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_features=4 -&gt; </span><span class="si">{</span><span class="n">rec4</span><span class="o">.</span><span class="n">encoding_name</span><span class="si">}</span><span class="s2">, scale features into </span><span class="si">{</span><span class="n">rec4</span><span class="o">.</span><span class="n">feature_range</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Accuracy picks verified!"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-40"># Verify the accuracy fallback ranges
-assert recommend_encoding(n_features=4, priority="accuracy").encoding_name == "iqp"
-assert recommend_encoding(n_features=6, priority="accuracy").encoding_name == "zz_feature_map"
+<div class="clipboard-copy-txt" id="cell-40">import math
+
+# Verify the accuracy picks and the range each one comes with
+rec4 = recommend_encoding(n_features=4, priority="accuracy")
+assert rec4.encoding_name == "pauli_feature_map"
+assert rec4.feature_range == (0.0, math.pi / 4)
+assert recommend_encoding(n_features=6, priority="accuracy").encoding_name == "pauli_feature_map"
 assert recommend_encoding(n_features=16, priority="accuracy").encoding_name == "amplitude"
-print("Accuracy fallback ranges verified!")</div>
+print(f"n_features=4 -&gt; {rec4.encoding_name}, scale features into {rec4.feature_range}")
+print("Accuracy picks verified!")</div>
 </div>
 </div>
 </div>
@@ -7877,7 +7895,8 @@ print("Accuracy fallback ranges verified!")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Accuracy fallback ranges verified!
+<pre>n_features=4 -&gt; pauli_feature_map, scale features into (0.0, 0.7853981633974483)
+Accuracy picks verified!
 </pre>
 </div>
 </div>
@@ -7901,7 +7920,7 @@ print("Accuracy fallback ranges verified!")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [131]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [41]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-41">
@@ -7958,11 +7977,11 @@ assert len(rec.alternatives) &lt;= 3</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Primary: iqp
+<pre>Primary: pauli_feature_map
 Alternatives (3):
-  1. data_reuploading
-  2. zz_feature_map
-  3. pauli_feature_map
+  1. zz_feature_map
+  2. iqp
+  3. qaoa
 </pre>
 </div>
 </div>
@@ -7975,7 +7994,7 @@ Alternatives (3):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [132]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [42]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-42">
@@ -8066,7 +8085,7 @@ print("All alternatives pass hard constraint validation!")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [133]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [43]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-43">
@@ -8079,20 +8098,17 @@ print("All alternatives pass hard constraint validation!")</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Every encoding has a meaningful explanation</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"Explanations for all 16 encodings:"</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Every encoding that can be a primary pick has a benchmark-grounded explanation</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Explanations for the 13 primary-reachable encodings:"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">80</span><span class="p">)</span>
 
 <span class="c1"># Trigger params that make each encoding the primary recommendation</span>
 <span class="n">trigger_params</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"angle"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">),</span>
+    <span class="s2">"angle"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">),</span>
     <span class="s2">"basis"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">data_type</span><span class="o">=</span><span class="s2">"binary"</span><span class="p">),</span>
     <span class="s2">"higher_order_angle"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">feature_interactions</span><span class="o">=</span><span class="s2">"polynomial"</span><span class="p">),</span>
-    <span class="s2">"iqp"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">),</span>
-    <span class="s2">"zz_feature_map"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">),</span>
     <span class="s2">"pauli_feature_map"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">feature_interactions</span><span class="o">=</span><span class="s2">"custom_pauli"</span><span class="p">),</span>
-    <span class="s2">"data_reuploading"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"trainability"</span><span class="p">),</span>
-    <span class="s2">"hardware_efficient"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"noise_resilience"</span><span class="p">),</span>
+    <span class="s2">"data_reuploading"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">problem_structure</span><span class="o">=</span><span class="s2">"time_series"</span><span class="p">),</span>
     <span class="s2">"amplitude"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">),</span>
     <span class="s2">"qaoa"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">problem_structure</span><span class="o">=</span><span class="s2">"combinatorial"</span><span class="p">),</span>
     <span class="s2">"hamiltonian"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">problem_structure</span><span class="o">=</span><span class="s2">"physics_simulation"</span><span class="p">),</span>
@@ -8109,20 +8125,17 @@ print("All alternatives pass hard constraint validation!")</div>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">:"</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    </span><span class="si">{</span><span class="n">rec</span><span class="o">.</span><span class="n">explanation</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-43"># Every encoding has a meaningful explanation
-print("Explanations for all 16 encodings:")
+<div class="clipboard-copy-txt" id="cell-43"># Every encoding that can be a primary pick has a benchmark-grounded explanation
+print("Explanations for the 13 primary-reachable encodings:")
 print("=" * 80)
 
 # Trigger params that make each encoding the primary recommendation
 trigger_params = {
-    "angle": dict(n_features=4, priority="speed"),
+    "angle": dict(n_features=6, priority="speed"),
     "basis": dict(n_features=4, data_type="binary"),
     "higher_order_angle": dict(n_features=4, feature_interactions="polynomial"),
-    "iqp": dict(n_features=4, priority="accuracy"),
-    "zz_feature_map": dict(n_features=6, priority="accuracy"),
     "pauli_feature_map": dict(n_features=4, feature_interactions="custom_pauli"),
-    "data_reuploading": dict(n_features=4, priority="trainability"),
-    "hardware_efficient": dict(n_features=4, priority="noise_resilience"),
+    "data_reuploading": dict(n_features=4, problem_structure="time_series"),
     "amplitude": dict(n_features=16, priority="accuracy"),
     "qaoa": dict(n_features=4, problem_structure="combinatorial"),
     "hamiltonian": dict(n_features=4, problem_structure="physics_simulation"),
@@ -8149,56 +8162,47 @@ for name, params in sorted(trigger_params.items()):
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Explanations for all 16 encodings:
+<pre>Explanations for the 13 primary-reachable encodings:
 ================================================================================
 
   amplitude:
-    Amplitude encoding provides exponential compression (4 qubits for 16 features)
+    Amplitude encoding provides exponential compression (4 qubits for 16 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
 
   angle:
-    Angle encoding provides O(1) depth with simple rotations, ideal for speed
+    Angle encoding provides O(1) depth with simple rotations, ideal for speed [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
 
   basis:
-    Basis encoding directly maps binary/discrete features to computational basis states
+    Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   cyclic_equivariant:
-    Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits
+    Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 7/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
 
   data_reuploading:
-    Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers
+    Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 8/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   hamiltonian:
-    Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML
-
-  hardware_efficient:
-    Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices
+    Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   higher_order_angle:
-    Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement
-
-  iqp:
-    IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods
+    Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   pauli_feature_map:
-    Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions
+    Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 
   qaoa:
-    QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems
+    QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   so2_equivariant:
-    SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input
+    SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
 
   swap_equivariant:
-    Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs
+    Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
 
   symmetry_inspired:
-    Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem
+    Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 5/16; best accuracy 0.95 with a quantum kernel, features min-max scaled into [0, π]]
 
   trainable:
-    Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation
-
-  zz_feature_map:
-    ZZ Feature Map provides standard pairwise feature interactions via (pi-x_i)(pi-x_j) phase encoding for kernel methods
+    Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
 </pre>
 </div>
 </div>
@@ -8211,7 +8215,7 @@ for name, params in sorted(trigger_params.items()):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [134]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [44]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-44">
@@ -8254,8 +8258,8 @@ assert "5 qubits" in rec_amp32.explanation, "Should mention 5 qubits for 32 feat
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Amplitude explanation: Amplitude encoding provides exponential compression (4 qubits for 16 features)
-Amplitude (32 features): Amplitude encoding provides exponential compression (5 qubits for 32 features)
+<pre>Amplitude explanation: Amplitude encoding provides exponential compression (4 qubits for 16 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+Amplitude (32 features): Amplitude encoding provides exponential compression (5 qubits for 32 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
 </pre>
 </div>
 </div>
@@ -8279,7 +8283,7 @@ Amplitude (32 features): Amplitude encoding provides exponential compression (5 
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [135]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [45]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-45">
@@ -8397,7 +8401,7 @@ Angle encoding has zero hard constraints -&gt; always eligible.
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [136]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [46]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-46">
@@ -8449,7 +8453,7 @@ Root options: ['binary', 'discrete', 'continuous']
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [137]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [47]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-47">
@@ -8522,12 +8526,17 @@ What is your data type?
                     polynomial (no entanglement): -&gt; [higher_order_angle]
                     custom Pauli strings: -&gt; [pauli_feature_map]
                     none: What is your optimisation priority?
-                        speed: -&gt; [angle]
-                        noise_resilience: -&gt; [hardware_efficient]
-                        trainability: -&gt; [data_reuploading]
+                        speed / trainability: How many features?
+                            one: -&gt; [angle]
+                            few (2-4): -&gt; [higher_order_angle]
+                            medium (5-8): -&gt; [angle]
+                            many (&gt; 8): -&gt; [amplitude]
+                        noise_resilience: How many features?
+                            one: -&gt; [angle]
+                            few-to-medium (2-8): -&gt; [higher_order_angle]
+                            many (&gt; 8): -&gt; [amplitude]
                         accuracy: How many features?
-                            few (&lt;= 4): -&gt; [iqp]
-                            medium (5-8): -&gt; [zz_feature_map]
+                            few-to-medium (&lt;= 8): -&gt; [pauli_feature_map]
                             many (&gt; 8): -&gt; [amplitude]
 </pre>
 </div>
@@ -8541,7 +8550,7 @@ What is your data type?
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [138]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [48]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-48">
@@ -8554,7 +8563,7 @@ What is your data type?
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Verify all 16 encodings appear as leaves</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Collect the encodings that appear as leaves</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">collect_leaves</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Recursively collect all leaf strings from the tree."""</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -8573,12 +8582,12 @@ What is your data type?
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unique encoding names: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">unique_leaves</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">All leaves are valid encodings: </span><span class="si">{</span><span class="nb">all</span><span class="p">(</span><span class="n">l</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">ENCODING_RULES</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">leaves</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-<span class="c1"># Check every encoding appears</span>
+<span class="c1"># Three encodings are never a general-purpose query's first pick, so they are not leaves</span>
 <span class="n">missing</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">ENCODING_RULES</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span> <span class="o">-</span> <span class="n">unique_leaves</span>
-<span class="k">assert</span> <span class="ow">not</span> <span class="n">missing</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Encodings missing from tree: </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">"</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"All 16 encodings present in tree: True"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">missing</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"iqp"</span><span class="p">,</span> <span class="s2">"zz_feature_map"</span><span class="p">,</span> <span class="s2">"hardware_efficient"</span><span class="p">},</span> <span class="n">missing</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Encodings that are not leaves: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-48"># Verify all 16 encodings appear as leaves
+<div class="clipboard-copy-txt" id="cell-48"># Collect the encodings that appear as leaves
 def collect_leaves(node):
     """Recursively collect all leaf strings from the tree."""
     if isinstance(node, str):
@@ -8597,10 +8606,10 @@ print(f"Total leaf nodes: {len(leaves)}")
 print(f"Unique encoding names: {len(unique_leaves)}")
 print(f"\nAll leaves are valid encodings: {all(l in ENCODING_RULES for l in leaves)}")
 
-# Check every encoding appears
+# Three encodings are never a general-purpose query's first pick, so they are not leaves
 missing = set(ENCODING_RULES.keys()) - unique_leaves
-assert not missing, f"Encodings missing from tree: {missing}"
-print(f"All 16 encodings present in tree: True")</div>
+assert missing == {"iqp", "zz_feature_map", "hardware_efficient"}, missing
+print(f"Encodings that are not leaves: {sorted(missing)}")</div>
 </div>
 </div>
 </div>
@@ -8612,11 +8621,11 @@ print(f"All 16 encodings present in tree: True")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Total leaf nodes: 18
-Unique encoding names: 16
+<pre>Total leaf nodes: 21
+Unique encoding names: 13
 
 All leaves are valid encodings: True
-All 16 encodings present in tree: True
+Encodings that are not leaves: ['hardware_efficient', 'iqp', 'zz_feature_map']
 </pre>
 </div>
 </div>
@@ -8640,7 +8649,7 @@ All 16 encodings present in tree: True
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [139]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [49]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-49">
@@ -8685,8 +8694,8 @@ assert result_default in ENCODING_RULES</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>decide(n_features=4, priority='accuracy') -&gt; iqp
-decide() with all defaults -&gt; iqp
+<pre>decide(n_features=4, priority='accuracy') -&gt; pauli_feature_map
+decide() with all defaults -&gt; pauli_feature_map
 </pre>
 </div>
 </div>
@@ -8699,7 +8708,7 @@ decide() with all defaults -&gt; iqp
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [140]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [50]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-50">
@@ -8764,7 +8773,7 @@ print("  feature_interactions: None (default), 'polynomial', 'custom_pauli'")</d
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <hr/>
-<h2 id="6-all-16-encodings-reachability-proof">6. All 16 Encodings: Reachability Proof <a id="6-all-16-encodings-reachability-proof"></a><a class="anchor-link" href="#6-all-16-encodings-reachability-proof">¶</a></h2><p>Every one of the 16 encodings must be reachable as the <strong>primary recommendation</strong> from both the recommender and the decision tree. Here we prove it.</p>
+<h2 id="6-reachability-which-encodings-are-primary-picks">6. Reachability: Which Encodings Are Primary Picks <a id="6-reachability"></a><a class="anchor-link" href="#6-reachability-which-encodings-are-primary-picks">¶</a></h2><p>Thirteen of the 16 encodings are the <strong>primary recommendation</strong> for at least one query, from both the recommender and the decision tree. The other three — <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> — are never ranked first for a general-purpose query: another encoding scores higher on the measured axis or the rule base. They stay available through <code>get_matching_encodings</code> and appear as alternatives.</p>
 </div>
 </div>
 </div>
@@ -8774,7 +8783,7 @@ print("  feature_interactions: None (default), 'polynomial', 'custom_pauli'")</d
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [141]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [51]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-51">
@@ -8791,14 +8800,11 @@ print("  feature_interactions: None (default), 'polynomial', 'custom_pauli'")</d
 
 <span class="c1"># Trigger parameters for each encoding</span>
 <span class="n">TRIGGER_PARAMS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"angle"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">),</span>
+    <span class="s2">"angle"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">),</span>
     <span class="s2">"basis"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">data_type</span><span class="o">=</span><span class="s2">"binary"</span><span class="p">),</span>
     <span class="s2">"higher_order_angle"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">feature_interactions</span><span class="o">=</span><span class="s2">"polynomial"</span><span class="p">),</span>
-    <span class="s2">"iqp"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">),</span>
-    <span class="s2">"zz_feature_map"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">),</span>
     <span class="s2">"pauli_feature_map"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">feature_interactions</span><span class="o">=</span><span class="s2">"custom_pauli"</span><span class="p">),</span>
-    <span class="s2">"data_reuploading"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"trainability"</span><span class="p">),</span>
-    <span class="s2">"hardware_efficient"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"noise_resilience"</span><span class="p">),</span>
+    <span class="s2">"data_reuploading"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">problem_structure</span><span class="o">=</span><span class="s2">"time_series"</span><span class="p">),</span>
     <span class="s2">"amplitude"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">),</span>
     <span class="s2">"qaoa"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">problem_structure</span><span class="o">=</span><span class="s2">"combinatorial"</span><span class="p">),</span>
     <span class="s2">"hamiltonian"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">problem_structure</span><span class="o">=</span><span class="s2">"physics_simulation"</span><span class="p">),</span>
@@ -8829,14 +8835,11 @@ print("  feature_interactions: None (default), 'polynomial', 'custom_pauli'")</d
 
 # Trigger parameters for each encoding
 TRIGGER_PARAMS = {
-    "angle": dict(n_features=4, priority="speed"),
+    "angle": dict(n_features=6, priority="speed"),
     "basis": dict(n_features=4, data_type="binary"),
     "higher_order_angle": dict(n_features=4, feature_interactions="polynomial"),
-    "iqp": dict(n_features=4, priority="accuracy"),
-    "zz_feature_map": dict(n_features=6, priority="accuracy"),
     "pauli_feature_map": dict(n_features=4, feature_interactions="custom_pauli"),
-    "data_reuploading": dict(n_features=4, priority="trainability"),
-    "hardware_efficient": dict(n_features=4, priority="noise_resilience"),
+    "data_reuploading": dict(n_features=4, problem_structure="time_series"),
     "amplitude": dict(n_features=16, priority="accuracy"),
     "qaoa": dict(n_features=4, problem_structure="combinatorial"),
     "hamiltonian": dict(n_features=4, problem_structure="physics_simulation"),
@@ -8881,16 +8884,13 @@ print(f"\nAll 16 encodings reachable and consistent between recommender and tree
   cyclic_equivariant      cyclic_equivariant cyclic_equivariant   OK   
   data_reuploading        data_reuploading data_reuploading   OK   
   hamiltonian               hamiltonian     hamiltonian     OK   
-  hardware_efficient      hardware_efficient hardware_efficient   OK   
   higher_order_angle      higher_order_angle higher_order_angle   OK   
-  iqp                           iqp             iqp         OK   
   pauli_feature_map       pauli_feature_map pauli_feature_map   OK   
   qaoa                         qaoa            qaoa         OK   
   so2_equivariant         so2_equivariant so2_equivariant   OK   
   swap_equivariant        swap_equivariant swap_equivariant   OK   
   symmetry_inspired       symmetry_inspired symmetry_inspired   OK   
   trainable                  trainable       trainable      OK   
-  zz_feature_map          zz_feature_map  zz_feature_map    OK   
 
 All 16 encodings reachable and consistent between recommender and tree!
 </pre>
@@ -8914,8 +8914,8 @@ All 16 encodings reachable and consistent between recommender and tree!
 <li><strong>Trainable</strong> — True → trainable encoding</li>
 <li><strong>Problem structure</strong> — combinatorial/physics_simulation → QAOA/Hamiltonian</li>
 <li><strong>Feature interactions</strong> — polynomial/custom_pauli → higher_order_angle/pauli_feature_map</li>
-<li><strong>Priority</strong> — speed/noise_resilience/trainability → angle/hardware_efficient/data_reuploading</li>
-<li><strong>Feature count</strong> — (accuracy fallback) ≤ 4/5-8/&gt;8 → IQP/ZZ Feature Map/Amplitude</li>
+<li><strong>Priority</strong> — speed/trainability → higher_order_angle (2–4 features) or angle (1, 5–8); noise_resilience → higher_order_angle (2–8) or angle (1); &gt; 8 features → amplitude</li>
+<li><strong>Accuracy</strong> — ≤ 8 features → pauli_feature_map (measured, features in $[0, \pi/4]$); &gt; 8 → amplitude</li>
 </ol>
 <p>Higher levels <strong>always override</strong> lower levels.</p>
 </div>
@@ -8927,7 +8927,7 @@ All 16 encodings reachable and consistent between recommender and tree!
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [142]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [52]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-52">
@@ -9050,7 +9050,7 @@ All priority hierarchy tests passed!
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [143]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [53]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-53">
@@ -9089,12 +9089,12 @@ for n_samples in [10, 50, 100, 500, 1000, 10000]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of n_samples on scoring (n_features=4, priority='accuracy'):
 ============================================================
-  n_samples=    10 -&gt; iqp                  (confidence: 0.740)
-  n_samples=    50 -&gt; iqp                  (confidence: 0.740)
-  n_samples=   100 -&gt; iqp                  (confidence: 0.740)
-  n_samples=   500 -&gt; iqp                  (confidence: 0.740)
-  n_samples=  1000 -&gt; iqp                  (confidence: 0.740)
-  n_samples= 10000 -&gt; iqp                  (confidence: 0.740)
+  n_samples=    10 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_samples=    50 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_samples=   100 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_samples=   500 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_samples=  1000 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_samples= 10000 -&gt; pauli_feature_map    (confidence: 0.691)
 </pre>
 </div>
 </div>
@@ -9118,7 +9118,7 @@ for n_samples in [10, 50, 100, 500, 1000, 10000]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [144]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [54]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-54">
@@ -9151,8 +9151,8 @@ for task in ["classification", "regression"]:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>task='classification' -&gt; iqp (confidence: 0.740)
-task='regression' -&gt; iqp (confidence: 0.700)
+<pre>task='classification' -&gt; pauli_feature_map (confidence: 0.691)
+task='regression' -&gt; data_reuploading (confidence: 0.663)
 </pre>
 </div>
 </div>
@@ -9176,7 +9176,7 @@ task='regression' -&gt; iqp (confidence: 0.700)
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [145]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [55]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-55">
@@ -9217,12 +9217,12 @@ for hw in ["simulator", "ibm"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Hardware + Priority combinations (n_features=4):
 ======================================================================
-  hw=simulator  priority=accuracy             -&gt; iqp                       (0.740)
-  hw=simulator  priority=speed                -&gt; angle                     (0.600)
-  hw=simulator  priority=noise_resilience     -&gt; hardware_efficient        (0.600)
-  hw=ibm        priority=accuracy             -&gt; iqp                       (0.660)
-  hw=ibm        priority=speed                -&gt; angle                     (0.650)
-  hw=ibm        priority=noise_resilience     -&gt; hardware_efficient        (0.650)
+  hw=simulator  priority=accuracy             -&gt; pauli_feature_map         (0.691)
+  hw=simulator  priority=speed                -&gt; higher_order_angle        (0.680)
+  hw=simulator  priority=noise_resilience     -&gt; higher_order_angle        (0.680)
+  hw=ibm        priority=accuracy             -&gt; angle                     (0.695)
+  hw=ibm        priority=speed                -&gt; angle                     (0.750)
+  hw=ibm        priority=noise_resilience     -&gt; angle                     (0.748)
 </pre>
 </div>
 </div>
@@ -9258,7 +9258,7 @@ for hw in ["simulator", "ibm"]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [146]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [56]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-56">
@@ -9319,10 +9319,10 @@ assert rec.encoding_name == "amplitude"</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>n_features=1: iqp (confidence: 0.740)
-n_features=2 (no symmetry): iqp (confidence: 0.740)
-n_features=100: amplitude (confidence: 0.635)
-n_features=1000: amplitude (confidence: 0.635)
+<pre>n_features=1: pauli_feature_map (confidence: 0.691)
+n_features=2 (no symmetry): pauli_feature_map (confidence: 0.691)
+n_features=100: amplitude (confidence: 0.575)
+n_features=1000: amplitude (confidence: 0.575)
 </pre>
 </div>
 </div>
@@ -9335,7 +9335,7 @@ n_features=1000: amplitude (confidence: 0.635)
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [147]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [57]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-57">
@@ -9388,7 +9388,7 @@ assert result == "amplitude"</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Tree n_features=1: iqp
+<pre>Tree n_features=1: pauli_feature_map
 Tree n_features=100: amplitude
 Tree n_features=1000: amplitude
 </pre>
@@ -9414,7 +9414,7 @@ Tree n_features=1000: amplitude
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [148]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [58]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-58">
@@ -9489,10 +9489,10 @@ print("\nAll wrong-feature-count symmetry cases handled correctly!")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>rotation + n_features=5: zz_feature_map (not so2_equivariant)
-permutation_pairs + n_features=3: iqp (not swap_equivariant)
-Recommender: permutation_pairs + n_features=3: iqp
-Recommender: rotation + n_features=3: iqp
+<pre>rotation + n_features=5: pauli_feature_map (not so2_equivariant)
+permutation_pairs + n_features=3: pauli_feature_map (not swap_equivariant)
+Recommender: permutation_pairs + n_features=3: pauli_feature_map
+Recommender: rotation + n_features=3: pauli_feature_map
 
 All wrong-feature-count symmetry cases handled correctly!
 </pre>
@@ -9518,7 +9518,7 @@ All wrong-feature-count symmetry cases handled correctly!
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [149]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [59]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-59">
@@ -9567,9 +9567,9 @@ print("  Result respects hard constraints: True")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>binary + rotation + 2 features: basis
-  Alternatives: ['so2_equivariant', 'iqp', 'data_reuploading']
-  Confidence: 0.850
+<pre>binary + rotation + 2 features: so2_equivariant
+  Alternatives: ['basis', 'pauli_feature_map', 'zz_feature_map']
+  Confidence: 0.857
   Result respects hard constraints: True
 </pre>
 </div>
@@ -9583,7 +9583,7 @@ print("  Result respects hard constraints: True")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [150]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [60]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-60">
@@ -9633,7 +9633,7 @@ assert rec.encoding_name in ENCODING_RULES</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [151]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [61]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-61">
@@ -9681,7 +9681,7 @@ assert rec.encoding_name in ENCODING_RULES</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>general symmetry + combinatorial + polynomial: symmetry_inspired
-  Alternatives: ['higher_order_angle', 'qaoa', 'iqp']
+  Alternatives: ['qaoa', 'higher_order_angle', 'pauli_feature_map']
 </pre>
 </div>
 </div>
@@ -9705,7 +9705,7 @@ assert rec.encoding_name in ENCODING_RULES</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [152]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [62]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-62">
@@ -9718,47 +9718,45 @@ assert rec.encoding_name in ENCODING_RULES</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Test exact boundary values for accuracy fallback</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Test exact boundary values for the accuracy and priority leaves</span>
 <span class="n">tree</span> <span class="o">=</span> <span class="n">EncodingDecisionTree</span><span class="p">()</span>
 
-<span class="c1"># Boundary: n_features=4 (should be IQP, &lt;= 4)</span>
-<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"iqp"</span>
-
-<span class="c1"># Boundary: n_features=5 (should be zz_feature_map, 5-8 range)</span>
-<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"zz_feature_map"</span>
-
-<span class="c1"># Boundary: n_features=8 (should be zz_feature_map, 5-8 range)</span>
-<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"zz_feature_map"</span>
-
-<span class="c1"># Boundary: n_features=9 (should be amplitude, &gt; 8)</span>
+<span class="c1"># Accuracy: pauli_feature_map up to 8 features, amplitude beyond</span>
+<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"pauli_feature_map"</span>
 <span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"amplitude"</span>
+
+<span class="c1"># Speed: higher_order_angle for 2-4 features, angle for 1 and 5-8, amplitude beyond</span>
+<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"angle"</span>
+<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"higher_order_angle"</span>
+<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"angle"</span>
+<span class="k">assert</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"amplitude"</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Feature count boundaries (decision tree):"</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">12</span><span class="p">):</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  n=</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">acc</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">)</span>
+    <span class="n">speed</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"speed"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  n=</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2"> -&gt; accuracy: </span><span class="si">{</span><span class="n">acc</span><span class="si">:</span><span class="s2">20s</span><span class="si">}</span><span class="s2"> speed: </span><span class="si">{</span><span class="n">speed</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">All boundary tests passed!"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-62"># Test exact boundary values for accuracy fallback
+<div class="clipboard-copy-txt" id="cell-62"># Test exact boundary values for the accuracy and priority leaves
 tree = EncodingDecisionTree()
 
-# Boundary: n_features=4 (should be IQP, &lt;= 4)
-assert tree.decide(n_features=4, priority="accuracy") == "iqp"
-
-# Boundary: n_features=5 (should be zz_feature_map, 5-8 range)
-assert tree.decide(n_features=5, priority="accuracy") == "zz_feature_map"
-
-# Boundary: n_features=8 (should be zz_feature_map, 5-8 range)
-assert tree.decide(n_features=8, priority="accuracy") == "zz_feature_map"
-
-# Boundary: n_features=9 (should be amplitude, &gt; 8)
+# Accuracy: pauli_feature_map up to 8 features, amplitude beyond
+assert tree.decide(n_features=8, priority="accuracy") == "pauli_feature_map"
 assert tree.decide(n_features=9, priority="accuracy") == "amplitude"
+
+# Speed: higher_order_angle for 2-4 features, angle for 1 and 5-8, amplitude beyond
+assert tree.decide(n_features=1, priority="speed") == "angle"
+assert tree.decide(n_features=4, priority="speed") == "higher_order_angle"
+assert tree.decide(n_features=5, priority="speed") == "angle"
+assert tree.decide(n_features=9, priority="speed") == "amplitude"
 
 print("Feature count boundaries (decision tree):")
 for n in range(1, 12):
-    result = tree.decide(n_features=n, priority="accuracy")
-    print(f"  n={n:2d} -&gt; {result}")
+    acc = tree.decide(n_features=n, priority="accuracy")
+    speed = tree.decide(n_features=n, priority="speed")
+    print(f"  n={n:2d} -&gt; accuracy: {acc:20s} speed: {speed}")
 
 print("\nAll boundary tests passed!")</div>
 </div>
@@ -9773,17 +9771,17 @@ print("\nAll boundary tests passed!")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Feature count boundaries (decision tree):
-  n= 1 -&gt; iqp
-  n= 2 -&gt; iqp
-  n= 3 -&gt; iqp
-  n= 4 -&gt; iqp
-  n= 5 -&gt; zz_feature_map
-  n= 6 -&gt; zz_feature_map
-  n= 7 -&gt; zz_feature_map
-  n= 8 -&gt; zz_feature_map
-  n= 9 -&gt; amplitude
-  n=10 -&gt; amplitude
-  n=11 -&gt; amplitude
+  n= 1 -&gt; accuracy: pauli_feature_map    speed: angle
+  n= 2 -&gt; accuracy: pauli_feature_map    speed: higher_order_angle
+  n= 3 -&gt; accuracy: pauli_feature_map    speed: higher_order_angle
+  n= 4 -&gt; accuracy: pauli_feature_map    speed: higher_order_angle
+  n= 5 -&gt; accuracy: pauli_feature_map    speed: angle
+  n= 6 -&gt; accuracy: pauli_feature_map    speed: angle
+  n= 7 -&gt; accuracy: pauli_feature_map    speed: angle
+  n= 8 -&gt; accuracy: pauli_feature_map    speed: angle
+  n= 9 -&gt; accuracy: amplitude            speed: amplitude
+  n=10 -&gt; accuracy: amplitude            speed: amplitude
+  n=11 -&gt; accuracy: amplitude            speed: amplitude
 
 All boundary tests passed!
 </pre>
@@ -9809,7 +9807,7 @@ All boundary tests passed!
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [153]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [63]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-63">
@@ -9885,7 +9883,7 @@ for name, max_val in limited_encodings:
   iqp                       (max=12): at_limit_eligible=True, above_limit_excluded=True
   zz_feature_map            (max=12): at_limit_eligible=True, above_limit_excluded=True
   pauli_feature_map         (max=12): at_limit_eligible=True, above_limit_excluded=True
-  data_reuploading          (max= 8): at_limit_eligible=True, above_limit_excluded=True
+  data_reuploading          (max= 8): at_limit_eligible=False, above_limit_excluded=True
   higher_order_angle        (max=10): at_limit_eligible=False, above_limit_excluded=True
   so2_equivariant           (max= 2): at_limit_eligible=False, above_limit_excluded=True
 </pre>
@@ -9911,7 +9909,7 @@ for name, max_val in limited_encodings:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [154]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [64]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-64">
@@ -10099,7 +10097,7 @@ assert len(violations) == 0</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [155]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [65]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-65">
@@ -10198,12 +10196,12 @@ print(f"\nAll cases agree: {all_agree}")</div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Parameters                                              Recommender          Tree                 Agree
 =========================================================================================================
-  {'n_features': 4, 'priority': 'speed'}                angle                angle                  Yes
-  {'n_features': 4, 'priority': 'accuracy'}             iqp                  iqp                    Yes
-  {'n_features': 4, 'priority': 'noise_resilience'}     hardware_efficient   hardware_efficient     Yes
-  {'n_features': 4, 'priority': 'trainability'}         data_reuploading     data_reuploading       Yes
+  {'n_features': 4, 'priority': 'speed'}                higher_order_angle   higher_order_angle     Yes
+  {'n_features': 4, 'priority': 'accuracy'}             pauli_feature_map    pauli_feature_map      Yes
+  {'n_features': 4, 'priority': 'noise_resilience'}     higher_order_angle   higher_order_angle     Yes
+  {'n_features': 4, 'priority': 'trainability'}         higher_order_angle   higher_order_angle     Yes
   {'n_features': 4, 'data_type': 'binary'}              basis                basis                  Yes
-  {'n_features': 6, 'priority': 'accuracy'}             zz_feature_map       zz_feature_map         Yes
+  {'n_features': 6, 'priority': 'accuracy'}             pauli_feature_map    pauli_feature_map      Yes
   {'n_features': 16, 'priority': 'accuracy'}            amplitude            amplitude              Yes
   {'n_features': 2, 'symmetry': 'rotation'}             so2_equivariant      so2_equivariant        Yes
   {'n_features': 4, 'symmetry': 'cyclic'}               cyclic_equivariant   cyclic_equivariant     Yes
@@ -10228,7 +10226,7 @@ All cases agree: True
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [156]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [66]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-66">
@@ -10284,13 +10282,13 @@ print(f"  (No alternatives, no confidence, no explanation)")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Recommender output for {'n_features': 4, 'priority': 'accuracy'}:
-  Primary:      iqp
-  Alternatives: ['data_reuploading', 'zz_feature_map', 'pauli_feature_map']
-  Confidence:   0.740
-  Explanation:  IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods
+  Primary:      pauli_feature_map
+  Alternatives: ['zz_feature_map', 'iqp', 'qaoa']
+  Confidence:   0.691
+  Explanation:  Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 
 Decision tree output for {'n_features': 4, 'priority': 'accuracy'}:
-  Result: iqp
+  Result: pauli_feature_map
   (No alternatives, no confidence, no explanation)
 </pre>
 </div>
@@ -10316,7 +10314,7 @@ Decision tree output for {'n_features': 4, 'priority': 'accuracy'}:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [157]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [67]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-67">
@@ -10363,7 +10361,7 @@ Decision tree output for {'n_features': 4, 'priority': 'accuracy'}:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [158]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [68]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-68">
@@ -10407,9 +10405,9 @@ show_recommendation(
 <pre>Scenario: Image classification (784 pixel features)
   Parameters: {'n_features': 784, 'n_samples': 60000, 'task': 'classification', 'priority': 'accuracy'}
   Recommended: amplitude
-  Confidence:  0.635
-  Explanation: Amplitude encoding provides exponential compression (10 qubits for 784 features)
-  Alternatives: hamiltonian, angle, hardware_efficient
+  Confidence:  0.575
+  Explanation: Amplitude encoding provides exponential compression (10 qubits for 784 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+  Alternatives: angle, hamiltonian, hardware_efficient
 
 </pre>
 </div>
@@ -10423,7 +10421,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [159]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [69]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-69">
@@ -10471,9 +10469,9 @@ show_recommendation(
 <pre>Scenario: Binary features on IBM hardware
   Parameters: {'n_features': 5, 'n_samples': 200, 'task': 'classification', 'hardware': 'ibm', 'priority': 'noise_resilience', 'data_type': 'binary'}
   Recommended: basis
-  Confidence:  0.850
-  Explanation: Basis encoding directly maps binary/discrete features to computational basis states
-  Alternatives: hardware_efficient, angle, higher_order_angle
+  Confidence:  0.880
+  Explanation: Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
+  Alternatives: angle, higher_order_angle, hardware_efficient
 
 </pre>
 </div>
@@ -10487,7 +10485,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [160]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [70]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-70">
@@ -10533,9 +10531,9 @@ show_recommendation(
 <pre>Scenario: Molecular dynamics simulation
   Parameters: {'n_features': 8, 'n_samples': 1000, 'task': 'regression', 'priority': 'accuracy', 'problem_structure': 'physics_simulation'}
   Recommended: hamiltonian
-  Confidence:  0.810
-  Explanation: Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML
-  Alternatives: zz_feature_map, iqp, data_reuploading
+  Confidence:  0.877
+  Explanation: Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
+  Alternatives: qaoa, pauli_feature_map, zz_feature_map
 
 </pre>
 </div>
@@ -10549,7 +10547,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [161]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [71]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-71">
@@ -10591,9 +10589,9 @@ show_recommendation(
 <pre>Scenario: Graph MaxCut optimization
   Parameters: {'n_features': 6, 'priority': 'accuracy', 'problem_structure': 'combinatorial'}
   Recommended: qaoa
-  Confidence:  0.710
-  Explanation: QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems
-  Alternatives: zz_feature_map, iqp, data_reuploading
+  Confidence:  0.881
+  Explanation: QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
+  Alternatives: hamiltonian, pauli_feature_map, zz_feature_map
 
 </pre>
 </div>
@@ -10607,7 +10605,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [162]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [72]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-72">
@@ -10651,9 +10649,9 @@ show_recommendation(
 <pre>Scenario: 2D rotation-equivariant (compass bearing)
   Parameters: {'n_features': 2, 'n_samples': 500, 'task': 'classification', 'symmetry': 'rotation'}
   Recommended: so2_equivariant
-  Confidence:  0.866
-  Explanation: SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input
-  Alternatives: iqp, data_reuploading, zz_feature_map
+  Confidence:  0.897
+  Explanation: SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
+  Alternatives: pauli_feature_map, zz_feature_map, iqp
 
 </pre>
 </div>
@@ -10667,7 +10665,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [163]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [73]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-73">
@@ -10711,9 +10709,9 @@ show_recommendation(
 <pre>Scenario: Quick prototype on simulator
   Parameters: {'n_features': 8, 'n_samples': 100, 'hardware': 'simulator', 'priority': 'speed'}
   Recommended: angle
-  Confidence:  0.600
-  Explanation: Angle encoding provides O(1) depth with simple rotations, ideal for speed
-  Alternatives: iqp, zz_feature_map, pauli_feature_map
+  Confidence:  0.650
+  Explanation: Angle encoding provides O(1) depth with simple rotations, ideal for speed [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  Alternatives: higher_order_angle, iqp, amplitude
 
 </pre>
 </div>
@@ -10727,7 +10725,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [164]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [74]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-74">
@@ -10771,9 +10769,9 @@ show_recommendation(
 <pre>Scenario: Quantum neural network with trainable parameters
   Parameters: {'n_features': 6, 'n_samples': 2000, 'task': 'classification', 'trainable': True}
   Recommended: trainable
-  Confidence:  0.750
-  Explanation: Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation
-  Alternatives: zz_feature_map, iqp, data_reuploading
+  Confidence:  0.879
+  Explanation: Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  Alternatives: pauli_feature_map, zz_feature_map, qaoa
 
 </pre>
 </div>
@@ -10787,7 +10785,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [165]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [75]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-75">
@@ -10829,9 +10827,9 @@ show_recommendation(
 <pre>Scenario: Cyclic time-series sensor data
   Parameters: {'n_features': 6, 'n_samples': 1000, 'symmetry': 'cyclic'}
   Recommended: cyclic_equivariant
-  Confidence:  0.800
-  Explanation: Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits
-  Alternatives: zz_feature_map, iqp, data_reuploading
+  Confidence:  0.900
+  Explanation: Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 7/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
+  Alternatives: pauli_feature_map, zz_feature_map, qaoa
 
 </pre>
 </div>
@@ -10845,7 +10843,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [166]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [76]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-76">
@@ -10887,9 +10885,9 @@ show_recommendation(
 <pre>Scenario: Paired sensor features (swap symmetry)
   Parameters: {'n_features': 6, 'n_samples': 500, 'symmetry': 'permutation_pairs'}
   Recommended: swap_equivariant
-  Confidence:  0.800
-  Explanation: Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs
-  Alternatives: zz_feature_map, iqp, data_reuploading
+  Confidence:  0.864
+  Explanation: Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
+  Alternatives: pauli_feature_map, zz_feature_map, qaoa
 
 </pre>
 </div>
@@ -10903,7 +10901,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [167]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [77]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-77">
@@ -10945,9 +10943,9 @@ show_recommendation(
 <pre>Scenario: Research: custom Pauli-string interactions
   Parameters: {'n_features': 4, 'task': 'classification', 'feature_interactions': 'custom_pauli'}
   Recommended: pauli_feature_map
-  Confidence:  0.830
-  Explanation: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions
-  Alternatives: iqp, data_reuploading, zz_feature_map
+  Confidence:  0.880
+  Explanation: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
+  Alternatives: zz_feature_map, qaoa, iqp
 
 </pre>
 </div>
@@ -10984,7 +10982,7 @@ show_recommendation(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [168]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [78]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-78">
@@ -11050,7 +11048,7 @@ for score_x10 in range(0, 11):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [169]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [79]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-79">
@@ -11127,7 +11125,7 @@ Max confidence: 0.950 (at score=1.0)
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [170]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [80]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-80">
@@ -11179,8 +11177,8 @@ assert rec_generic.confidence &lt;= 0.80</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Binary data (strong signal): basis -&gt; confidence=0.850
-SO2 equivariant (strong signal): so2_equivariant -&gt; confidence=0.866
-Generic 6 features (weak signal): zz_feature_map -&gt; confidence=0.630
+SO2 equivariant (strong signal): so2_equivariant -&gt; confidence=0.897
+Generic 6 features (weak signal): pauli_feature_map -&gt; confidence=0.661
 </pre>
 </div>
 </div>
@@ -11204,7 +11202,7 @@ Generic 6 features (weak signal): zz_feature_map -&gt; confidence=0.630
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [171]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [81]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-81">
@@ -11285,16 +11283,16 @@ for name, score in sorted(scores.items(), key=lambda x: x[1], reverse=True):
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Scores for priority='speed' (n_features=4):
 ==================================================
-  angle                    : score=0.2000 -&gt; confidence=0.600
-  iqp                      : score=0.0700 -&gt; confidence=0.535
-  pauli_feature_map        : score=0.0700 -&gt; confidence=0.535
+  higher_order_angle       : score=0.3300 -&gt; confidence=0.680
+  angle                    : score=0.3000 -&gt; confidence=0.650
+  iqp                      : score=0.2986 -&gt; confidence=0.649
+  amplitude                : score=0.2571 -&gt; confidence=0.629
+  hardware_efficient       : score=0.2571 -&gt; confidence=0.629
+  pauli_feature_map        : score=0.2414 -&gt; confidence=0.621
+  data_reuploading         : score=0.2300 -&gt; confidence=0.615
+  qaoa                     : score=0.1857 -&gt; confidence=0.593
   zz_feature_map           : score=0.0700 -&gt; confidence=0.535
-  data_reuploading         : score=0.0300 -&gt; confidence=0.515
-  higher_order_angle       : score=0.0300 -&gt; confidence=0.515
-  amplitude                : score=0.0000 -&gt; confidence=0.500
-  hamiltonian              : score=0.0000 -&gt; confidence=0.500
-  hardware_efficient       : score=0.0000 -&gt; confidence=0.500
-  qaoa                     : score=0.0000 -&gt; confidence=0.500
+  hamiltonian              : score=0.0143 -&gt; confidence=0.507
 </pre>
 </div>
 </div>
@@ -11307,7 +11305,7 @@ for name, score in sorted(scores.items(), key=lambda x: x[1], reverse=True):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [172]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [82]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-82">
@@ -11372,7 +11370,7 @@ All scores in [0, 1] range!
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [173]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [83]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-83">
@@ -11438,7 +11436,7 @@ assert basis_binary_score &gt; angle_binary_score</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Basis with binary data: score=0.5000
-Angle with binary data: score=0.0000
+Angle with binary data: score=0.0454
 Basis scores higher: True
 </pre>
 </div>
@@ -11452,7 +11450,7 @@ Basis scores higher: True
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [174]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [84]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-84">
@@ -11515,8 +11513,8 @@ assert amp_sim &gt; amp_hw, "Deep circuits should be penalized on real hardware"
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Amplitude on simulator: score=0.2700
-Amplitude on IBM:       score=0.0400
+<pre>Amplitude on simulator: score=0.1500
+Amplitude on IBM:       score=0.0000
 Hardware penalty applied: True
 </pre>
 </div>
@@ -11541,7 +11539,7 @@ Hardware penalty applied: True
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [175]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [85]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-85">
@@ -11586,22 +11584,22 @@ for name in sorted(ENCODING_RULES.keys()):
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Explanation templates:
 ================================================================================
-  amplitude                : Amplitude encoding provides exponential compression (2 qubits for 4 features)
-  angle                    : Angle encoding provides O(1) depth with simple rotations, ideal for accuracy
-  basis                    : Basis encoding directly maps binary/discrete features to computational basis states
-  cyclic_equivariant       : Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits
-  data_reuploading         : Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers
-  hamiltonian              : Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML
-  hardware_efficient       : Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices
-  higher_order_angle       : Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement
-  iqp                      : IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods
-  pauli_feature_map        : Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions
-  qaoa                     : QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems
-  so2_equivariant          : SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input
-  swap_equivariant         : Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs
-  symmetry_inspired        : Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem
-  trainable                : Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation
-  zz_feature_map           : ZZ Feature Map provides standard pairwise feature interactions via (pi-x_i)(pi-x_j) phase encoding for kernel methods
+  amplitude                : Amplitude encoding provides exponential compression (2 qubits for 4 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+  angle                    : Angle encoding provides O(1) depth with simple rotations, ideal for accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  basis                    : Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
+  cyclic_equivariant       : Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 7/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
+  data_reuploading         : Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 8/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
+  hamiltonian              : Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
+  hardware_efficient       : Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 6/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
+  higher_order_angle       : Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
+  iqp                      : IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods [benchmark: rank 12/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/4]]
+  pauli_feature_map        : Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
+  qaoa                     : QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
+  so2_equivariant          : SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
+  swap_equivariant         : Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
+  symmetry_inspired        : Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 5/16; best accuracy 0.95 with a quantum kernel, features min-max scaled into [0, π]]
+  trainable                : Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  zz_feature_map           : ZZ Feature Map provides standard pairwise feature interactions via (pi-x_i)(pi-x_j) phase encoding for kernel methods [benchmark: rank 15/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 </pre>
 </div>
 </div>
@@ -11626,7 +11624,7 @@ for name in sorted(ENCODING_RULES.keys()):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [176]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [86]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-86">
@@ -11700,7 +11698,7 @@ for name in registry_names:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [177]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [87]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-87">
@@ -11773,7 +11771,7 @@ for name in sorted(ENCODING_RULES.keys()):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [178]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [88]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-88">
@@ -11816,8 +11814,8 @@ print(f"Encoding n_features: {encoding.n_features}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Recommendation: iqp
-Encoding class: IQPEncoding
+<pre>Recommendation: pauli_feature_map
+Encoding class: PauliFeatureMap
 Encoding n_qubits: 4
 Encoding n_features: 4
 </pre>
@@ -11832,7 +11830,7 @@ Encoding n_features: 4
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [179]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [89]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-89">
@@ -11917,18 +11915,18 @@ for title, rec_params, enc_params in scenarios:
 <li><strong>Tag-Based Matching</strong> (<code>get_matching_encodings()</code>): Combining hard filters with soft <code>best_for</code>/<code>avoid_when</code> tag matching</li>
 <li><strong>The Recommender</strong> (<code>recommend_encoding()</code>): 10-parameter API producing ranked recommendations with confidence scores</li>
 <li><strong>The Decision Tree</strong> (<code>EncodingDecisionTree</code>): Deterministic 7-level tree for interpretable encoding selection</li>
-<li><strong>Reachability</strong>: All 16 encodings are reachable as primary recommendation from both systems</li>
+<li><strong>Reachability</strong>: 13 encodings are primary recommendations from both systems; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are alternatives only</li>
 <li><strong>Priority Hierarchy</strong>: Higher-level decision criteria always override lower levels</li>
 <li><strong>Parameter Deep-Dives</strong>: Every parameter's effect on the recommendation</li>
 <li><strong>Edge Cases</strong>: Extreme feature counts, wrong symmetry+feature combos, conflicting constraints</li>
-<li><strong>Consistency</strong>: Recommender and decision tree agree for canonical trigger parameters</li>
+<li><strong>Consistency</strong>: Recommender and decision tree agree for canonical trigger parameters, and in the default context at every feature count (one documented exception)</li>
 <li><strong>Real-World Scenarios</strong>: 10 practical use cases demonstrating the system</li>
 <li><strong>Confidence Analysis</strong>: Scoring internals, confidence bands, and monotonicity</li>
 <li><strong>Registry Integration</strong>: End-to-end from recommendation to instantiated encoding</li>
 </ol>
 <h3 id="key-design-properties">Key Design Properties<a class="anchor-link" href="#key-design-properties">¶</a></h3><ul>
 <li><strong>Safety</strong>: Hard constraints are never violated — no encoding is ever recommended when its preconditions fail</li>
-<li><strong>Completeness</strong>: All 16 encodings are reachable from both the recommender and decision tree</li>
+<li><strong>Evidence with a range</strong>: Every recommendation reports the feature range its benchmark evidence was measured at (<code>Recommendation.feature_range</code>)</li>
 <li><strong>Backward Compatibility</strong>: The original 5-positional-arg API still works unchanged</li>
 <li><strong>Interpretability</strong>: Every recommendation comes with an explanation and confidence score</li>
 <li><strong>Extensibility</strong>: Adding a 17th encoding requires only adding an entry to <code>ENCODING_RULES</code>, a leaf in the decision tree, and an explanation template</li>
@@ -11942,7 +11940,7 @@ for title, rec_params, enc_params in scenarios:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [180]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [90]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-90">

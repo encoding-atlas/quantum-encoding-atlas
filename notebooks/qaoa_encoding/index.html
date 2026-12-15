@@ -11933,16 +11933,16 @@ for scenario in scenarios:
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Scenario {'n_features': 4, 'n_samples': 500, 'priority': 'accuracy'}:
-  Recommended: iqp
-  Reason: IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods
+  Recommended: pauli_feature_map
+  Reason: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 
 Scenario {'n_features': 4, 'n_samples': 500, 'priority': 'speed'}:
-  Recommended: angle
-  Reason: Angle encoding provides O(1) depth with simple rotations, ideal for speed
+  Recommended: higher_order_angle
+  Reason: Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
 
 Scenario {'n_features': 8, 'n_samples': 1000, 'priority': 'accuracy'}:
-  Recommended: zz_feature_map
-  Reason: ZZ Feature Map provides standard pairwise feature interactions via (pi-x_i)(pi-x_j) phase encoding for kernel methods
+  Recommended: pauli_feature_map
+  Reason: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 
 </pre>
 </div>
