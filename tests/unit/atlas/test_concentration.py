@@ -125,10 +125,13 @@ class TestTheMechanism:
 
     def test_concentrated_encodings_are_the_most_expressible(self) -> None:
         """Haar-likeness is what expressibility measures; concentration is its
-        consequence for the kernel. The encodings at the floor are exactly the
-        ones scoring ~1.0 on expressibility."""
+        consequence for the kernel. At the range the scan measured, [0, 2π],
+        the encodings at the floor are exactly the ones scoring ~1.0 on
+        expressibility."""
         for profile in concentrated_encodings():
-            expressibility = get_encoding_profile(profile.name).metric("expressibility")
+            expressibility = get_encoding_profile(profile.name).metric(
+                "expressibility_reference"
+            )
             assert expressibility is not None
             assert expressibility > 0.99, profile.name
 

@@ -1,11 +1,13 @@
 """Queryable API over the bundled feature-scaling sensitivity scan.
 
 Encodings turn feature values into rotation angles, so the range features are
-scaled into decides how much of each qubit's Bloch circle the data sweeps. The
-empirical pipeline scales everything into ``[0, 2*pi]``, a full rotation period
-— the regime the concentration scan identifies as maximally Haar-like. This
-module serves the companion measurement of what that choice costs, and of how
-far the benchmark's own headline correlation moves with it.
+scaled into decides how much of each qubit's Bloch circle the data sweeps.
+Scaling into ``[0, 2*pi]``, a full rotation period, is the regime the
+concentration scan identifies as maximally Haar-like; it is the range the
+empirical pipeline used for every encoding before its classification stages
+selected each encoding's range by nested cross-validation. This module serves
+the companion measurement of what a fixed range costs, and of how far the
+benchmark's headline correlation moves with it.
 
 Two things are recorded
 -----------------------
@@ -22,7 +24,7 @@ published analysis used and therefore the only one comparable with it.
 The headline
 ------------
 The correlation reverses sign across the range sweep: strongly positive at
-``[0, pi/2]`` and negative at the published ``[0, 2*pi]``, both significant on
+``[0, pi/2]`` and negative at the reference ``[0, 2*pi]``, both significant on
 the atlas subset. Expressibility-versus-accuracy is therefore not a
 scaling-invariant property of an encoding, and the range belongs in any report
 of it.

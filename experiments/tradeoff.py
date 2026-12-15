@@ -28,6 +28,16 @@ from encoding_atlas.benchmark.scoring import (
     weight_sensitivity,
 )
 
+from experiments.nested_cv import (
+    REFERENCE_RANGE,
+    FeatureRange,
+    normalize_feature_range,
+    parse_range_key,
+    range_key,
+    range_label,
+    record_input_range,
+    reference_range_records,
+)
 from experiments.statistical import (
     spearman_correlation,
     kendall_tau,
@@ -279,6 +289,44 @@ def _record_width(record: dict[str, Any]) -> int:
     return int(record.get("encoding_params", {}).get(WIDTH_PARAM, DEFAULT_N_FEATURES))
 
 
+def _modal_range(counts: dict[str, int]) -> FeatureRange | None:
+    """The most often selected range; ties go to the wider range.
+
+    The tie-break is the one the nested selection itself uses, so the
+    operating range departs from ``[0, 2π]`` only on evidence.
+    """
+    totals = {parse_range_key(k): int(v) for k, v in counts.items() if int(v) > 0}
+    if not totals:
+        return None
+    return max(totals, key=lambda r: (totals[r], r[1] - r[0], r[1]))
+
+
+def selected_range_counts(
+    results: list[dict[str, Any]],
+    registry_name: str,
+    family_key: str | None,
+    n_features: int,
+) -> dict[str, int] | None:
+    """How often each range was selected for one benchmarked circuit.
+
+    Sums ``selected_range_counts`` over every dataset the circuit (the
+    benchmarked family at ``n_features``) was run on in a Stage 6 stage.
+    Returns ``None`` when the records carry no selection — results produced
+    before the feature range was selected.
+    """
+    totals: dict[str, int] = {}
+    for record in _benchmark_records(results, registry_name, family_key):
+        if _record_width(record) != n_features:
+            continue
+        for ds_result in record.get("result", {}).get("datasets", {}).values():
+            if ds_result.get("status") != "success":
+                continue
+            for key, count in (ds_result.get("selected_range_counts") or {}).items():
+                canonical = range_key(parse_range_key(key))
+                totals[canonical] = totals.get(canonical, 0) + int(count)
+    return totals or None
+
+
 def benchmarked_configurations(stage_dirs: dict[str, str]) -> dict[str, str]:
     """Return each encoding's benchmarked configuration family.
 
@@ -329,8 +377,13 @@ def _benchmark_records(
     results: list[dict[str, Any]],
     registry_name: str,
     family_key: str | None,
+    input_range: FeatureRange | None = None,
 ) -> list[dict[str, Any]]:
-    """Records of ``registry_name`` belonging to the benchmarked family."""
+    """Records of ``registry_name`` belonging to the benchmarked family.
+
+    With ``input_range``, only records measured at that range (see
+    :func:`record_input_range`); without it, records at any range.
+    """
     if family_key is None:
         return []
     return [
@@ -340,6 +393,7 @@ def _benchmark_records(
         and canonicalize_encoding_name(r["encoding_name"]) == registry_name
         and config_key(registry_name, r.get("encoding_params", {}), drop=(WIDTH_PARAM,))
         == family_key
+        and (input_range is None or record_input_range(r) == input_range)
     ]
 
 
@@ -348,12 +402,13 @@ def _select_benchmark_result(
     registry_name: str,
     family_key: str | None,
     n_features: int,
+    input_range: FeatureRange | None = None,
 ) -> dict[str, Any] | None:
     """The record for exactly the benchmarked circuit at ``n_features``.
 
-    Returns ``None`` when the stage never measured that circuit, so a missing
-    measurement stays visible instead of being filled from a neighbouring
-    configuration.
+    Returns ``None`` when the stage never measured that circuit (at
+    ``input_range``, when given), so a missing measurement stays visible
+    instead of being filled from a neighbouring configuration or range.
 
     Raises
     ------
@@ -363,7 +418,7 @@ def _select_benchmark_result(
     """
     matches = [
         r
-        for r in _benchmark_records(results, registry_name, family_key)
+        for r in _benchmark_records(results, registry_name, family_key, input_range)
         if _record_width(r) == n_features
     ]
     if not matches:
@@ -383,15 +438,17 @@ def _benchmark_scaling(
     registry_name: str,
     family_key: str | None,
     metric: str,
+    input_range: FeatureRange | None = None,
 ) -> dict[int, float] | None:
     """``metric`` across widths for the benchmarked configuration family.
 
-    Only the width varies between the returned points, so the curve describes
-    one circuit family. Returns ``None`` unless at least two widths were
-    measured.
+    Only the width varies between the returned points — the configuration
+    and, when given, the input range are fixed — so the curve describes one
+    circuit family in one input regime. Returns ``None`` unless at least two
+    widths were measured.
     """
     values: dict[int, float] = {}
-    for r in _benchmark_records(results, registry_name, family_key):
+    for r in _benchmark_records(results, registry_name, family_key, input_range):
         value = r.get("result", {}).get(metric)
         if value is None:
             continue
@@ -474,6 +531,26 @@ def build_encoding_profiles(
     benchmarked circuit leaves the metric ``None`` rather than borrowing a
     neighbouring configuration's value.
 
+    Properties that depend on the input distribution (expressibility,
+    entanglement, trainability) are read at the encoding's *operating
+    range*: the feature range Stage 6a's nested cross-validation selected
+    most often for that circuit (:func:`selected_range_counts`), ties going
+    to the wider range. They therefore describe the input regime the
+    reported accuracy was obtained in. Results produced before the range was
+    selected carry no selection, and their properties are read at the
+    reference range ``[0, 2π]`` that every stage then used.
+
+    The noise metrics are the exception: they are compared at the reference
+    range for every encoding. ``noise_resilience`` is the ratio of noisy to
+    ideal expressibility, and expressibility is ``1 - min(1, KL / KL_max)``.
+    Over a narrow range the ideal states already cluster, a little noise
+    pushes the noisy distribution past the cap, and the ratio collapses to 0
+    (or to 0/0) because of the cap rather than the noise. At the operating
+    ranges that happens for half of the encodings; at ``[0, 2π]`` only the
+    deep circuits saturate, and their fidelity decay confirms that noise
+    does destroy them. The operating-range readings are kept as
+    ``noise_resilience_operating`` and ``noisy_medium_fidelity_decay_operating``.
+
     Parameters
     ----------
     stage_dirs : dict[str, str]
@@ -521,6 +598,23 @@ def build_encoding_profiles(
             "trainability_scaling": None,
             "depth_scaling": None,
             "trainability_records": None,
+            "operating_range": None,
+            "operating_range_counts": None,
+            "property_range": list(REFERENCE_RANGE),
+            "kernel_operating_range": None,
+            "kernel_operating_range_counts": None,
+            "vqc_accuracy_reference": None,
+            "kernel_accuracy_reference": None,
+            "kernel_kta_reference": None,
+            # The same properties at the reference range [0, 2π], whatever
+            # the operating range: comparable across encodings and with
+            # profile_encoding(), which samples that range by default.
+            "expressibility_reference": None,
+            "entanglement_capability_reference": None,
+            "trainability_estimate_reference": None,
+            "noise_resilience_reference": None,
+            "noise_resilience_operating": None,
+            "noisy_medium_fidelity_decay_operating": None,
         }
 
     anchors = benchmarked_configurations(stage_dirs)
@@ -532,10 +626,46 @@ def build_encoding_profiles(
             unanchored,
         )
 
-    def headline(results: list[dict[str, Any]], reg: str) -> dict[str, Any] | None:
+    # Operating range: the range the benchmarked circuit at the headline
+    # width selected most often in Stage 6a (Stage 6b's is recorded too).
+    for stage, field in (("vqc", "operating_range"), ("kernel", "kernel_operating_range")):
+        if stage not in stage_dirs:
+            continue
+        stage_results = load_stage_results(stage_dirs[stage])
+        for reg in profiles:
+            counts = selected_range_counts(
+                stage_results, reg, anchors.get(reg), profiles[reg]["n_features_used"]
+            )
+            modal = _modal_range(counts) if counts else None
+            profiles[reg][field] = list(modal) if modal else None
+            profiles[reg][f"{field}_counts"] = counts
+    for reg in profiles:
+        if profiles[reg]["operating_range"] is not None:
+            profiles[reg]["property_range"] = list(profiles[reg]["operating_range"])
+
+    def property_range(reg: str) -> FeatureRange:
+        return normalize_feature_range(profiles[reg]["property_range"])
+
+    def headline(
+        results: list[dict[str, Any]],
+        reg: str,
+        *,
+        ranged: bool = True,
+        at: FeatureRange | None = None,
+    ) -> dict[str, Any] | None:
+        """The benchmarked circuit's record: at the operating range by
+        default, at ``at`` when given, at any range when not ``ranged``."""
         return _select_benchmark_result(
-            results, reg, anchors.get(reg), profiles[reg]["n_features_used"]
+            results,
+            reg,
+            anchors.get(reg),
+            profiles[reg]["n_features_used"],
+            (at or property_range(reg)) if ranged else None,
         )
+
+    def reference_value(results: list[dict[str, Any]], reg: str, metric: str) -> Any:
+        record = headline(results, reg, at=REFERENCE_RANGE)
+        return record.get("result", {}).get(metric) if record else None
 
     # Stage 1: Resources
     resources: list[dict[str, Any]] = []
@@ -545,7 +675,7 @@ def build_encoding_profiles(
             profiles[reg]["depth_scaling"] = _benchmark_scaling(
                 resources, reg, anchors.get(reg), "depth"
             )
-            record = headline(resources, reg)
+            record = headline(resources, reg, ranged=False)
             if record:
                 res = record.get("result", {})
                 profiles[reg]["depth"] = res.get("depth")
@@ -557,7 +687,7 @@ def build_encoding_profiles(
     if "simulability" in stage_dirs:
         results = load_stage_results(stage_dirs["simulability"])
         for reg in profiles:
-            record = headline(results, reg)
+            record = headline(results, reg, ranged=False)
             if record:
                 res = record.get("result", {})
                 profiles[reg]["simulability_class"] = res.get("simulability_class")
@@ -568,33 +698,39 @@ def build_encoding_profiles(
         results = load_stage_results(stage_dirs["expressibility"])
         for reg in profiles:
             profiles[reg]["expressibility_scaling"] = _benchmark_scaling(
-                results, reg, anchors.get(reg), "expressibility"
+                results, reg, anchors.get(reg), "expressibility", property_range(reg)
             )
             record = headline(results, reg)
             if record:
                 profiles[reg]["expressibility"] = record.get("result", {}).get(
                     "expressibility"
                 )
+            profiles[reg]["expressibility_reference"] = reference_value(
+                results, reg, "expressibility"
+            )
 
     # Stage 4: Entanglement
     if "entanglement" in stage_dirs:
         results = load_stage_results(stage_dirs["entanglement"])
         for reg in profiles:
             profiles[reg]["entanglement_scaling"] = _benchmark_scaling(
-                results, reg, anchors.get(reg), "entanglement_capability"
+                results, reg, anchors.get(reg), "entanglement_capability", property_range(reg)
             )
             record = headline(results, reg)
             if record:
                 profiles[reg]["entanglement_capability"] = record.get(
                     "result", {}
                 ).get("entanglement_capability")
+            profiles[reg]["entanglement_capability_reference"] = reference_value(
+                results, reg, "entanglement_capability"
+            )
 
     # Stage 5: Trainability
     if "trainability" in stage_dirs:
         results = load_stage_results(stage_dirs["trainability"])
         for reg in profiles:
             profiles[reg]["trainability_scaling"] = _benchmark_scaling(
-                results, reg, anchors.get(reg), "gradient_variance"
+                results, reg, anchors.get(reg), "gradient_variance", property_range(reg)
             )
             record = headline(results, reg)
             if record:
@@ -602,27 +738,48 @@ def build_encoding_profiles(
                 profiles[reg]["trainability_estimate"] = res.get("trainability_estimate")
                 profiles[reg]["gradient_variance"] = res.get("gradient_variance")
                 profiles[reg]["barren_plateau_risk"] = res.get("barren_plateau_risk")
+            profiles[reg]["trainability_estimate_reference"] = reference_value(
+                results, reg, "trainability_estimate"
+            )
         # H4 pairs depth with gradient variance across *every* measured
         # configuration, so it joins on the full configuration, width
-        # included — never on width alone.
+        # included — never on width alone. Only the benchmarked family is
+        # measured at every candidate range; H4 compares all configurations
+        # in the one input regime they share, the reference range.
         if resources:
-            for reg, records in build_trainability_records(resources, results).items():
+            reference = reference_range_records(results)
+            for reg, records in build_trainability_records(resources, reference).items():
                 if reg in profiles:
                     profiles[reg]["trainability_records"] = records
 
-    # Stage 5b: Noise
+    # Stage 5b: Noise — compared at the reference range (see docstring).
     if "noise" in stage_dirs:
         results = load_stage_results(stage_dirs["noise"])
+
+        def resilience(change: Any) -> float | None:
+            return 1.0 - float(change) if change is not None else None
+
         for reg in profiles:
-            record = headline(results, reg)
-            if record:
-                res = record.get("result", {})
+            reference = headline(results, reg, at=REFERENCE_RANGE)
+            if reference:
+                res = reference.get("result", {})
                 profiles[reg]["noisy_medium_fidelity_decay"] = res.get(
                     "noisy_medium_fidelity_decay"
                 )
-                expr_change = res.get("noisy_medium_expressibility_change")
-                profiles[reg]["noise_resilience"] = (
-                    1.0 - float(expr_change) if expr_change is not None else None
+                profiles[reg]["noise_resilience"] = resilience(
+                    res.get("noisy_medium_expressibility_change")
+                )
+                profiles[reg]["noise_resilience_reference"] = profiles[reg][
+                    "noise_resilience"
+                ]
+            operating = headline(results, reg)
+            if operating:
+                res = operating.get("result", {})
+                profiles[reg]["noise_resilience_operating"] = resilience(
+                    res.get("noisy_medium_expressibility_change")
+                )
+                profiles[reg]["noisy_medium_fidelity_decay_operating"] = res.get(
+                    "noisy_medium_fidelity_decay"
                 )
 
     # Stage 6a: VQC
@@ -636,7 +793,10 @@ def build_encoding_profiles(
             vqc_ci: dict[str, tuple[float, float]] = {}
             vqc_folds: dict[str, list[float]] = {}
             vqc_train: dict[str, float] = {}
+            vqc_reference: dict[str, float] = {}
             for r in results:
+                if _is_classical_baseline(r["encoding_name"]):
+                    continue  # stored alongside the encodings; not one of them
                 if canonicalize_encoding_name(r["encoding_name"]) != reg:
                     continue
                 res = r.get("result", {})
@@ -659,6 +819,9 @@ def build_encoding_profiles(
                     train_acc = ds_result.get("mean_train_accuracy")
                     if train_acc is not None:
                         vqc_train[ds_name] = float(train_acc)
+                    reference_acc = ds_result.get("reference_range_accuracy")
+                    if reference_acc is not None:
+                        vqc_reference[ds_name] = float(reference_acc)
             if vqc_acc:
                 profiles[reg]["vqc_accuracy"] = vqc_acc
             if vqc_ci:
@@ -667,6 +830,8 @@ def build_encoding_profiles(
                 profiles[reg]["vqc_folds"] = vqc_folds
             if vqc_train:
                 profiles[reg]["vqc_train_accuracy"] = vqc_train
+            if vqc_reference:
+                profiles[reg]["vqc_accuracy_reference"] = vqc_reference
 
     # Stage 6b: Kernel
     # Merge dataset results from ALL n_features configs (same as VQC above).
@@ -677,7 +842,11 @@ def build_encoding_profiles(
             ker_ci: dict[str, tuple[float, float]] = {}
             ker_folds: dict[str, list[float]] = {}
             ker_kta: dict[str, float] = {}
+            ker_reference: dict[str, float] = {}
+            ker_kta_reference: dict[str, float] = {}
             for r in results:
+                if _is_classical_baseline(r["encoding_name"]):
+                    continue  # stored alongside the encodings; not one of them
                 if canonicalize_encoding_name(r["encoding_name"]) != reg:
                     continue
                 res = r.get("result", {})
@@ -700,6 +869,16 @@ def build_encoding_profiles(
                     ckta = ds_result.get("centered_kernel_target_alignment")
                     if ckta is not None:
                         ker_kta[ds_name] = float(ckta)
+                    reference_acc = ds_result.get("reference_range_accuracy")
+                    if reference_acc is not None:
+                        ker_reference[ds_name] = float(reference_acc)
+                    at_reference = (ds_result.get("range_sensitivity") or {}).get(
+                        range_key(REFERENCE_RANGE), {}
+                    )
+                    if at_reference.get("centered_kernel_target_alignment") is not None:
+                        ker_kta_reference[ds_name] = float(
+                            at_reference["centered_kernel_target_alignment"]
+                        )
             if ker_acc:
                 profiles[reg]["kernel_accuracy"] = ker_acc
             if ker_ci:
@@ -708,6 +887,10 @@ def build_encoding_profiles(
                 profiles[reg]["kernel_folds"] = ker_folds
             if ker_kta:
                 profiles[reg]["kernel_kta"] = ker_kta
+            if ker_reference:
+                profiles[reg]["kernel_accuracy_reference"] = ker_reference
+            if ker_kta_reference:
+                profiles[reg]["kernel_kta_reference"] = ker_kta_reference
 
     n_with_vqc = sum(1 for p in profiles.values() if p.get("vqc_accuracy"))
     n_with_depth = sum(1 for p in profiles.values() if p.get("depth") is not None)
@@ -1387,18 +1570,18 @@ def analyze_vqc_vs_kernel_ranking(
 
         vqc_vals = [vqc_accs[n] for n in common]
         ker_vals = [ker_accs[n] for n in common]
-        # Rank by accuracy descending (rank 1 = highest accuracy)
-        vqc_ranks = np.argsort(np.argsort([-v for v in vqc_vals])) + 1
-        ker_ranks = np.argsort(np.argsort([-k for k in ker_vals])) + 1
-
+        # Kendall's tau-b on the accuracies themselves: tied accuracies (e.g.
+        # the bit-identical kernels of data_reuploading and
+        # hardware_efficient) count as ties instead of being ordered
+        # arbitrarily, as converting to ranks with an unstable sort did.
         tau, p_val = kendall_tau(
-            np.array(vqc_ranks, dtype=float),
-            np.array(ker_ranks, dtype=float),
+            np.array(vqc_vals, dtype=float),
+            np.array(ker_vals, dtype=float),
         )
         taus.append(tau)
 
-        vqc_ranking = [common[i] for i in np.argsort([-v for v in vqc_vals])]
-        ker_ranking = [common[i] for i in np.argsort([-k for k in ker_vals])]
+        vqc_ranking = sorted(common, key=lambda n: (-vqc_accs[n], n))
+        ker_ranking = sorted(common, key=lambda n: (-ker_accs[n], n))
 
         per_dataset[ds] = {
             "tau": tau, "p_value": p_val, "n_encodings": len(common),
@@ -2046,23 +2229,21 @@ def analyze_noise_sensitivity_by_family(
     }
 
 
-def analyze_kta_vs_accuracy(
+def _kta_accuracy_correlation(
     profiles: dict[str, dict[str, Any]],
-    datasets: list[str] | None = None,
-) -> dict[str, Any]:
-    """4.4: Spearman correlation between centered KTA and kernel-SVM accuracy."""
-    if datasets is None:
-        datasets = _get_available_datasets(profiles)
-
+    datasets: list[str],
+    kta_key: str,
+    accuracy_key: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Per-dataset and pooled Spearman correlation of alignment and accuracy."""
     per_dataset: dict[str, Any] = {}
     all_ktas: list[float] = []
     all_accs: list[float] = []
-
     for ds in datasets:
         ktas, accs = [], []
-        for name, p in profiles.items():
-            kta = (p.get("kernel_kta") or {}).get(ds)
-            acc = (p.get("kernel_accuracy") or {}).get(ds)
+        for _, p in sorted(profiles.items()):
+            kta = (p.get(kta_key) or {}).get(ds)
+            acc = (p.get(accuracy_key) or {}).get(ds)
             if kta is not None and acc is not None:
                 ktas.append(float(kta))
                 accs.append(float(acc))
@@ -2073,17 +2254,47 @@ def analyze_kta_vs_accuracy(
         per_dataset[ds] = {"rho": rho, "p_value": p_val, "n_encodings": len(ktas)}
         all_ktas.extend(ktas)
         all_accs.extend(accs)
+    if len(all_ktas) < MIN_SAMPLES_FOR_TEST:
+        return per_dataset, {"status": "insufficient_data"}
+    rho, p_val = spearman_correlation(np.array(all_ktas), np.array(all_accs))
+    return per_dataset, {"rho": rho, "p_value": p_val, "n_pairs": len(all_ktas)}
 
-    overall: dict[str, Any] = {}
-    kta_is_useful = False
-    if len(all_ktas) >= MIN_SAMPLES_FOR_TEST:
-        rho, p_val = spearman_correlation(np.array(all_ktas), np.array(all_accs))
-        overall = {"rho": rho, "p_value": p_val}
-        kta_is_useful = rho > 0.6
-    else:
-        overall = {"status": "insufficient_data"}
 
-    return {"per_dataset": per_dataset, "overall": overall, "kta_is_useful_proxy": kta_is_useful}
+def analyze_kta_vs_accuracy(
+    profiles: dict[str, dict[str, Any]],
+    datasets: list[str] | None = None,
+) -> dict[str, Any]:
+    """4.4: Spearman correlation between centered KTA and kernel-SVM accuracy.
+
+    Alignment is that of each outer fold's *training* kernel, so it never
+    sees the test rows the accuracy is scored on. The top-level result pairs
+    alignment and accuracy at each encoding's selected range; ``at_reference_range``
+    pairs them at ``[0, 2π]``, the single range of the protocol used before
+    ranges were selected. Comparing the two shows how much of alignment's
+    predictive power lies in recognising ranges that fail.
+    """
+    if datasets is None:
+        datasets = _get_available_datasets(profiles)
+
+    per_dataset, overall = _kta_accuracy_correlation(
+        profiles, datasets, "kernel_kta", "kernel_accuracy"
+    )
+    kta_is_useful = overall.get("rho") is not None and overall["rho"] > 0.6
+    ref_per_dataset, ref_overall = _kta_accuracy_correlation(
+        profiles, datasets, "kernel_kta_reference", "kernel_accuracy_reference"
+    )
+    return {
+        "per_dataset": per_dataset,
+        "overall": overall,
+        "kta_is_useful_proxy": kta_is_useful,
+        "at_reference_range": {
+            "range": list(REFERENCE_RANGE),
+            "per_dataset": ref_per_dataset,
+            "overall": ref_overall,
+            "kta_is_useful_proxy": ref_overall.get("rho") is not None
+            and ref_overall["rho"] > 0.6,
+        },
+    }
 
 
 def analyze_overfitting(
@@ -2307,9 +2518,9 @@ def analyze_convergence(
     per_encoding: dict[str, Any] = {}
 
     for r in stage6a_results:
-        reg = canonicalize_encoding_name(r["encoding_name"])
-        if reg.startswith("classical_"):
+        if _is_classical_baseline(r["encoding_name"]):
             continue
+        reg = canonicalize_encoding_name(r["encoding_name"])
         res = r.get("result", {})
         datasets_data = res.get("datasets", {})
         if not datasets_data:
@@ -2371,6 +2582,106 @@ def analyze_convergence(
 
 
 # ── Hypothesis Verdict Computation ─────────────────────────────────
+
+#: Profile properties measured per input range (Stages 3, 4, 5, 5b).
+_RANGE_DEPENDENT_PROPERTIES: tuple[str, ...] = (
+    "expressibility",
+    "entanglement_capability",
+    "trainability_estimate",
+    "noise_resilience",
+)
+
+
+def analyze_range_selection(
+    profiles: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """7.11: What selecting the feature range changed.
+
+    For every encoding, the operating range (the range Stage 6a selected most
+    often for its headline circuit) and the mean accuracy over datasets with
+    the range selected by nested cross-validation and at the reference range
+    ``[0, 2π]`` alone — the protocol used before the range was selected. The
+    Kendall tau between the two encoding rankings measures how much of the
+    reference-range ranking survives selection. Means compare only datasets
+    with both values.
+    """
+
+    def paired_means(
+        selected: dict[str, float] | None, reference: dict[str, float] | None
+    ) -> tuple[float, float] | None:
+        if not selected or not reference:
+            return None
+        shared = sorted(set(selected) & set(reference))
+        if not shared:
+            return None
+        return (
+            float(np.mean([selected[d] for d in shared])),
+            float(np.mean([reference[d] for d in shared])),
+        )
+
+    def label(value: Any) -> str | None:
+        return range_label(value) if value is not None else None
+
+    per_encoding: dict[str, Any] = {}
+    comparisons: dict[str, dict[str, tuple[float, float]]] = {"vqc": {}, "kernel": {}}
+    for name, p in profiles.items():
+        entry: dict[str, Any] = {
+            "operating_range": p.get("operating_range"),
+            "operating_range_label": label(p.get("operating_range")),
+            "operating_range_counts": p.get("operating_range_counts"),
+            "kernel_operating_range": p.get("kernel_operating_range"),
+            "kernel_operating_range_label": label(p.get("kernel_operating_range")),
+            **{
+                f"{metric}_reference": p.get(f"{metric}_reference")
+                for metric in _RANGE_DEPENDENT_PROPERTIES
+            },
+            "noise_resilience_operating": p.get("noise_resilience_operating"),
+        }
+        for stage, selected_key, reference_key in (
+            ("vqc", "vqc_accuracy", "vqc_accuracy_reference"),
+            ("kernel", "kernel_accuracy", "kernel_accuracy_reference"),
+        ):
+            pair = paired_means(p.get(selected_key), p.get(reference_key))
+            if pair is None:
+                continue
+            comparisons[stage][name] = pair
+            entry[f"{stage}_mean_accuracy_selected"] = pair[0]
+            entry[f"{stage}_mean_accuracy_reference"] = pair[1]
+            entry[f"{stage}_selection_gain"] = pair[0] - pair[1]
+        if any(v is not None for k, v in entry.items() if k.endswith("_range")):
+            per_encoding[name] = entry
+
+    rankings: dict[str, Any] = {}
+    for stage, pairs in comparisons.items():
+        if len(pairs) < 3:
+            continue
+        names = sorted(pairs)
+        tau, p_value = kendall_tau(
+            np.array([pairs[n][0] for n in names]), np.array([pairs[n][1] for n in names])
+        )
+        rankings[stage] = {
+            "n_encodings": len(names),
+            "kendall_tau_selected_vs_reference": tau,
+            "p_value": p_value,
+            "top3_selected": sorted(names, key=lambda n: (-pairs[n][0], n))[:3],
+            "top3_reference": sorted(names, key=lambda n: (-pairs[n][1], n))[:3],
+            "mean_selection_gain": float(np.mean([pairs[n][0] - pairs[n][1] for n in names])),
+        }
+
+    departing = sorted(
+        name
+        for name, e in per_encoding.items()
+        if e["operating_range"] is not None
+        and normalize_feature_range(e["operating_range"]) != REFERENCE_RANGE
+    )
+    return {
+        "reference_range": list(REFERENCE_RANGE),
+        "per_encoding": per_encoding,
+        "rankings": rankings,
+        "n_operating_range_not_reference": len(departing),
+        "operating_range_not_reference": departing,
+    }
+
 
 def compute_all_hypothesis_verdicts(
     results: dict[str, dict[str, Any]],
@@ -2624,9 +2935,11 @@ def run_tradeoff_analysis(
         logger.info("Extracted %d classical baselines", len(baselines))
 
     # 3. Load raw stage3 results for H3
+    # H3 compares configurations at matched depth in one input regime: the
+    # reference range every configuration is measured at.
     stage3_results: list[dict[str, Any]] = []
     if "expressibility" in stage_dirs:
-        stage3_results = load_stage_results(stage_dirs["expressibility"])
+        stage3_results = reference_range_records(load_stage_results(stage_dirs["expressibility"]))
 
     # 4. Load raw stage6a results for convergence analysis
     stage6a_results: list[dict[str, Any]] = []
@@ -2656,6 +2969,7 @@ def run_tradeoff_analysis(
         ("4.8", lambda: analyze_scaling_behavior(profiles)),
         ("4.9", lambda: analyze_pairwise_comparisons_analysis(profiles)),
         ("4.10", lambda: analyze_convergence(profiles, stage6a_results)),
+        ("7.11", lambda: analyze_range_selection(profiles)),
     ]
 
     for key, func in analyses:
@@ -2710,6 +3024,10 @@ def run_tradeoff_analysis(
     _write_json(
         {"schema_version": "1.0", **results.get("4.9", {})},
         os.path.join(output_dir, "pairwise_comparisons.json"),
+    )
+    _write_json(
+        {"schema_version": "1.0", **results.get("7.11", {})},
+        os.path.join(output_dir, "range_selection.json"),
     )
 
     # 9. Write tables

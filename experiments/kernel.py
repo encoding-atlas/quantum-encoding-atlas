@@ -239,6 +239,66 @@ def compute_kernel_matrix(
     return K
 
 
+def kernel_matrix_from_states(
+    states: NDArray[np.complexfloating[Any, Any]],
+) -> NDArray[np.float64]:
+    """Fidelity kernel ``K[i, j] = |⟨φ(xᵢ)|φ(xⱼ)⟩|²`` of pre-computed states.
+
+    Equal to :func:`compute_kernel_matrix` on the inputs that produced
+    ``states`` — symmetric, unit diagonal, entries clipped to ``[0, 1]`` — but
+    computed with one matrix product instead of a Python loop per entry.
+
+    Parameters
+    ----------
+    states : np.ndarray, shape (n, 2**n_qubits)
+        Statevectors, one per row.
+
+    Returns
+    -------
+    np.ndarray, shape (n, n)
+        The kernel matrix. Symmetry is exact: the upper triangle is computed
+        and mirrored.
+    """
+    S = np.asarray(states, dtype=np.complex128)
+    if S.ndim != 2:
+        raise ValueError(f"states must be 2-D (n, 2**n_qubits), got shape {S.shape}")
+    K = np.clip(np.abs(S.conj() @ S.T) ** 2, 0.0, 1.0)
+    upper = np.triu(K, k=1)
+    K = upper + upper.T
+    np.fill_diagonal(K, 1.0)
+    return K
+
+
+def cross_kernel_from_states(
+    eval_states: NDArray[np.complexfloating[Any, Any]],
+    train_states: NDArray[np.complexfloating[Any, Any]],
+) -> NDArray[np.float64]:
+    """Fidelity kernel between evaluation and training states.
+
+    Parameters
+    ----------
+    eval_states : np.ndarray, shape (n_eval, 2**n_qubits)
+        States of the samples to classify.
+    train_states : np.ndarray, shape (n_train, 2**n_qubits)
+        States of the training samples.
+
+    Returns
+    -------
+    np.ndarray, shape (n_eval, n_train)
+        ``K[i, j] = |⟨φ(eval_i)|φ(train_j)⟩|²`` clipped to ``[0, 1]`` — the
+        layout ``SVC(kernel="precomputed").predict`` expects, and the same as
+        :func:`compute_kernel_matrix_cross`.
+    """
+    A = np.asarray(eval_states, dtype=np.complex128)
+    B = np.asarray(train_states, dtype=np.complex128)
+    if A.ndim != 2 or B.ndim != 2 or A.shape[1] != B.shape[1]:
+        raise ValueError(
+            "eval_states and train_states must be 2-D with equal state "
+            f"dimension, got shapes {A.shape} and {B.shape}"
+        )
+    return np.clip(np.abs(A.conj() @ B.T) ** 2, 0.0, 1.0)
+
+
 def compute_kernel_matrix_cross(
     encoding: BaseEncoding,
     X_train: NDArray[np.floating[Any]],

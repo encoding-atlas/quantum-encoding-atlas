@@ -56,6 +56,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from experiments.nested_cv import reference_range_records
+
 # =============================================================================
 # Configuration
 # =============================================================================
@@ -774,13 +776,19 @@ def run_validation(results_path: str) -> tuple[int, int, list[EncodingValidation
 
     # Global validation checks
     global_checks: list[ValidationResult] = []
+    # Comparisons across configurations are made within one input regime:
+    # the reference range, at which every configuration is measured (only
+    # the benchmarked configurations are measured at further ranges).
+    reference = [
+        r for r in reference_range_records(results) if r.get("status") == "success"
+    ]
 
     # Check depth-trainability correlation
-    depth_checks = validate_depth_trainability_correlation(results)
+    depth_checks = validate_depth_trainability_correlation(reference)
     global_checks.extend(depth_checks)
 
     # Check width invariance of product-of-feature-state encodings
-    global_checks.extend(validate_width_invariance(results))
+    global_checks.extend(validate_width_invariance(reference))
 
     # Add global checks to a synthetic validation
     if global_checks:
@@ -909,7 +917,12 @@ def main() -> int:
         # Generate tables if we have results
         if validations:
             data = load_results(args.results_path)
-            results = [r for r in data.get("results", []) if r.get("status") == "success"]
+            # Tables compare configurations: one row each, at the reference range.
+            results = [
+                r
+                for r in reference_range_records(data.get("results", []))
+                if r.get("status") == "success"
+            ]
 
             # Determine output directory
             output_dir = Path(args.output_dir) if args.output_dir else Path(args.results_path).parent

@@ -15,7 +15,7 @@ enc = AngleEncoding(n_features=4, rotation='Y')
 
 ### Which encoding gives the best accuracy?
 
-There is no universally best encoding — performance depends on the dataset. However, encodings with high expressibility and entanglement capability (IQP, ZZ Feature Map, Data Re-uploading) tend to perform well on non-trivial classification tasks.
+There is no universally best encoding — performance depends on the dataset, and on the range the features are scaled into. On the benchmark's datasets, once each encoding's [feature range is selected](../concepts/feature-scaling.md#how-the-benchmark-selects-the-range), most encodings reach similar kernel accuracy (0.90–0.98), and the differences between the best ones are within the uncertainty of eight datasets. Expressibility does not predict which encoding will do best; kernel-target alignment on your own data, at a fixed range, does much better — see [Screening on Your Data](screening.md).
 
 The [Benchmarking tutorial](../tutorials/benchmarking.md) shows how to compare encodings systematically on your specific data.
 
@@ -61,7 +61,7 @@ Encodings that **are** classically simulable (Angle, Basis, Higher-Order Angle) 
 
 ### How do I handle features of different scales?
 
-Scale your features to a consistent range before encoding. Most encodings work best with features in [0, pi] or [-pi/2, pi/2]:
+Scale your features to a consistent range before encoding, fitting the scaler on training data only. The range matters as much as the encoding: on the benchmark, 14 of 16 encodings did best below the full period $[0, 2\pi]$, and `get_encoding_profile(name).feature_range` gives the range the benchmark selected for each:
 
 ```python
 from sklearn.preprocessing import MinMaxScaler
@@ -71,7 +71,7 @@ scaler = MinMaxScaler(feature_range=(0, np.pi))
 X_scaled = scaler.fit_transform(X)
 ```
 
-This is especially important for encodings with pairwise interactions (IQP, ZZ) where unscaled products can wrap around 2pi multiple times, wasting information.
+This is especially important for encodings with pairwise interactions (IQP, ZZ, Pauli), whose feature products wrap around $2\pi$ many times over a wide range and push the kernel onto its [concentration floor](../concepts/kernel-concentration.md). See [Feature Scaling](../concepts/feature-scaling.md).
 
 ---
 

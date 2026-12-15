@@ -28,8 +28,10 @@ from encoding_atlas.analysis._variational import (
     apply_variational_circuit,
     live_parameter_mask,
     variational_expectation,
+    variational_expectation_batch,
     variational_gradient,
     variational_parameter_count,
+    variational_value_and_gradient_batch,
 )
 from encoding_atlas.core.exceptions import NumericalInstabilityError
 from encoding_atlas.guide._candidates import BENCHMARK_PARAMS
@@ -390,3 +392,124 @@ class TestValidation:
         )
         assert grad.dtype == np.float64
         assert grad.shape == (6,)
+
+
+class TestBatchedEvaluation:
+    """The batched API evaluates many (state, θ) rows at once and must agree,
+    row by row, with the single-state functions above — which are themselves
+    pinned to PennyLane. It runs in real arithmetic (the read-out's gates and
+    observables are real), which is exact, so agreement is to rounding."""
+
+    @pytest.mark.parametrize("observable", VARIATIONAL_OBSERVABLES)
+    @pytest.mark.parametrize("n_qubits", [1, 2, 3, 5])
+    @pytest.mark.parametrize("n_var_layers", [1, 2, 3])
+    def test_rows_match_single_state_functions(
+        self, observable: str, n_qubits: int, n_var_layers: int
+    ) -> None:
+        rng = np.random.default_rng(1000 * n_qubits + 10 * n_var_layers)
+        states = np.array([_random_state(rng, n_qubits) for _ in range(6)])
+        thetas = rng.uniform(-np.pi, np.pi, size=(6, n_var_layers, n_qubits))
+
+        values, gradients = variational_value_and_gradient_batch(
+            states, thetas, observable
+        )
+        expectations = variational_expectation_batch(states, thetas, observable)
+
+        assert values.shape == (6,)
+        assert gradients.shape == (6, n_var_layers, n_qubits)
+        for b in range(6):
+            assert values[b] == pytest.approx(
+                variational_expectation(states[b], thetas[b], observable), abs=EXACT
+            )
+            assert expectations[b] == pytest.approx(values[b], abs=EXACT)
+            assert_allclose(
+                gradients[b].ravel(),
+                variational_gradient(states[b], thetas[b], observable),
+                atol=EXACT,
+            )
+
+    def test_single_theta_is_shared_by_every_row(self) -> None:
+        rng = np.random.default_rng(7)
+        states = np.array([_random_state(rng, 3) for _ in range(5)])
+        theta = rng.uniform(-np.pi, np.pi, size=(2, 3))
+        shared = variational_expectation_batch(states, theta)
+        repeated = variational_expectation_batch(
+            states, np.broadcast_to(theta, (5, 2, 3))
+        )
+        assert_allclose(shared, repeated, atol=0.0)
+        values, gradients = variational_value_and_gradient_batch(states, theta)
+        assert_allclose(values, shared, atol=EXACT)
+        assert gradients.shape == (5, 2, 3)
+
+    def test_real_and_imaginary_parts_add(self) -> None:
+        """A complex state's value is the sum over its real and imaginary
+        parts evolved separately — the identity the batch relies on."""
+        rng = np.random.default_rng(11)
+        state = _random_state(rng, 3)
+        theta = rng.uniform(-np.pi, np.pi, size=(2, 3))
+        parts = variational_expectation_batch(
+            np.array([state.real, state.imag]).astype(complex), theta
+        )
+        assert parts.sum() == pytest.approx(
+            variational_expectation(state, theta), abs=EXACT
+        )
+
+    def test_rows_are_independent(self) -> None:
+        """Changing one row never changes another (a training batch relies
+        on it: one model must not see another's sample)."""
+        rng = np.random.default_rng(12)
+        states = np.array([_random_state(rng, 2) for _ in range(4)])
+        thetas = rng.uniform(-np.pi, np.pi, size=(4, 2, 2))
+        before = variational_value_and_gradient_batch(states, thetas)
+        states2, thetas2 = states.copy(), thetas.copy()
+        states2[2] = _random_state(rng, 2)
+        thetas2[2] += 0.3
+        after = variational_value_and_gradient_batch(states2, thetas2)
+        keep = [0, 1, 3]
+        assert_allclose(after[0][keep], before[0][keep], atol=0.0)
+        assert_allclose(after[1][keep], before[1][keep], atol=0.0)
+
+    def test_inputs_are_not_modified(self) -> None:
+        rng = np.random.default_rng(13)
+        states = np.array([_random_state(rng, 2) for _ in range(3)])
+        thetas = rng.uniform(-np.pi, np.pi, size=(3, 1, 2))
+        states_copy, thetas_copy = states.copy(), thetas.copy()
+        variational_value_and_gradient_batch(states, thetas)
+        assert_allclose(states, states_copy, atol=0.0)
+        assert_allclose(thetas, thetas_copy, atol=0.0)
+
+    def test_non_finite_row_does_not_raise_or_spread(self) -> None:
+        rng = np.random.default_rng(14)
+        states = np.array([_random_state(rng, 2) for _ in range(3)])
+        states[1, 0] = np.nan
+        thetas = rng.uniform(-np.pi, np.pi, size=(3, 2, 2))
+        values, gradients = variational_value_and_gradient_batch(states, thetas)
+        assert not np.isfinite(values[1])
+        assert np.all(np.isfinite(values[[0, 2]]))
+        assert np.all(np.isfinite(gradients[[0, 2]]))
+
+    @pytest.mark.parametrize(
+        ("states_shape", "thetas_shape", "message"),
+        [
+            ((4,), (1, 2), "states must have shape"),
+            ((3, 4), (2,), "thetas must have shape"),
+            ((3, 4), (3, 0, 2), "thetas must have shape"),
+            ((3, 8), (1, 2), "expected 4"),
+            ((3, 4), (2, 1, 2), "pass one θ per state"),
+        ],
+    )
+    def test_shape_validation(
+        self, states_shape: tuple, thetas_shape: tuple, message: str
+    ) -> None:
+        with pytest.raises(ValueError, match=message):
+            variational_value_and_gradient_batch(
+                np.ones(states_shape, dtype=complex), np.zeros(thetas_shape)
+            )
+        with pytest.raises(ValueError, match=message):
+            variational_expectation_batch(
+                np.ones(states_shape, dtype=complex), np.zeros(thetas_shape)
+            )
+
+    def test_unknown_observable(self) -> None:
+        with pytest.raises(ValueError, match="observable must be one of"):
+            variational_expectation_batch(np.ones((1, 2), dtype=complex), np.zeros((1, 1)), "x")  # type: ignore[arg-type]

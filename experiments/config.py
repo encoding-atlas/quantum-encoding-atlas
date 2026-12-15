@@ -33,6 +33,24 @@ Parameter values that are lists are treated as sweep axes; the runner
 generates the Cartesian product of all list-valued parameters. Scalar
 values are fixed across all tasks.
 
+Input ranges
+------------
+The property stages (expressibility, entanglement, trainability, noise)
+sample inputs uniformly from ``analysis_params["input_range"]``. An encoding
+entry of those stages may set ``"input_ranges": [[low, high], ...]`` to
+measure each of its configurations at exactly those ranges instead; every
+range becomes a separate task. The stage's own ``input_range``, when listed,
+is the default task, and a task identical to an earlier one (same encoding,
+parameters and range) is not repeated, so earlier tasks keep their position
+in the task list and therefore their seed. Stage 7 reads each encoding's
+properties at the range Stage 6a selected for it (:mod:`experiments.nested_cv`).
+
+Classification stages (vqc, kernel) select the feature range by nested
+cross-validation over ``analysis_params["feature_ranges"]`` with
+``analysis_params["n_inner_folds"]`` inner folds; both default to
+:data:`experiments.nested_cv.DEFAULT_FEATURE_RANGES` and
+:data:`experiments.nested_cv.DEFAULT_INNER_FOLDS`.
+
 Seed Strategy
 -------------
 All randomness is seeded deterministically for reproducibility::
@@ -75,6 +93,16 @@ VALID_STAGES = frozenset({
 
 VALID_BACKENDS = frozenset({"pennylane", "qiskit", "cirq"})
 
+#: Stages whose analysis samples inputs from ``analysis_params["input_range"]``
+#: and whose encoding entries may therefore list extra ``input_ranges``.
+RANGE_AWARE_STAGES = frozenset({"expressibility", "entanglement", "trainability", "noise"})
+
+#: Stages that select the feature range by nested cross-validation.
+CLASSIFICATION_STAGES = frozenset({"vqc", "kernel"})
+
+#: ``analysis_params["input_range"]`` when a range-aware stage leaves it unset.
+DEFAULT_INPUT_RANGE: tuple[float, float] = (0.0, 6.283185307179586)
+
 # Deterministic offset per stage so seeds never collide across stages.
 # Each stage_seed = base_seed + offset * 1000, so adjacent integer offsets
 # are separated by 1000.  Half-integer offsets (e.g. 5.5) position sub-stages
@@ -107,12 +135,14 @@ _QUICK_OVERRIDES: dict[str, dict[str, Any]] = {
         "epochs": 20,
         "n_runs": 2,
         "n_folds": 3,
+        "n_inner_folds": 2,
         "datasets": ["moons", "iris", "breast_cancer"],
         "classical_baselines": ["svm_rbf"],
     },
     "kernel": {
         "n_runs": 2,
         "n_folds": 3,
+        "n_inner_folds": 2,
         "datasets": ["moons", "iris", "breast_cancer"],
     },
     "tradeoff": {
@@ -140,14 +170,22 @@ class EncodingSpec:
     params : dict[str, Any]
         Keyword arguments passed to ``get_encoding(name, **params)``.
         All values are scalars (sweep already expanded).
+    input_range : tuple of float or None
+        Input range this task samples from, when it differs from the stage's
+        ``analysis_params["input_range"]``; ``None`` for the stage default.
     """
 
     name: str
     params: dict[str, Any] = field(default_factory=dict)
+    input_range: tuple[float, float] | None = None
 
     def __post_init__(self) -> None:
         if not self.name:
             raise ValueError("EncodingSpec.name must be a non-empty string.")
+        if self.input_range is not None:
+            from experiments.nested_cv import normalize_feature_range
+
+            object.__setattr__(self, "input_range", normalize_feature_range(self.input_range))
         for key, value in self.params.items():
             if isinstance(value, list):
                 raise ValueError(
@@ -351,6 +389,56 @@ class ExperimentConfig:
         """
         return run_seed + fold_index * 2000
 
+    # -- Nested cross-validation seed helpers (Stages 6a / 6b) -------------
+
+    def inner_cv_seed(self, dataset_index: int, outer_fold: int) -> int:
+        """Seed of the inner split of one outer training set.
+
+        .. math::
+            \\text{inner\\_cv\\_seed} = \\text{cv\\_fold\\_seed}
+            + 1000 \\times (\\text{outer\\_fold} + 1)
+
+        Like :meth:`cv_fold_seed` it depends only on the dataset and the
+        outer fold — never on the encoding, the model, or the stage — so every
+        encoding and classical baseline selects its feature range on the same
+        inner folds.
+
+        Parameters
+        ----------
+        dataset_index : int
+            Zero-based position of the dataset.
+        outer_fold : int
+            Zero-based outer fold index.
+
+        Returns
+        -------
+        int
+        """
+        return self.cv_fold_seed(dataset_index) + 1000 * (outer_fold + 1)
+
+    @staticmethod
+    def inner_init_seed(fold_seed: int, inner_fold: int) -> int:
+        """Initialisation seed of a model trained on an inner split.
+
+        The outer-fold model keeps ``fold_seed`` (:meth:`fold_init_seed`);
+        each inner fold offsets it by ``100000 * (inner_fold + 1)``, which
+        exceeds every outer seed's spread, so no inner model shares a seed
+        with an outer one. The seed does not depend on the feature range:
+        candidate ranges are compared from identical initial angles.
+
+        Parameters
+        ----------
+        fold_seed : int
+            ``fold_init_seed(run_seed, outer_fold)``.
+        inner_fold : int
+            Zero-based inner fold index.
+
+        Returns
+        -------
+        int
+        """
+        return fold_seed + 100000 * (inner_fold + 1)
+
 
 # ---------------------------------------------------------------------------
 # Sweep expansion
@@ -457,12 +545,76 @@ def _validate_raw_config(raw: dict[str, Any]) -> None:
             raise ValueError(f"encodings[{i}] must be a dict, got {type(enc).__name__}.")
         if "name" not in enc:
             raise ValueError(f"encodings[{i}] is missing 'name' key.")
+        if "input_ranges" in enc and stage not in RANGE_AWARE_STAGES:
+            raise ValueError(
+                f"encodings[{i}] sets 'input_ranges', but stage '{stage}' does not "
+                f"sample an input range (only {sorted(RANGE_AWARE_STAGES)} do)."
+            )
 
     backend = raw.get("backend", "pennylane")
     if backend not in VALID_BACKENDS:
         raise ValueError(
             f"Unknown backend '{backend}'. Valid: {sorted(VALID_BACKENDS)}"
         )
+
+
+def _stage_input_range(stage: str, analysis_params: dict[str, Any]) -> tuple[float, float] | None:
+    """The default input range of a range-aware stage, else ``None``."""
+    if stage not in RANGE_AWARE_STAGES:
+        return None
+    from experiments.nested_cv import normalize_feature_range
+
+    return normalize_feature_range(analysis_params.get("input_range", DEFAULT_INPUT_RANGE))
+
+
+def _entry_input_ranges(
+    entry: dict[str, Any], default_range: tuple[float, float] | None
+) -> list[tuple[float, float] | None]:
+    """Input ranges of one encoding entry; ``None`` stands for the stage default.
+
+    Without ``input_ranges`` an entry measures the stage default only. With
+    it, the entry measures exactly the listed ranges — the default first when
+    listed, then the others from narrowest to widest.
+    """
+    listed = entry.get("input_ranges")
+    if listed is None:
+        return [None]
+    from experiments.nested_cv import normalize_feature_ranges
+
+    ranges = normalize_feature_ranges(listed)
+    others: list[tuple[float, float] | None] = [r for r in ranges if r != default_range]
+    return ([None] if default_range in ranges else []) + others
+
+
+def _spec_identity(spec: EncodingSpec) -> str:
+    """Hashable identity of a task: encoding, parameters and input range."""
+    return json.dumps(
+        [spec.name, spec.params, list(spec.input_range) if spec.input_range else None],
+        sort_keys=True,
+        default=str,
+    )
+
+
+def _validate_range_params(stage: str, analysis_params: dict[str, Any]) -> None:
+    """Validate the range-related analysis parameters of a stage.
+
+    Raises
+    ------
+    ValueError
+        If ``input_range``, ``feature_ranges`` or ``n_inner_folds`` is malformed.
+    """
+    from experiments.nested_cv import normalize_feature_range, normalize_feature_ranges
+
+    if stage in RANGE_AWARE_STAGES and "input_range" in analysis_params:
+        normalize_feature_range(analysis_params["input_range"])
+    if stage in CLASSIFICATION_STAGES:
+        if "feature_ranges" in analysis_params:
+            normalize_feature_ranges(analysis_params["feature_ranges"])
+        n_inner = analysis_params.get("n_inner_folds")
+        if n_inner is not None and (
+            isinstance(n_inner, bool) or not isinstance(n_inner, int) or n_inner < 2
+        ):
+            raise ValueError(f"n_inner_folds must be an integer >= 2, got {n_inner!r}.")
 
 
 def load_config(
@@ -547,11 +699,16 @@ def load_config(
             analysis_params["max_samples"],
         )
 
+    _validate_range_params(stage, analysis_params)
+    default_range = _stage_input_range(stage, analysis_params)
+
     # Expand encoding param sweeps into individual specs.
     encoding_specs: list[EncodingSpec] = []
+    seen: set[str] = set()
     for enc_entry in raw["encodings"]:
         name: str = enc_entry["name"]
         raw_params: dict[str, Any] = dict(enc_entry.get("params", {}))
+        entry_ranges = _entry_input_ranges(enc_entry, default_range)
 
         # In quick mode, reduce n_features sweeps to [2, 4] and reps to [1, 2].
         if quick:
@@ -565,7 +722,13 @@ def load_config(
                     raw_params["reps"] = [1]
 
         for param_combo in _expand_param_sweep(raw_params):
-            encoding_specs.append(EncodingSpec(name=name, params=param_combo))
+            for input_range in entry_ranges:
+                spec = EncodingSpec(name=name, params=param_combo, input_range=input_range)
+                identity = _spec_identity(spec)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                encoding_specs.append(spec)
 
     if not encoding_specs:
         raise ValueError("No encoding specs generated after sweep expansion.")
@@ -613,6 +776,7 @@ def config_to_dict(config: ExperimentConfig) -> dict[str, Any]:
         "backend": config.backend,
         "encoding_specs": [
             {"name": spec.name, "params": dict(spec.params)}
+            | ({"input_range": list(spec.input_range)} if spec.input_range is not None else {})
             for spec in config.encoding_specs
         ],
         "analysis_params": dict(config.analysis_params),

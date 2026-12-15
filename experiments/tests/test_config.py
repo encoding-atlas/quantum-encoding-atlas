@@ -508,11 +508,15 @@ class TestConfigFileIntegrity:
         assert isinstance(json.loads(serialized), dict)
 
     def test_no_duplicate_encoding_specs(self, config_path):
-        """Check for accidental duplicate tasks in the expanded spec list."""
+        """Check for accidental duplicate tasks in the expanded spec list.
+
+        A task is an encoding, its parameters and its input range: the same
+        configuration measured at two ranges is two tasks.
+        """
         config = load_config(config_path)
         seen = set()
         for spec in config.encoding_specs:
-            key = (spec.name, tuple(sorted(spec.params.items())))
+            key = (spec.name, tuple(sorted(spec.params.items())), spec.input_range)
             assert key not in seen, (
                 f"Duplicate encoding spec: {spec.name}({spec.params})"
             )

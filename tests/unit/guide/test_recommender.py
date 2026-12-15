@@ -18,8 +18,11 @@ Run with: pytest tests/unit/guide/test_recommender.py -v
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
+from encoding_atlas.analysis import format_feature_range
 from encoding_atlas.guide.recommender import (
     _compute_score,
     _generate_explanation,
@@ -695,31 +698,40 @@ class TestEvidenceBasedAccuracy:
         assert qaoa_score > iqp_score
         assert qaoa_score - iqp_score >= 0.10
 
-    def test_evidence_best_outranks_iqp_for_accuracy(self) -> None:
-        """For a generic accuracy query, the evidence-best encoding (angle,
-        benchmark rank 1) must clearly outscore IQP (rank 16) — the opposite of
-        the previous hand-tuned heuristic, which made IQP the default."""
+    def test_accuracy_evidence_decides_between_general_purpose_encodings(self) -> None:
+        """For a generic accuracy query the encoding with the higher measured
+        accuracy (best of VQC and kernel) scores higher, other things equal:
+        angle and pauli_feature_map share every rule-base term that applies."""
+        from encoding_atlas.guide.recommender import _best_benchmark_accuracy
+
         angle_score = _compute_score(
-            "angle",
-            ENCODING_RULES["angle"],
+            "angle", ENCODING_RULES["angle"], **self._default_kwargs()
+        )
+        pauli_score = _compute_score(
+            "pauli_feature_map",
+            ENCODING_RULES["pauli_feature_map"],
             **self._default_kwargs(),
         )
-        iqp_score = _compute_score(
-            "iqp",
-            ENCODING_RULES["iqp"],
-            **self._default_kwargs(),
-        )
-        assert angle_score > iqp_score
-        assert angle_score - iqp_score >= 0.10
+        angle_best = _best_benchmark_accuracy("angle")
+        pauli_best = _best_benchmark_accuracy("pauli_feature_map")
+        assert angle_best is not None and pauli_best is not None
+        assert (pauli_score > angle_score) == (pauli_best[0] > angle_best[0])
 
+    @pytest.mark.parametrize(
+        ("n_features", "uses_evidence"), [(8, True), (9, False), (64, False)]
+    )
+    def test_evidence_applies_only_within_the_measured_widths(
+        self, monkeypatch: pytest.MonkeyPatch, n_features: int, uses_evidence: bool
+    ) -> None:
+        """The atlas characterises circuits up to 8 qubits; past 8 features the
+        score must not depend on it (no extrapolated evidence)."""
+        from encoding_atlas.guide import recommender
 
-# =========================================================================
-# Edge cases
-# =========================================================================
-
-
-class TestEdgeCases:
-    """Boundary conditions and unusual parameter combinations."""
+        kwargs = self._default_kwargs(n_features=n_features)
+        with_evidence = _compute_score("qaoa", ENCODING_RULES["qaoa"], **kwargs)
+        monkeypatch.setattr(recommender, "evidence_score", lambda name, priority: 0.0)
+        without_evidence = _compute_score("qaoa", ENCODING_RULES["qaoa"], **kwargs)
+        assert (with_evidence != without_evidence) is uses_evidence
 
     def test_n_features_1(self) -> None:
         """Single feature must not crash."""
@@ -1033,14 +1045,36 @@ class TestGenerateExplanation:
 class TestEvidenceBasedBehaviour:
     """Lock in the evidence-first guarantees of recommend_encoding."""
 
-    def test_accuracy_query_returns_top_ranked_encoding(self) -> None:
-        """A generic accuracy query must return a Pareto-optimal, top-ranked
-        encoding — never a benchmark-dominated one."""
+    @pytest.mark.parametrize(
+        "params",
+        [
+            dict(n_features=4, priority="accuracy"),
+            dict(n_features=6, priority="speed"),
+            dict(n_features=4, feature_interactions="custom_pauli"),
+            dict(n_features=4, problem_structure="combinatorial"),
+            dict(n_features=16, priority="accuracy"),
+        ],
+    )
+    def test_recommendation_reports_its_evidence_range(self, params: dict) -> None:
+        """Every recommendation carries the feature range its best measured
+        accuracy was obtained at, and its explanation names it."""
         from encoding_atlas.atlas import get_encoding_profile
+        from encoding_atlas.guide.recommender import _best_benchmark_accuracy
 
-        rec = recommend_encoding(n_features=4, priority="accuracy")
-        assert rec.encoding_name == "angle"
-        assert get_encoding_profile(rec.encoding_name).is_pareto
+        rec = recommend_encoding(**params)
+        best = _best_benchmark_accuracy(rec.encoding_name)
+        assert best is not None
+        accuracy, model, feature_range = best
+        assert rec.feature_range == feature_range
+        profile = get_encoding_profile(rec.encoding_name)
+        expected = (
+            profile.kernel_feature_range
+            if model == "quantum kernel"
+            else profile.feature_range
+        )
+        assert rec.feature_range == expected
+        assert f"best accuracy {accuracy:.2f} with a {model}" in rec.explanation
+        assert format_feature_range(rec.feature_range) in rec.explanation
 
     @pytest.mark.parametrize("dominated", sorted(DOMINATED_ENCODINGS))
     def test_dominated_never_primary_for_accuracy(self, dominated: str) -> None:
@@ -1065,13 +1099,16 @@ class TestEvidenceBasedBehaviour:
         """The accuracy recommendation should be the best-ranked candidate that
         survives the hard filter (sanity check against the atlas)."""
         from encoding_atlas.atlas import get_encoding_profile
+        from encoding_atlas.guide.recommender import _best_benchmark_accuracy
 
         rec = recommend_encoding(n_features=4, priority="accuracy")
-        primary_rank = get_encoding_profile(rec.encoding_name).rank
         for alt in rec.alternatives:
             assert get_encoding_profile(alt).rank >= 1  # all valid atlas entries
-        # The primary must out-rank IQP, the former default.
-        assert primary_rank < get_encoding_profile("iqp").rank
+        # The primary is at least as accurate as IQP, the former hand-coded default.
+        primary = _best_benchmark_accuracy(rec.encoding_name)
+        iqp = _best_benchmark_accuracy("iqp")
+        assert primary is not None and iqp is not None
+        assert primary[0] >= iqp[0]
 
 
 # =========================================================================
@@ -1092,9 +1129,31 @@ class TestScaleWarning:
         assert rec.scale_warning is None
 
     def test_clear_encoding_has_no_warning(self) -> None:
-        rec = recommend_encoding(n_features=4, priority="accuracy")
+        rec = recommend_encoding(n_features=6, priority="speed")
         assert rec.encoding_name == "angle"
         assert rec.scale_warning is None
+
+    def test_warning_names_the_scan_range_and_the_remedy(self) -> None:
+        """The scan measured [0, 2π]; the recommendation's own range is the remedy."""
+        rec = recommend_encoding(n_features=4, feature_interactions="custom_pauli")
+        assert rec.scale_warning is not None
+        assert rec.feature_range is not None and rec.feature_range[1] < 2 * math.pi
+        assert "[0, 2π]" in rec.scale_warning
+        assert (
+            f"Scale features into {format_feature_range(rec.feature_range)}"
+            in rec.scale_warning
+        )
+        assert "did not measure that range" in rec.scale_warning
+
+    def test_warning_without_a_narrower_range_keeps_the_original_advice(self) -> None:
+        from encoding_atlas.guide.recommender import _scale_warning
+
+        warning = _scale_warning(
+            "pauli_feature_map", 4, "classification", (0.0, 2 * math.pi)
+        )
+        assert warning is not None
+        assert "Prefer an encoding with no measured concentration horizon" in warning
+        assert "Scale features into" not in warning
 
     def test_concentrated_encoding_warns(self) -> None:
         """custom_pauli routing reaches pauli_feature_map, which is at the floor."""

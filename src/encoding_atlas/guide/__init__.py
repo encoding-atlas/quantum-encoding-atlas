@@ -10,8 +10,8 @@ Two complementary entry points:
 :func:`screen_encodings`
     Answers from your *data*. Scores every candidate encoding by kernel-target
     alignment on your own ``(X, y)`` — the training-free quantity the
-    benchmark found tracks kernel accuracy (Spearman rho = 0.91) — and returns
-    a ranked shortlist to train.
+    benchmark found tracks kernel accuracy at a fixed feature range (Spearman
+    rho = 0.91) — and returns a ranked shortlist to train.
 
 Use the recommendation to start, and the screen once you have data in hand.
 """

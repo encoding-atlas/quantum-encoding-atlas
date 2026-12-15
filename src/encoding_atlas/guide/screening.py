@@ -4,19 +4,21 @@
 many features, which task, which hardware. It never sees the data. But the
 benchmark's central positive result is that a training-free quantity computed
 *on your data*, the centered kernel-target alignment, tracks downstream kernel
-accuracy closely (Spearman rho = 0.91 across encodings and datasets). This
-module turns that result into the workflow it implies: compute the alignment
-for every candidate encoding on your own ``(X, y)``, and train only the ones
-that score well.
+accuracy closely at a fixed feature range (Spearman rho = 0.91 across
+encodings and datasets at ``[0, 2*pi]``). This module turns that result into
+the workflow it implies: compute the alignment for every candidate encoding on
+your own ``(X, y)``, and train only the ones that score well.
 
 Read the ranking as a shortlist, not an oracle
 ----------------------------------------------
-On the benchmark's eight datasets, taking the single highest-alignment
-encoding scores 0.960 mean accuracy against an oracle's 0.974 — but simply
-always choosing ``angle`` scores 0.958, so the *top-1* pick is not meaningfully
-better than that default. Taking the **top three** reaches 0.973, cutting the
-regret against the oracle roughly twelve-fold while training three encodings
-instead of sixteen.
+On the benchmark's eight datasets at ``[0, 2*pi]``, taking the single
+highest-alignment encoding scores 0.957 mean kernel accuracy against an
+oracle's 0.971 — but simply always choosing ``angle`` scores 0.956, so the
+*top-1* pick is not meaningfully better than that default. Taking the **top
+three** reaches 0.970, cutting the regret against the oracle about thirty-fold
+while training three encodings instead of sixteen. With each encoding at the
+range the benchmark selected for it, accuracies bunch together (a random pick
+scores 0.953) and the shortlist still reaches 0.973 against an oracle's 0.979.
 
 Screening is therefore worth it for the shortlist and for adapting to data the
 defaults do not suit, not as a way to skip the search entirely. That is also
@@ -114,9 +116,11 @@ class ScreenedEncoding:
     atlas_rank : int or None
         The encoding's overall benchmark rank, or ``None`` if not benchmarked.
     atlas_alignment : float or None
-        Mean alignment the benchmark measured, for reference. A large gap
-        against :attr:`alignment` means your data behaves differently from the
-        benchmark's, which is exactly when screening pays off.
+        Mean alignment the benchmark measured, for reference — at the feature
+        range it selected for the encoding's kernel
+        (``EncodingProfile.kernel_feature_range``). A large gap against
+        :attr:`alignment` means your data, at your scaling, behaves differently
+        from the benchmark's, which is exactly when screening pays off.
     feature_range : tuple[float, float] or None
         The range the features were scaled into for this measurement, when
         ``feature_ranges`` was supplied. ``None`` means the data was used as

@@ -7,7 +7,9 @@ Two datasets ship as package data under ``encoding_atlas/atlas/data/``:
     ``experiments/``). Records, for all 16 encodings, the measured circuit
     resources, simulability, expressibility, entanglement capability,
     trainability, noise resilience, and downstream VQC / quantum-kernel
-    accuracy that back every table and figure in the accompanying paper.
+    accuracy that back every table and figure in the accompanying paper,
+    together with the feature range each encoding was selected to operate at
+    and the same quantities at the reference range ``[0, 2π]``.
 
 ``concentration.json``
     The fidelity-kernel concentration scan (``experiments/concentration_scan.py``),
@@ -61,9 +63,11 @@ SCALING_SOURCE = (
     "Measured by experiments/scaling_scan.py: kernel-target alignment, "
     "quantum-kernel accuracy and kernel concentration per encoding across "
     "feature-scaling ranges, with the expressibility-accuracy correlation "
-    "recomputed at each range. The empirical pipeline scales into "
-    "[0, 2*pi] (experiments/datasets.py), which this scan records as "
-    "'published_range'. Regenerate with 'python -m experiments.scaling_scan'."
+    "recomputed at each range. The scan's 'published_range' is [0, 2*pi], "
+    "the single range the empirical pipeline used before its classification "
+    "stages selected each encoding's range by nested cross-validation "
+    "(experiments/nested_cv.py). Regenerate with "
+    "'python -m experiments.scaling_scan'."
 )
 
 # Canonical-name normalisation.

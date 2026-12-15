@@ -301,7 +301,7 @@ class TestReportIntegration:
             _STAGE_DIRS, str(_TRADEOFF_DIR),
             str(_SENSITIVITY_DIR),
         )
-        assert summary["schema_version"] == "1.0"
+        assert summary["schema_version"] == "1.1"
         assert summary["n_encodings"] == 16
         assert len(summary["encoding_profiles"]) == 16
         assert "hypothesis_verdicts" in summary
@@ -358,7 +358,7 @@ class TestReportIntegration:
             with open(os.path.join(tmpdir, "master_summary.json"), "r") as fh:
                 data = json.load(fh)
 
-            assert data["schema_version"] == "1.0"
+            assert data["schema_version"] == "1.1"
             assert data["n_encodings"] == 16
 
 

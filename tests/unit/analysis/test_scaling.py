@@ -385,3 +385,43 @@ class TestRecommendFeatureRange:
         assert low < high
         scaled = scale_to_range(X, low, high)
         assert np.allclose(scaled.min(axis=0), low)
+
+
+class TestFormatFeatureRange:
+    @pytest.mark.parametrize(
+        ("feature_range", "label"),
+        [
+            ((0.0, math.pi / 4), "[0, π/4]"),
+            ((0.0, math.pi / 2), "[0, π/2]"),
+            ((0.0, math.pi), "[0, π]"),
+            ((0.0, 2 * math.pi), "[0, 2π]"),
+            ((0.0, 3 * math.pi / 2), "[0, 3π/2]"),
+            ((-math.pi, math.pi), "[-π, π]"),
+            ((0.0, 1.0), "[0, 1]"),
+            ((-1.5, 2.25), "[-1.5, 2.25]"),
+            ([0, math.pi], "[0, π]"),
+        ],
+    )
+    def test_labels(self, feature_range: tuple[float, float], label: str) -> None:
+        from encoding_atlas.analysis import format_feature_range
+
+        assert format_feature_range(feature_range) == label
+
+    def test_every_default_range_is_a_pi_fraction(self) -> None:
+        from encoding_atlas.analysis import DEFAULT_FEATURE_RANGES, format_feature_range
+
+        assert [format_feature_range(r) for r in DEFAULT_FEATURE_RANGES] == [
+            "[0, π/4]",
+            "[0, π/2]",
+            "[0, π]",
+            "[0, 2π]",
+        ]
+
+    @pytest.mark.parametrize(
+        "bad", [(1.0, 0.0), (0.0, 0.0), (0.0, float("nan")), (0.0,), "ab", None]
+    )
+    def test_invalid(self, bad: object) -> None:
+        from encoding_atlas.analysis import format_feature_range
+
+        with pytest.raises(ValueError, match="feature_range"):
+            format_feature_range(bad)  # type: ignore[arg-type]

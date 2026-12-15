@@ -291,3 +291,41 @@ class TestDecisionTreeConsistencyWithRecommender:
             f"Tree says '{tree_result}', recommender says '{rec_result}' "
             f"for '{encoding_name}' with params {params}"
         )
+
+
+class TestDecisionTreeMatchesRecommenderEverywhere:
+    """Beyond the canonical triggers: in the recommender's default context
+    (continuous data, classification on a simulator, no structural intent)
+    the tree's priority and accuracy leaves give the recommender's answer at
+    every feature count — with the one documented exception."""
+
+    #: Trainability with a single feature: the recommender's rule-base bonus for
+    #: encodings with a declared feature limit lifts iqp past angle, whose
+    #: measured trainability is higher; on one qubit the tree keeps angle.
+    EXCEPTIONS = frozenset({("trainability", 1)})
+
+    @pytest.mark.parametrize(
+        "priority", ["accuracy", "trainability", "speed", "noise_resilience"]
+    )
+    def test_every_feature_count(
+        self, decision_tree: EncodingDecisionTree, priority: str
+    ) -> None:
+        mismatches = []
+        for n_features in range(1, 65):
+            tree = decision_tree.decide(n_features=n_features, priority=priority)
+            rec = recommend_encoding(
+                n_features=n_features, priority=priority
+            ).encoding_name
+            if tree != rec and (priority, n_features) not in self.EXCEPTIONS:
+                mismatches.append((n_features, tree, rec))
+        assert not mismatches
+
+    def test_the_exception_is_still_real(
+        self, decision_tree: EncodingDecisionTree
+    ) -> None:
+        """If the recommender stops picking iqp there, drop the exception."""
+        assert decision_tree.decide(n_features=1, priority="trainability") == "angle"
+        assert (
+            recommend_encoding(n_features=1, priority="trainability").encoding_name
+            == "iqp"
+        )

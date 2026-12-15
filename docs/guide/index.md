@@ -51,8 +51,9 @@ rec = recommend_encoding(
     priority='accuracy'
 )
 
-print(rec.encoding_name)   # e.g., 'IQPEncoding'
-print(rec.explanation)     # Human-readable reasoning
+print(rec.encoding_name)   # e.g., 'pauli_feature_map'
+print(rec.explanation)     # Human-readable reasoning, with the benchmark evidence
+print(rec.feature_range)   # Range to scale features into, e.g. (0.0, 0.785...)
 ```
 
 You can also query the rule engine directly:

@@ -639,8 +639,8 @@ class TestAgainstTheRealAtlas:
         result = compare_over_datasets(self._kernel_scores())
         assert result.friedman.n_methods == 15
         assert result.friedman.n_datasets == 8
-        assert result.friedman.chi_square == pytest.approx(79.093, abs=5e-3)
-        assert result.friedman.f_statistic == pytest.approx(16.825, abs=5e-3)
+        assert result.friedman.chi_square == pytest.approx(33.024, abs=5e-3)
+        assert result.friedman.f_statistic == pytest.approx(2.927, abs=5e-3)
         assert result.friedman.rejected
 
     def test_so2_is_excluded_for_the_documented_reason(self) -> None:
@@ -649,14 +649,21 @@ class TestAgainstTheRealAtlas:
             "so2_equivariant": ("breast_cancer", "digits_01", "iris", "wine")
         }
 
-    def test_so2_descriptive_rank_is_top_third_not_bottom_half(self) -> None:
-        ranks = average_ranks(self._kernel_scores(), missing="available")
-        assert ranks["so2_equivariant"] == pytest.approx(4.38, abs=0.01)
+    def test_so2_descriptive_rank_is_not_the_imputed_one(self) -> None:
+        """Imputing its four missing cells as zeros would cost SO(2) about
+        three ranks (13.38) for being inapplicable rather than for losing."""
+        scores = self._kernel_scores()
+        ranks = average_ranks(scores, missing="available")
+        assert ranks["so2_equivariant"] == pytest.approx(10.75, abs=0.01)
+        datasets = sorted({d for row in scores.values() for d in row})
+        zeros = {n: {d: row.get(d, 0.0) for d in datasets} for n, row in scores.items()}
+        assert average_ranks(zeros)["so2_equivariant"] == pytest.approx(13.38, abs=0.01)
 
-    def test_only_five_encodings_separate_from_the_best(self) -> None:
-        """The honest headline: 8 datasets buy very little resolution."""
+    def test_only_basis_separates_from_the_best(self) -> None:
+        """The honest headline: 8 datasets buy very little resolution, and with
+        each encoding's feature range selected the kernels are close together."""
         result = compare_over_datasets(self._kernel_scores())
         assert result.posthoc is not None
-        assert result.best == "angle"
-        assert len(result.posthoc.separated_from("angle")) == 5
+        assert result.best == "cyclic_equivariant"
+        assert result.posthoc.separated_from("cyclic_equivariant") == ("basis",)
         assert result.posthoc.critical_difference == pytest.approx(7.583, abs=1e-3)

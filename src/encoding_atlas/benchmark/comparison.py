@@ -52,10 +52,10 @@ two features, so it has no result on the atlas's four 4-feature datasets.
 
 Imputing a missing cell (with zero, or the mean) and ranking anyway is not a
 neutral choice: it assigns worst rank for being *inapplicable* rather than for
-performing badly. On the atlas data that single mistake moved SO(2)'s average
-rank from 5.00 to 10.50 under VQC and from 4.38 to 10.19 under kernel-SVM —
-from the top third to the bottom half — while leaving every other encoding
-untouched.
+performing badly. On the atlas data that single mistake moves SO(2)'s average
+rank from 9.75 to 12.88 under VQC and from 10.75 to 13.38 under kernel-SVM —
+three ranks lost for not being able to run — while leaving every other
+encoding untouched.
 
 So nothing is imputed here. Incomplete methods are excluded from the omnibus
 and post-hoc, and named in :attr:`ComparisonResult.excluded` together with the

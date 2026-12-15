@@ -59,7 +59,7 @@
     },
     {
       "name": "trainable_encoding",
-      "params": { "n_features": [2, 4, 6, 8], "n_layers": [1, 2, 3] }
+      "params": { "n_features": [2, 4, 6, 8], "n_layers": [1, 2, 3], "seed": 42 }
     },
     {
       "name": "so2_equivariant",

@@ -61,7 +61,7 @@ EXPECTED_CANONICAL_NAMES = frozenset(
 # benchmarked ones, and from a trainability column that was not a derivative.
 # With every objective taken from the benchmarked circuit, angle is at least as
 # good as every other encoding on all four objectives.
-EXPECTED_PARETO = frozenset({"angle"})
+EXPECTED_PARETO = frozenset({"angle", "higher_order_angle", "qaoa"})
 
 
 # =========================================================================
@@ -96,7 +96,7 @@ class TestEncodingProfile:
 
     def test_metric_returns_value(self) -> None:
         angle = get_encoding_profile("angle")
-        assert angle.metric("kernel_accuracy") == pytest.approx(0.9581781795935266)
+        assert angle.metric("kernel_accuracy") == pytest.approx(0.961823899719801)
         # The benchmarked AngleEncoding(rotation="Y") has reps=1: one layer of
         # rotations. The atlas used to report 2, the depth of reps=2.
         assert angle.metric("depth") == 1
@@ -208,6 +208,13 @@ class TestListMetrics:
             "vqc_accuracy",
             "kernel_accuracy",
             "kernel_target_alignment",
+            "kernel_target_alignment_reference",
+            "vqc_accuracy_reference",
+            "kernel_accuracy_reference",
+            "expressibility_reference",
+            "entanglement_capability_reference",
+            "trainability_estimate_reference",
+            "noise_resilience_reference",
         ]
 
     def test_ci_keys_excluded_from_scalar_metrics(self) -> None:
@@ -239,7 +246,7 @@ class TestRankEncodings:
         ranked = rank_encodings(by="kernel_accuracy")
         values = [p.metric("kernel_accuracy") for p in ranked]
         assert values == sorted(values, reverse=True)
-        assert ranked[0].name == "angle"
+        assert ranked[0].name == "cyclic_equivariant"
 
     def test_depth_defaults_ascending(self) -> None:
         ranked = rank_encodings(by="depth")
@@ -255,7 +262,7 @@ class TestRankEncodings:
     def test_limit(self) -> None:
         top3 = rank_encodings(by="kernel_accuracy", limit=3)
         assert len(top3) == 3
-        assert [p.name for p in top3] == ["angle", "cyclic_equivariant", "qaoa"]
+        assert [p.name for p in top3] == ["cyclic_equivariant", "qaoa", "hamiltonian"]
 
     def test_limit_zero(self) -> None:
         assert rank_encodings(limit=0) == []
@@ -337,7 +344,7 @@ class TestAtlasMetadata:
 
     def test_core_fields(self) -> None:
         md = atlas_metadata()
-        assert md["schema_version"] == "1.0"
+        assert md["schema_version"] == "1.1"
         assert md["n_encodings"] == EXPECTED_N_ENCODINGS
         assert md["n_pareto_optimal"] == len(EXPECTED_PARETO)
 
@@ -413,25 +420,45 @@ class TestKernelTargetAlignmentColumn:
     def test_predicts_kernel_accuracy_better_than_expressibility(self) -> None:
         """The paper's headline pair of results, reproduced from the atlas.
 
-        Alignment tracks accuracy; expressibility is if anything negatively
-        associated with it. This is the reason the column exists.
+        At one shared feature range ([0, 2π]), alignment tracks accuracy and
+        expressibility is negatively associated with it. This is the reason
+        the column exists.
         """
         from scipy.stats import spearmanr
 
         profiles = list_profiles()
-        alignment = [p.metric("kernel_target_alignment") for p in profiles]
-        accuracy = [p.metric("kernel_accuracy") for p in profiles]
+        alignment = [p.metric("kernel_target_alignment_reference") for p in profiles]
+        accuracy = [p.metric("kernel_accuracy_reference") for p in profiles]
         rho_alignment, p_alignment = spearmanr(alignment, accuracy)
 
-        with_expr = [p for p in profiles if p.metrics.get("expressibility") is not None]
+        with_expr = [
+            p for p in profiles if p.metrics.get("expressibility_reference") is not None
+        ]
         rho_expr, _ = spearmanr(
-            [p.metric("expressibility") for p in with_expr],
-            [p.metric("kernel_accuracy") for p in with_expr],
+            [p.metric("expressibility_reference") for p in with_expr],
+            [p.metric("kernel_accuracy_reference") for p in with_expr],
         )
 
         assert rho_alignment > 0.85 and p_alignment < 0.001
         assert rho_expr < 0.0
         assert rho_alignment > abs(rho_expr)
+
+    def test_alignment_ranks_encodings_less_well_once_ranges_are_selected(self) -> None:
+        """With each encoding at its selected range, accuracies compress and
+        alignment no longer orders the encodings: much of its predictive power
+        at a fixed range lies in recognising ranges that fail."""
+        from scipy.stats import spearmanr
+
+        profiles = list_profiles()
+        fixed, _ = spearmanr(
+            [p.metric("kernel_target_alignment_reference") for p in profiles],
+            [p.metric("kernel_accuracy_reference") for p in profiles],
+        )
+        selected, _ = spearmanr(
+            [p.metric("kernel_target_alignment") for p in profiles],
+            [p.metric("kernel_accuracy") for p in profiles],
+        )
+        assert selected < 0.5 < fixed
 
     def test_matches_the_raw_stage_measurement(self) -> None:
         """The column is an aggregate of measured values, not a re-derivation.
@@ -470,9 +497,161 @@ class TestKernelTargetAlignmentColumn:
             )
 
     def test_orders_the_haar_floor_encodings_last(self) -> None:
-        """Encodings whose kernels concentrate should score lowest on alignment."""
+        """At [0, 2π], the range the concentration scan measured, encodings
+        whose kernels concentrate score lowest on alignment."""
         from encoding_atlas.atlas import concentrated_encodings
 
-        ranked = [p.name for p in rank_encodings(by="kernel_target_alignment")]
+        ranked = [
+            p.name for p in rank_encodings(by="kernel_target_alignment_reference")
+        ]
         for profile in concentrated_encodings():
             assert ranked.index(profile.name) >= 10, profile.name
+
+
+# =============================================================================
+# Feature ranges
+# =============================================================================
+
+
+class TestFeatureRanges:
+    """The benchmark selects each encoding's feature range by nested
+    cross-validation; the atlas records the range and the protocol."""
+
+    def _candidates(self) -> list[tuple[float, float]]:
+        protocol = atlas_metadata()["feature_range_protocol"]
+        return [tuple(r) for r in protocol["candidate_ranges"]]
+
+    def test_protocol(self) -> None:
+        import math
+
+        from encoding_atlas.analysis import DEFAULT_FEATURE_RANGES
+
+        protocol = atlas_metadata()["feature_range_protocol"]
+        assert self._candidates() == [tuple(r) for r in DEFAULT_FEATURE_RANGES]
+        assert tuple(protocol["reference_range"]) == pytest.approx((0.0, 2 * math.pi))
+        assert protocol["n_outer_folds"] == 5
+        assert protocol["n_inner_folds"] == 3
+        assert "inner" in protocol["selection"] and "wider" in protocol["selection"]
+        assert "training rows" in protocol["preprocessing"]
+
+    def test_every_profile_records_its_ranges(self) -> None:
+        candidates = self._candidates()
+        for profile in list_profiles():
+            assert profile.feature_range in candidates, profile.name
+            assert profile.kernel_feature_range in candidates, profile.name
+            assert all(isinstance(v, float) for v in profile.feature_range)
+
+    def test_reference_metrics_are_complete(self) -> None:
+        for profile in list_profiles():
+            for key in (
+                "vqc_accuracy_reference",
+                "kernel_accuracy_reference",
+                "kernel_target_alignment_reference",
+                "trainability_estimate_reference",
+            ):
+                assert profile.metric(key) is not None, (profile.name, key)
+
+    def test_headline_equals_reference_at_the_reference_range(self) -> None:
+        """Where the operating range is [0, 2π], both columns are one measurement."""
+        import math
+
+        at_reference = [
+            p
+            for p in list_profiles()
+            if p.feature_range == pytest.approx((0.0, 2 * math.pi))
+        ]
+        assert at_reference
+        for profile in at_reference:
+            for metric in (
+                "expressibility",
+                "entanglement_capability",
+                "trainability_estimate",
+            ):
+                assert profile.metrics.get(metric) == profile.metrics.get(
+                    f"{metric}_reference"
+                )
+
+    def test_noise_is_compared_at_the_reference_range(self) -> None:
+        """Noise resilience is a ratio of capped expressibilities that degenerates
+        at narrow ranges, so the atlas compares it at [0, 2π] for everyone."""
+        for profile in list_profiles():
+            assert profile.metrics.get("noise_resilience") == profile.metrics.get(
+                "noise_resilience_reference"
+            )
+
+    def test_selection_raised_accuracy(self) -> None:
+        """Selecting from a grid that contains [0, 2π] can only lose by chance;
+        on average across the atlas it gains substantially."""
+        profiles = list_profiles()
+        gains = [
+            p.metric("kernel_accuracy") - p.metric("kernel_accuracy_reference")
+            for p in profiles
+        ]
+        assert sum(gains) / len(gains) > 0.05
+        assert min(gains) > -0.02
+
+
+class TestAgainstRawStageOutput:
+    """Recomputed independently from the raw pipeline output when it is present
+    (it is not packaged, so this skips in CI like the other raw-data tests)."""
+
+    @staticmethod
+    def _raw(stage: str) -> dict:
+        import json
+        import pathlib
+
+        path = pathlib.Path(f"experiments/results/raw/{stage}/summary.json")
+        if not path.exists():  # pragma: no cover - raw data not packaged
+            pytest.skip(f"raw {stage} output not available")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def test_reference_alignment_column(self) -> None:
+        import math
+
+        raw = self._raw("stage6b_kernel")
+        key = json_key((0.0, 2 * math.pi))
+        sums: dict[str, list[float]] = {}
+        for entry in raw["results"]:
+            for ds in entry["result"]["datasets"].values():
+                value = (
+                    (ds.get("range_sensitivity") or {})
+                    .get(key, {})
+                    .get("centered_kernel_target_alignment")
+                )
+                if ds.get("status") == "success" and value is not None:
+                    sums.setdefault(entry["encoding_name"], []).append(float(value))
+        assert len(sums) == EXPECTED_N_ENCODINGS
+        for name, values in sums.items():
+            assert get_encoding_profile(name).metric(
+                "kernel_target_alignment_reference"
+            ) == pytest.approx(sum(values) / len(values))
+
+    def test_feature_range_is_the_most_selected_range(self) -> None:
+        """The headline circuit (4 features; SO(2): 2) selected it most often in
+        Stage 6a, ties going to the wider range."""
+        import json
+
+        raw = self._raw("stage6a_vqc")
+        for profile in list_profiles():
+            width = 2 if profile.name == "so2_equivariant" else 4
+            counts: dict[tuple[float, float], int] = {}
+            for entry in raw["results"]:
+                if entry["encoding_name"].startswith("classical_"):
+                    continue
+                if get_encoding_profile(entry["encoding_name"]).name != profile.name:
+                    continue
+                if entry["encoding_params"].get("n_features") != width:
+                    continue
+                for ds in entry["result"]["datasets"].values():
+                    for key, n in (ds.get("selected_range_counts") or {}).items():
+                        r = tuple(float(v) for v in json.loads(key))
+                        counts[r] = counts.get(r, 0) + int(n)
+            modal = max(counts, key=lambda r: (counts[r], r[1] - r[0], r[1]))
+            assert profile.feature_range == modal, profile.name
+
+
+def json_key(feature_range: tuple[float, float]) -> str:
+    """The pipeline's canonical range key: JSON of the float pair."""
+    import json
+
+    return json.dumps([float(feature_range[0]), float(feature_range[1])])

@@ -41,6 +41,8 @@ flowchart LR
         O3["explanation"]
         O4["alternatives\[\]"]
         O5["confidence"]
+        O6["feature_range"]
+        O7["scale_warning"]
     end
 
     INPUT --> KB --> OUTPUT
@@ -179,9 +181,9 @@ flowchart TD
 
         S2 --> S3
 
-        subgraph S3["Step 3 — Priority Matching"]
+        subgraph S3["Step 3 — Empirical Priority Match"]
             direction TB
-            PR["+0.10 per tag _W_PRIORITY_PER_TAG (max 2 tags)<br/>user's priority mapped to tags via _PRIORITY_TAG_MAP<br/>each tag found in best_for adds +0.10"]
+            PR["+0.30 × evidence _W_EVIDENCE<br/>the encoding's measured benchmark value on the<br/>user's priority, min-max normalised to 0 – 1<br/><i>Only when n_features ≤ 8 (_EVIDENCE_MAX_FEATURES)</i>"]
         end
 
         S3 --> S4
@@ -219,7 +221,6 @@ flowchart TD
         subgraph S8["Step 8 — Feature Count"]
             direction TB
             LOG["+0.15 _W_LOGARITHMIC_BONUS<br/>n_features > 8 AND<br/>qubit_scaling == 'logarithmic'"]
-            ACC["+0.12 _W_ACCURACY_DEFAULT_BONUS<br/>priority == 'accuracy' AND encoding is<br/>the default for this feature range"]
             SMALL["+0.03 _W_SMALL_FEATURE_BONUS<br/>n_features <= 4 AND<br/>max_features >= n_features"]
         end
 
@@ -239,11 +240,11 @@ flowchart TD
 ```
 Step 1 bonuses  (0.10 – 0.50)  ██████████████████████████  Structural match — "this encoding EXISTS for your use case"
 Step 2 penalty  (-0.20)        ████████                    Binary mismatch — "wrong data type assumption"
-Step 3 bonuses  (0.10 – 0.20)  ██████████                  Priority match — "this encoding FITS your priorities"
+Step 3 evidence (0.00 – 0.30)  ███████████████             Measured priority — "the benchmark MEASURED this encoding best" (≤ 8 features)
 Step 4–5 bonuses(0.35 – 0.36)  ██████████████████          Domain match — "this encoding is DESIGNED for your domain"
 Step 6 bonus    (0.04)         ██                          Task match — "small nudge for task-relevant encodings"
 Step 7 mixed    (-0.15 – +0.10)████████                    Hardware — "NISQ bonus / deep penalty / avoid_when penalty"
-Step 8 bonuses  (0.03 – 0.15)  ██████                      Feature count — "qubit efficiency tiebreakers"
+Step 8 bonuses  (0.03 – 0.15)  ██████                      Feature count — "qubit efficiency"
 Step 9 bonus    (0.03)         ██                          Sample count — "prefer cheap for tiny datasets"
 ```
 
@@ -256,17 +257,21 @@ Step 9 bonus    (0.03)         ██                          Sample count — 
 
 The user's string parameters are expanded into `best_for` tags for matching.
 
-### Priority Tags
+### Priority → Measured Axis
+
+The user's priority is not matched against tags: Step 3 scores it by the benchmark axis that measures it (`encoding_atlas.guide._evidence`), normalised across the 16 encodings so the best-measured encoding scores 1 and the worst 0.
 
 ```mermaid
 flowchart LR
-    subgraph "User Priority → Matched Tags"
-        SPEED["priority = 'speed'"] --> SPEED_TAGS["speed, simplicity"]
-        NOISE["priority = 'noise_resilience'"] --> NOISE_TAGS["nisq_hardware, native_gates,<br/>noise_resilience"]
-        TRAIN["priority = 'trainability'"] --> TRAIN_TAGS["trainability, task_specific,<br/>optimization"]
-        ACC["priority = 'accuracy'"] --> ACC_TAGS["expressibility, quantum_advantage,<br/>universal_approximation,<br/>kernel_methods"]
+    subgraph "User Priority → Atlas Metric"
+        ACC["priority = 'accuracy'"] --> ACC_M["max(vqc_accuracy, kernel_accuracy)<br/>each at the feature range the benchmark<br/>selected by nested cross-validation"]
+        TRAIN["priority = 'trainability'"] --> TRAIN_M["trainability_estimate<br/>(at the encoding's operating range)"]
+        SPEED["priority = 'speed'"] --> SPEED_M["depth, inverted"]
+        NOISE["priority = 'noise_resilience'"] --> NOISE_M["noise_resilience<br/>(at [0, 2π])"]
     end
 ```
+
+The evidence was measured on circuits of 2–8 qubits, so it is applied only up to 8 features; wider problems are scored by the rule base alone, where qubit-count scaling decides. Accuracy is accuracy *at a range*: every `Recommendation` carries `feature_range`, the range its encoding's best measured accuracy was obtained at.
 
 ### Problem Structure Tags
 
@@ -353,13 +358,18 @@ flowchart TD
     L5 -- "custom_pauli" --> PFM([pauli_feature_map])
     L5 -- "none" --> L6{"<b>Level 6</b><br/>priority?"}
 
-    L6 -- "speed" --> ANGLE([angle])
-    L6 -- "noise_resilience" --> HWE([hardware_efficient])
-    L6 -- "trainability" --> DRU([data_reuploading])
+    L6 -- "speed / trainability" --> L6A{"n_features?"}
+    L6 -- "noise_resilience" --> L6B{"n_features?"}
     L6 -- "accuracy" --> L7{"<b>Level 7</b><br/>n_features?"}
 
-    L7 -- "<= 4" --> IQP([iqp])
-    L7 -- "5 – 8" --> ZZ([zz_feature_map])
+    L6A -- "1 or 5 – 8" --> ANGLE([angle])
+    L6A -- "2 – 4" --> HOA2([higher_order_angle])
+    L6A -- "> 8" --> AMP2([amplitude])
+    L6B -- "1" --> ANGLE2([angle])
+    L6B -- "2 – 8" --> HOA3([higher_order_angle])
+    L6B -- "> 8" --> AMP3([amplitude])
+
+    L7 -- "<= 8" --> PFM2([pauli_feature_map])
     L7 -- "> 8" --> AMP([amplitude])
 
     style BASIS fill:#4a9,stroke:#333,color:#fff
@@ -373,16 +383,18 @@ flowchart TD
     style HOA fill:#4a9,stroke:#333,color:#fff
     style PFM fill:#4a9,stroke:#333,color:#fff
     style ANGLE fill:#4a9,stroke:#333,color:#fff
-    style HWE fill:#4a9,stroke:#333,color:#fff
-    style DRU fill:#4a9,stroke:#333,color:#fff
+    style ANGLE2 fill:#4a9,stroke:#333,color:#fff
+    style HOA2 fill:#4a9,stroke:#333,color:#fff
+    style HOA3 fill:#4a9,stroke:#333,color:#fff
+    style AMP2 fill:#4a9,stroke:#333,color:#fff
+    style AMP3 fill:#4a9,stroke:#333,color:#fff
+    style PFM2 fill:#4a9,stroke:#333,color:#fff
     style DRU2 fill:#4a9,stroke:#333,color:#fff
-    style IQP fill:#4a9,stroke:#333,color:#fff
-    style ZZ fill:#4a9,stroke:#333,color:#fff
     style AMP fill:#4a9,stroke:#333,color:#fff
 ```
 
 !!! note
-    All 16 encodings are reachable. `data_reuploading` is reachable by **two** distinct paths: `problem_structure="time_series"` (Level 4) and `priority="trainability"` (Level 6).
+    Thirteen encodings are leaves; `iqp`, `zz_feature_map` and `hardware_efficient` are not, because the recommender ranks none of them first for a general-purpose query. Levels 6–7 reproduce the recommender's choice for classification on a simulator at every feature count, except trainability with a single feature (the recommender picks `iqp` there; the tree keeps `angle`).
 
 ---
 
@@ -397,7 +409,7 @@ flowchart TD
 | **Fallback** | Returns `angle` with confidence 0.50 | Always returns something |
 | **Validation** | `ValueError` on invalid inputs | `ValueError` on invalid inputs |
 | **Use case** | "Explore trade-offs" | "Just tell me what to use" |
-| **Consistency** | Top pick usually agrees with decision tree | Always deterministic |
+| **Consistency** | Agrees with the tree in the default context (one documented exception) | Always deterministic |
 
 ---
 
@@ -436,43 +448,42 @@ so2_equivariant     — requires symmetry=rotation→ ELIMINATED
 cyclic_equivariant  — requires symmetry=cyclic → ELIMINATED
 swap_equivariant    — requires symmetry=perm.  → ELIMINATED
 
-Candidates: 11 survive
+Candidates: 10 survive
 ```
 
-### Phase B -- Scoring (top candidates)
+### Phase B -- Scoring
+
+Step 3 contributes `0.30 × evidence`, where the evidence is each encoding's best measured accuracy normalised across the atlas; the other steps come from the rule base. Values are those of the bundled atlas.
 
 ```
-Encoding            Step 1   Step 2  Step 3       Step 6     Step 7           Step 8       Total
-                    (precon) (bin)   (priority)   (task)     (hardware)       (feat. cnt)
-──────────          ──────── ──────  ──────────   ──────     ────────────     ───────────  ─────
-iqp                 +0.00    —       +0.20        +0.04      -0.08 (avoid)    +0.03        ≈ 0.19
-                                     (2 acc tags) (classif)  (noisy_hw+nisq)  (small feat)
-zz_feature_map      +0.00    —       +0.10        +0.04      +0.00            +0.12        ≈ 0.26
-                                     (kernel)     (classif)                   (acc default)
-pauli_feature_map   +0.00    —       +0.10        +0.00      +0.00            +0.03        ≈ 0.13
-                                     (kernel)                                 (small feat)
-data_reuploading    +0.00    —       +0.10        +0.00      -0.15 (deep)     +0.00        ≈ 0.00
-                                     (univ.)                  -0.08 (avoid)
-hardware_efficient  +0.00    —       +0.00        +0.00      +0.10 (nisq)     +0.00        ≈ 0.10
-amplitude           +0.00    —       +0.00        +0.00      -0.15 (deep)     +0.00        ≈ 0.00
-                                                              -0.08 (avoid)
-angle               +0.00    —       +0.00        +0.00      +0.00            +0.00        ≈ 0.00
-hamiltonian         +0.00    —       +0.00        +0.00      -0.15 (deep)     +0.00        ≈ 0.00
-                                                              -0.08 (avoid)
+Encoding            Step 3 (evidence)   Step 6 (task)   Step 7 (hardware)          Total
+──────────          ─────────────────   ─────────────   ─────────────────          ─────
+angle               +0.245              —               +0.10 (nisq)               0.345
+hardware_efficient  +0.243              —               +0.10 (nisq)               0.343
+zz_feature_map      +0.271              +0.04 (classif) —                          0.311
+pauli_feature_map   +0.271              +0.04 (classif) —                          0.311
+qaoa                +0.294              —               —                          0.294
+iqp                 +0.250              +0.04 (classif) -0.08 (avoid)              0.210
+higher_order_angle  +0.177              —               —                          0.177
+hamiltonian         +0.273              —               -0.15 (deep), -0.08 (avoid) 0.043
+data_reuploading    +0.243              —               -0.15 (deep), -0.08 (avoid) 0.013
+amplitude           +0.048              —               -0.15 (deep), -0.08 (avoid) 0.000 (clamped)
 ```
 
 ### Result
 
 ```python
 Recommendation(
-    encoding_name  = "zz_feature_map",
-    explanation    = "ZZ Feature Map provides standard pairwise feature interactions ...",
-    alternatives   = ["iqp", "pauli_feature_map", "hardware_efficient"],
-    confidence     = 0.63,    # lower band — weak soft match only
+    encoding_name  = "angle",
+    explanation    = "Angle encoding provides O(1) depth with simple rotations, ideal for "
+                     "accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum "
+                     "kernel, features min-max scaled into [0, π]]",
+    alternatives   = ["hardware_efficient", "pauli_feature_map", "zz_feature_map"],
+    confidence     = 0.70,
+    scale_warning  = None,
+    feature_range  = (0.0, 3.141592653589793),
 )
 ```
 
-!!! example "Why the low confidence?"
-    No Step 1 bonuses fired because the user didn't specify symmetry, data type constraints, or trainable. The system is saying: *"ZZ Feature Map is my best guess, but I'm not very confident because your requirements are generic."*
-
-    The `avoid_when` penalty (Step 7) penalises IQP on real hardware (`"noisy_hardware"` and `"nisq_hardware"` in its `avoid_when` tags), allowing ZZ Feature Map to overtake it despite IQP having more priority tag matches.
+!!! example "Why angle, on hardware?"
+    On a simulator the same query returns `pauli_feature_map`: its kernel accuracy, with features scaled into $[0, \pi/4]$, is the best measured among the general-purpose candidates. On real hardware the NISQ bonus (Step 7) goes to the shallow, native-gate encodings, and `angle` — rank 1 on the benchmark's composite score — edges out `hardware_efficient` by 0.002. Margins this small are what the confidence score reports: no Step 1 bonus fired, because the query states no structural constraint.

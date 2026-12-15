@@ -24,15 +24,16 @@ ALL_ENCODING_NAMES: list[str] = sorted(ENCODING_RULES.keys())
 # ``EncodingDecisionTree.decide()``.
 #
 # Under the evidence-based guide, three encodings are intentionally *not*
-# primary-reachable: ``iqp``, ``zz_feature_map``, and ``hardware_efficient``.
-# The benchmark ranks them #16, #13, and #9 respectively, and they are
-# dominated on every measured axis (accuracy, speed, trainability, noise) by the
-# encodings below, so the guide never returns them as the single best pick.
-# They remain discoverable via ``get_matching_encodings`` and surface as
-# alternatives — see ``DOMINATED_ENCODINGS`` and the dedicated tests.
+# primary-reachable for general-purpose queries: ``iqp``, ``zz_feature_map``,
+# and ``hardware_efficient``. For every priority, another general-purpose
+# encoding scores higher on the measured axis or on the rule base, so the guide
+# does not return them as the single best pick (the one exception, trainability
+# with a single feature, is documented in ``decision_tree``). They remain
+# discoverable via ``get_matching_encodings`` and surface as alternatives — see
+# ``DOMINATED_ENCODINGS`` and the dedicated tests.
 
 ENCODING_TRIGGER_PARAMS: dict[str, dict] = {
-    "angle": dict(n_features=4, priority="accuracy"),
+    "angle": dict(n_features=6, priority="speed"),
     "amplitude": dict(n_features=16, priority="accuracy"),
     "basis": dict(n_features=4, data_type="binary"),
     "higher_order_angle": dict(n_features=4, feature_interactions="polynomial"),

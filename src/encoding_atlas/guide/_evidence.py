@@ -15,12 +15,20 @@ Priority            Empirical axis (higher score = better match)
 ``accuracy``        best of measured VQC / quantum-kernel test accuracy
 ``trainability``    measured gradient-variance trainability estimate
 ``speed``           circuit depth, inverted (shallower = faster)
-``noise_resilience``measured retained fidelity under depolarising noise
+``noise_resilience``measured retention of expressibility under depolarising noise
 ==================  ===========================================================
 
-These scores are what allow the guide to stop recommending high-expressibility
-but low-accuracy encodings (e.g. IQP, ZZ) for accuracy-driven queries — a direct
-consequence of the refuted expressibility–accuracy hypothesis (H1).
+Accuracies are those of nested cross-validation in which the benchmark
+selected each encoding's feature range (``EncodingProfile.feature_range`` for
+the VQC, ``kernel_feature_range`` for the kernel). At the single range
+``[0, 2π]`` the high-expressibility feature maps (IQP, ZZ, Pauli, Hamiltonian)
+were the least accurate; scaled into a narrower range they are among the most
+accurate kernels. The recommender therefore reports, with every
+recommendation, the range its evidence was measured at.
+
+The noise-resilience axis is measured at ``[0, 2π]`` for every encoding (see
+:func:`encoding_atlas.atlas.atlas_metadata` and the atlas documentation): it is
+a ratio of capped expressibilities, which degenerates at narrow ranges.
 """
 
 from __future__ import annotations

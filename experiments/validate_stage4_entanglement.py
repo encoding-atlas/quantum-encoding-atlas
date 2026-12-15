@@ -25,6 +25,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from experiments.nested_cv import (
+    REFERENCE_RANGE,
+    record_input_range,
+    reference_range_records,
+)
+
 # =============================================================================
 # Configuration
 # =============================================================================
@@ -64,6 +70,10 @@ ENTANGLING_ENCODINGS: set[str] = {
 
 # Tolerance for "approximately zero" entanglement
 ZERO_ENTANGLEMENT_TOLERANCE = 0.05
+
+# Below the reference range an entangling encoding must still entangle, but
+# may do so weakly (e.g. IQP over [0, π/4] has capability ~0.01).
+NARROW_RANGE_ENTANGLEMENT_FLOOR = 1e-6
 
 # Encoding families for grouping
 ENCODING_FAMILIES: dict[str, list[str]] = {
@@ -195,19 +205,28 @@ def validate_entanglement_result(
                 },
             ))
 
-    # Check 4: Entangling encodings should have > 0 entanglement
+    # Check 4: Entangling encodings should have > 0 entanglement. Over the
+    # reference range [0, 2π] each feature sweeps a full rotation period and
+    # the threshold is ZERO_ENTANGLEMENT_TOLERANCE; over a narrower range the
+    # entangling gates act with small angles, the circuit stays close to a
+    # product state, and only strict positivity is required.
     if encoding_name in ENTANGLING_ENCODINGS and entanglement_capability is not None:
         if not math.isnan(entanglement_capability):
-            has_entanglement = entanglement_capability > ZERO_ENTANGLEMENT_TOLERANCE
+            at_reference = record_input_range({"result": result}) == REFERENCE_RANGE
+            threshold = (
+                ZERO_ENTANGLEMENT_TOLERANCE if at_reference else NARROW_RANGE_ENTANGLEMENT_FLOOR
+            )
+            has_entanglement = entanglement_capability > threshold
             checks.append(ValidationResult(
                 check_name="entangling_nonzero",
                 passed=has_entanglement,
                 message=f"{encoding_name} (entangling) entanglement={entanglement_capability:.4f} "
-                       f"(expected > {ZERO_ENTANGLEMENT_TOLERANCE})",
+                       f"(expected > {threshold:g} at input range "
+                       f"{list(record_input_range({'result': result}))})",
                 details={
                     "encoding": encoding_name,
                     "value": entanglement_capability,
-                    "threshold": ZERO_ENTANGLEMENT_TOLERANCE,
+                    "threshold": threshold,
                 },
             ))
 
@@ -575,9 +594,15 @@ def run_validation(results_path: str) -> tuple[int, int, list[EncodingValidation
 
     # Global validation checks
     global_checks: list[ValidationResult] = []
+    # Comparisons across configurations are made within one input regime:
+    # the reference range, at which every configuration is measured (only
+    # the benchmarked configurations are measured at further ranges).
+    reference = [
+        r for r in reference_range_records(results) if r.get("status") == "success"
+    ]
 
     # Check reps scaling
-    reps_checks = validate_reps_scaling(results)
+    reps_checks = validate_reps_scaling(reference)
     global_checks.extend(reps_checks)
 
     # Add global checks to a synthetic validation
@@ -692,7 +717,12 @@ def main() -> int:
         # Generate tables if we have results
         if validations:
             data = load_results(args.results_path)
-            results = [r for r in data.get("results", []) if r.get("status") == "success"]
+            # Tables compare configurations: one row each, at the reference range.
+            results = [
+                r
+                for r in reference_range_records(data.get("results", []))
+                if r.get("status") == "success"
+            ]
 
             # Determine output directory
             output_dir = Path(args.output_dir) if args.output_dir else Path(args.results_path).parent

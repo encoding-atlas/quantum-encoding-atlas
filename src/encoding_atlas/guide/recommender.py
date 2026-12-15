@@ -19,10 +19,14 @@ Scoring categories:
 2. **Binary / discrete penalty** — non-binary encodings on binary data.
 3. **Empirical priority match** — the user's stated priority is scored by the
    *measured* benchmark axis (accuracy, trainability, speed, noise resilience)
-   from :mod:`encoding_atlas.atlas`, normalised across encodings. This replaces
-   the former hand-tuned priority tags and feature-count accuracy defaults, so
-   the guide no longer recommends benchmark-dominated encodings (e.g. IQP, ZZ)
-   for accuracy-driven queries.
+   from :mod:`encoding_atlas.atlas`, normalised across encodings, for up to 8
+   features — the widest circuits the atlas characterises; wider problems are
+   scored by the rule base alone, without extrapolated evidence. This replaces
+   the former hand-tuned priority tags and feature-count accuracy defaults.
+   The benchmark selects each encoding's feature range by nested
+   cross-validation, so measured accuracy is accuracy *at a range*; every
+   :class:`Recommendation` reports that range (``feature_range``), without
+   which the evidence could not be reproduced.
 4. **Problem structure** — domain-specific encodings.
 5. **Feature interactions** — custom interaction structures.
 6. **Task matching** — classification vs regression suitability.
@@ -38,6 +42,7 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
+from encoding_atlas.analysis.scaling import format_feature_range
 from encoding_atlas.atlas import get_encoding_profile
 from encoding_atlas.guide._evidence import evidence_score
 from encoding_atlas.guide.rules import (
@@ -78,7 +83,17 @@ class Recommendation:
         cost per kernel entry grows exponentially with circuit width. ``None``
         when no such warning applies. Kept out of ``explanation`` so callers
         that format the rationale are unaffected; see
-        :mod:`encoding_atlas.atlas.concentration` for the underlying scan.
+        :mod:`encoding_atlas.atlas.concentration` for the underlying scan,
+        which was measured at the reference range ``[0, 2π]``.
+    feature_range : tuple of float or None
+        The interval ``(low, high)`` to min-max scale features into: the
+        range at which the recommended encoding achieved its best benchmark
+        accuracy (with whichever of the VQC and the quantum kernel scored
+        higher — the accuracy the recommendation's evidence rests on). The
+        benchmark selected it by nested cross-validation; scaling elsewhere
+        can cost far more accuracy than changing the encoding would (see
+        :func:`encoding_atlas.atlas.scaling_sensitive_encodings`). ``None``
+        if the atlas records no range for the encoding.
     """
 
     encoding_name: str
@@ -86,6 +101,7 @@ class Recommendation:
     alternatives: list[str]
     confidence: float
     scale_warning: str | None = None
+    feature_range: tuple[float, float] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +200,13 @@ _W_BINARY_PENALTY: float = 0.20
 # ``encoding_atlas.guide._evidence`` for how the score is derived from the
 # bundled atlas.
 _W_EVIDENCE: float = 0.30
+
+# Widest feature count the empirical evidence describes. The accuracy stages
+# ran 2-4 features and the widest circuits any bundled scan characterises
+# (concentration, trainability) have 8 qubits. Beyond that the evidence would
+# be extrapolated from far narrower circuits, so the rule base alone decides —
+# where qubit-count scaling, not a few points of 4-qubit accuracy, matters.
+_EVIDENCE_MAX_FEATURES: int = 8
 
 # Problem structure bonus for domain-specific encodings.
 _W_STRUCTURE_BONUS: float = 0.36
@@ -304,9 +327,10 @@ def _compute_score(
     # Score the user's stated priority by the *measured* benchmark axis
     # (accuracy, trainability, speed, noise resilience), normalised across all
     # encodings, instead of by hand-tuned ``best_for`` tags.  This is what makes
-    # the recommendation evidence-based and keeps benchmark-dominated encodings
-    # (e.g. IQP, ZZ) from being recommended for accuracy.
-    score += _W_EVIDENCE * evidence_score(name, priority)
+    # the recommendation evidence-based. It applies only within the widths the
+    # evidence describes (_EVIDENCE_MAX_FEATURES).
+    if n_features <= _EVIDENCE_MAX_FEATURES:
+        score += _W_EVIDENCE * evidence_score(name, priority)
 
     # --- 4. Problem structure matching --------------------------------------
     if problem_structure is not None:
@@ -393,8 +417,37 @@ def _score_to_confidence(score: float) -> float:
     return 0.50 + score * 0.50
 
 
+def _best_benchmark_accuracy(
+    name: str,
+) -> tuple[float, str, tuple[float, float] | None] | None:
+    """The encoding's best measured accuracy, its model, and its feature range.
+
+    The guide's accuracy evidence is ``max(vqc_accuracy, kernel_accuracy)``
+    (see :mod:`encoding_atlas.guide._evidence`); this returns which of the two
+    that is and the feature range it was measured at. ``None`` for an
+    encoding without a profile or without accuracy.
+    """
+    try:
+        profile = get_encoding_profile(name)
+    except KeyError:
+        return None
+    candidates: list[tuple[float, str, tuple[float, float] | None]] = []
+    kernel = profile.metric("kernel_accuracy")
+    if kernel is not None:
+        candidates.append(
+            (float(kernel), "quantum kernel", profile.kernel_feature_range)
+        )
+    vqc = profile.metric("vqc_accuracy")
+    if vqc is not None:
+        candidates.append((float(vqc), "VQC", profile.feature_range))
+    if not candidates:
+        return None
+    # max() keeps the first of equal values: the kernel, listed first.
+    return max(candidates, key=lambda candidate: candidate[0])
+
+
 def _evidence_suffix(name: str) -> str:
-    """Return a benchmark-grounded suffix (rank + accuracy) for an encoding.
+    """Return a benchmark-grounded suffix (rank, accuracy, range) for an encoding.
 
     Returns an empty string if the encoding has no bundled atlas profile, so
     the recommender degrades gracefully if the rule base and atlas ever drift.
@@ -403,13 +456,31 @@ def _evidence_suffix(name: str) -> str:
         profile = get_encoding_profile(name)
     except KeyError:
         return ""
-    kernel = profile.metric("kernel_accuracy")
-    if kernel is None:
+    best = _best_benchmark_accuracy(name)
+    if best is None:
         return f" [benchmark: rank {profile.rank}/16]"
-    return f" [benchmark: rank {profile.rank}/16, mean kernel accuracy {kernel:.2f}]"
+    accuracy, model, feature_range = best
+    where = (
+        f", features min-max scaled into {format_feature_range(feature_range)}"
+        if feature_range is not None
+        else ""
+    )
+    return (
+        f" [benchmark: rank {profile.rank}/16; best accuracy {accuracy:.2f} "
+        f"with a {model}{where}]"
+    )
 
 
-def _scale_warning(name: str, n_features: int, task: str) -> str | None:
+#: Range the bundled concentration scan was measured at.
+_CONCENTRATION_SCAN_RANGE: tuple[float, float] = (0.0, 2.0 * math.pi)
+
+
+def _scale_warning(
+    name: str,
+    n_features: int,
+    task: str,
+    feature_range: tuple[float, float] | None = None,
+) -> str | None:
     """Return a kernel-concentration warning for ``name``, or ``None``.
 
     Fires when the bundled concentration scan measured this encoding's
@@ -430,11 +501,16 @@ def _scale_warning(name: str, n_features: int, task: str) -> str | None:
         The user's feature count.
     task : str
         ML task; used only to phrase the consequence.
+    feature_range : tuple of float or None
+        The range the recommendation advises. The scan was measured at
+        ``[0, 2π]``; when the advised range is narrower, the warning says so
+        and names that range as the remedy, because sweeping less of each
+        rotation period is what keeps a fidelity kernel off the floor.
 
     Returns
     -------
     str or None
-        A one-sentence warning, or ``None`` if the encoding is clear.
+        The warning, or ``None`` if the encoding is clear.
     """
     from encoding_atlas.atlas import get_concentration_profile
 
@@ -448,16 +524,28 @@ def _scale_warning(name: str, n_features: int, task: str) -> str | None:
     point = profile.at_features(n_features)
     horizon = profile.horizon
     reach = f"from {horizon} qubits upward" if horizon is not None else "at this width"
-    return (
-        f"Kernel concentration: {name}'s fidelity kernel sits at the Haar "
-        f"floor {reach} (measured variance ratio {point.concentration_ratio:.2f} "
-        f"at {point.n_qubits} qubits, where 1.0 means the kernel is "
-        f"indistinguishable from the identity). Quantum-kernel {task} will "
-        f"not improve with more features, and resolving a single kernel entry "
-        f"already needs about {point.shots_per_entry:.0f} shots — a cost that "
-        f"grows exponentially with circuit width. Prefer an encoding with no "
-        f"measured concentration horizon, or use a variational (VQC) model "
-        f"instead of a kernel."
+    scan_range = format_feature_range(_CONCENTRATION_SCAN_RANGE)
+    warning = (
+        f"Kernel concentration: with features scaled into {scan_range}, "
+        f"{name}'s fidelity kernel sits at the Haar floor {reach} (measured "
+        f"variance ratio {point.concentration_ratio:.2f} at {point.n_qubits} "
+        f"qubits, where 1.0 means the kernel is indistinguishable from the "
+        f"identity). There, quantum-kernel {task} will not improve with more "
+        f"features, and resolving a single kernel entry already needs about "
+        f"{point.shots_per_entry:.0f} shots — a cost that grows exponentially "
+        f"with circuit width."
+    )
+    if feature_range is not None and tuple(feature_range) != _CONCENTRATION_SCAN_RANGE:
+        return warning + (
+            f" Scale features into {format_feature_range(feature_range)} instead, "
+            f"the range the benchmark selected for {name}: sweeping less of each "
+            f"rotation period is what keeps a fidelity kernel off the floor. The "
+            f"scan did not measure that range, so confirm on your own data "
+            f"(encoding_atlas.analysis.scan_feature_ranges)."
+        )
+    return warning + (
+        " Prefer an encoding with no measured concentration horizon, or use a "
+        "variational (VQC) model instead of a kernel."
     )
 
 
@@ -728,10 +816,13 @@ def recommend_encoding(
         + _symmetry_note
     )
 
+    best_accuracy = _best_benchmark_accuracy(best_name)
+    feature_range = best_accuracy[2] if best_accuracy is not None else None
     return Recommendation(
         encoding_name=best_name,
         explanation=explanation,
         alternatives=alternatives,
         confidence=confidence,
-        scale_warning=_scale_warning(best_name, n_features, task),
+        scale_warning=_scale_warning(best_name, n_features, task, feature_range),
+        feature_range=feature_range,
     )

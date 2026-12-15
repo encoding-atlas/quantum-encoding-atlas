@@ -17,18 +17,20 @@ What this module measures
 -------------------------
 :func:`scan_feature_ranges` sweeps an encoding across candidate ranges and
 reports, for each, the kernel-target alignment and the kernel concentration on
-the caller's data. Alignment is training-free and predicts downstream accuracy
-(Spearman rho = 0.91 in the benchmark), so it doubles as a cheap criterion for
-*choosing* a range — which is what :func:`recommend_feature_range` returns.
+the caller's data. Alignment is training-free and, at a fixed range, predicts
+downstream accuracy across encodings (Spearman rho = 0.91 in the benchmark at
+``[0, 2*pi]``), so it doubles as a cheap criterion for *choosing* a range —
+which is what :func:`recommend_feature_range` returns.
 
 Why it matters beyond tuning
 ----------------------------
-The benchmark's own pipeline scales every dataset to ``[0, 2*pi]``
-(``experiments/datasets.py``), and its headline negative result — that
-expressibility is *anti*-correlated with accuracy — is measured under that
-choice. The bundled scaling-sensitivity scan (see
-:mod:`encoding_atlas.atlas.scaling`) records how that correlation moves as the
-range changes. Treat the range as a variable to report, not a constant to
+The benchmark's classification stages select each encoding's range from
+:data:`DEFAULT_FEATURE_RANGES` by nested cross-validation
+(``experiments/nested_cv.py``); fixing every encoding at ``[0, 2*pi]``, as the
+pipeline previously did, reorders the encodings almost completely. The bundled
+scaling-sensitivity scan (see :mod:`encoding_atlas.atlas.scaling`) records how
+alignment, accuracy and the expressibility-accuracy correlation move with the
+range. Treat the range as a variable to select and report, not a constant to
 assume.
 
 Reading ``concentration_ratio`` here
@@ -60,7 +62,9 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
@@ -76,6 +80,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "DEFAULT_FEATURE_RANGES",
     "FeatureRangeResult",
+    "format_feature_range",
     "FeatureRangeScan",
     "recommend_feature_range",
     "scale_to_range",
@@ -85,13 +90,67 @@ __all__ = [
 # Candidate ranges, as fractions of the 2*pi rotation period. A quarter, a
 # half, a full half-turn, and the whole period: enough to expose the trend
 # without making the scan expensive. ``[0, 2*pi]`` is last because it is the
-# benchmark's own default, and the one the scan exists to question.
+# reference range every encoding was benchmarked at before the benchmark
+# selected each encoding's range from this same grid.
 DEFAULT_FEATURE_RANGES: tuple[tuple[float, float], ...] = (
     (0.0, math.pi / 4),
     (0.0, math.pi / 2),
     (0.0, math.pi),
     (0.0, 2.0 * math.pi),
 )
+
+
+def _format_pi_multiple(value: float) -> str:
+    """``value`` as a simple multiple of π when it is one, else ``%.6g``."""
+    if value == 0.0:
+        return "0"
+    ratio = Fraction(value / math.pi).limit_denominator(16)
+    if math.isclose(float(ratio) * math.pi, value, rel_tol=0.0, abs_tol=1e-12):
+        num, den = ratio.numerator, ratio.denominator
+        head = "π" if num == 1 else ("-π" if num == -1 else f"{num}π")
+        return head if den == 1 else f"{head}/{den}"
+    return f"{value:.6g}"
+
+
+def format_feature_range(feature_range: Sequence[float]) -> str:
+    """Format a feature range for display, using multiples of π where exact.
+
+    Parameters
+    ----------
+    feature_range : sequence of two floats
+        ``(low, high)``.
+
+    Returns
+    -------
+    str
+        For example ``"[0, π/4]"``, ``"[0, 2π]"`` or ``"[-1, 2.5]"``.
+
+    Raises
+    ------
+    ValueError
+        If ``feature_range`` is not a pair of finite numbers with
+        ``low < high``.
+
+    Examples
+    --------
+    >>> import math
+    >>> format_feature_range((0.0, math.pi / 4))
+    '[0, π/4]'
+    >>> format_feature_range((0.0, 1.0))
+    '[0, 1]'
+    """
+    try:
+        low, high = (float(v) for v in feature_range)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"feature_range must be a pair (low, high), got {feature_range!r}"
+        ) from exc
+    if not (math.isfinite(low) and math.isfinite(high)) or low >= high:
+        raise ValueError(
+            f"feature_range must be finite with low < high, got {feature_range!r}"
+        )
+    return f"[{_format_pi_multiple(low)}, {_format_pi_multiple(high)}]"
+
 
 # Sub-sample above this many rows; alignment is O(n^2) in kernel entries.
 _DEFAULT_MAX_SAMPLES: int = 200

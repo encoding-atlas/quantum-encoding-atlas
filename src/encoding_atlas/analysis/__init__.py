@@ -162,6 +162,7 @@ from encoding_atlas.analysis.scaling import (
     DEFAULT_FEATURE_RANGES,
     FeatureRangeResult,
     FeatureRangeScan,
+    format_feature_range,
     recommend_feature_range,
     scale_to_range,
     scan_feature_ranges,
@@ -219,6 +220,7 @@ __all__ = [
     "scan_feature_ranges",
     "recommend_feature_range",
     "scale_to_range",
+    "format_feature_range",
     "DEFAULT_FEATURE_RANGES",
     # Kernel-concentration diagnostics
     "compute_kernel_concentration",

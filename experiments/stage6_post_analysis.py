@@ -1159,16 +1159,15 @@ def _pairwise_to_dict(
 
 
 def _json_default(obj: Any) -> Any:
-    """Fallback JSON serializer for numpy types."""
-    type_name = type(obj).__name__
-    if "int" in type_name and hasattr(obj, "item"):
-        return int(obj.item())
-    if "float" in type_name and hasattr(obj, "item"):
-        return float(obj.item())
-    if "ndarray" in type_name and hasattr(obj, "tolist"):
+    """Fallback serializer for NumPy scalars and arrays.
+
+    Every NumPy scalar and array has ``dtype`` and a ``tolist()`` returning
+    native Python values. Matching on the type's *name* instead missed
+    ``numpy.bool``, which NumPy 2 no longer calls ``bool_``. NumPy is not
+    imported here, so this module stays importable without it.
+    """
+    if hasattr(obj, "dtype") and hasattr(obj, "tolist"):
         return obj.tolist()
-    if "bool_" in type_name and hasattr(obj, "item"):
-        return bool(obj.item())
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 

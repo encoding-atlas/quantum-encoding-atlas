@@ -53,7 +53,7 @@
     },
     {
       "name": "trainable_encoding",
-      "params": { "n_features": [2, 4], "n_layers": [2] }
+      "params": { "n_features": [2, 4], "n_layers": [2], "seed": 42 }
     },
     {
       "name": "so2_equivariant",
@@ -72,6 +72,13 @@
     "datasets": ["moons", "circles", "linear", "xor", "iris", "wine", "breast_cancer", "digits_01"],
     "n_runs": 10,
     "n_folds": 5,
+    "feature_ranges": [
+      [0.0, 0.7853981633974483],
+      [0.0, 1.5707963267948966],
+      [0.0, 3.141592653589793],
+      [0.0, 6.283185307179586]
+    ],
+    "n_inner_folds": 3,
     "compute_alignment": true
   },
   "output_dir": "experiments/results/raw/stage6b_kernel"

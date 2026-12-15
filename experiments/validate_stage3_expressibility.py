@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from experiments.nested_cv import reference_range_records
+
 # =============================================================================
 # Configuration
 # =============================================================================
@@ -670,13 +672,19 @@ def run_validation(results_path: str) -> tuple[int, int, list[EncodingValidation
 
     # Global validation checks
     global_checks: list[ValidationResult] = []
+    # Comparisons across configurations are made within one input regime:
+    # the reference range, at which every configuration is measured (only
+    # the benchmarked configurations are measured at further ranges).
+    reference = [
+        r for r in reference_range_records(results) if r.get("status") == "success"
+    ]
 
     # Check reps scaling
-    reps_checks = validate_reps_scaling(results)
+    reps_checks = validate_reps_scaling(reference)
     global_checks.extend(reps_checks)
 
     # Check entangling vs non-entangling
-    ent_checks = validate_entangling_vs_non_entangling(results)
+    ent_checks = validate_entangling_vs_non_entangling(reference)
     global_checks.extend(ent_checks)
 
     # Add global checks to a synthetic validation
@@ -791,7 +799,12 @@ def main() -> int:
         # Generate tables if we have results
         if validations:
             data = load_results(args.results_path)
-            results = [r for r in data.get("results", []) if r.get("status") == "success"]
+            # Tables compare configurations: one row each, at the reference range.
+            results = [
+                r
+                for r in reference_range_records(data.get("results", []))
+                if r.get("status") == "success"
+            ]
 
             # Determine output directory
             output_dir = Path(args.output_dir) if args.output_dir else Path(args.results_path).parent

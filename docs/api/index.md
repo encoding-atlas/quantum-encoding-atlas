@@ -163,6 +163,10 @@ geometry — for several encodings, more than the choice of encoding does. See
     options:
       show_root_heading: true
 
+::: encoding_atlas.analysis.format_feature_range
+    options:
+      show_root_heading: true
+
 ::: encoding_atlas.analysis.FeatureRangeScan
     options:
       show_root_heading: true

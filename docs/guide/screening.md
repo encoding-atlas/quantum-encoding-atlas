@@ -2,7 +2,10 @@
 
 [`recommend_encoding`](which-encoding.md) answers from *metadata* — how many features you have, which task, which hardware. It never looks at your data.
 
-But the benchmark's central positive result is about a quantity computed **on your data**: the centered kernel-target alignment tracks downstream kernel accuracy closely (Spearman ρ = 0.91, p ≈ 3×10⁻⁴⁸, positive and significant on all eight datasets). `screen_encodings` turns that result into the workflow it implies — score every candidate on your own `(X, y)`, train only the ones that score well.
+But the benchmark's central positive result is about a quantity computed **on your data**: at a fixed feature range, the centered kernel-target alignment tracks downstream kernel accuracy closely (Spearman ρ = 0.91, p ≈ 1×10⁻⁴⁷ at $[0, 2\pi]$, positive and significant on all eight datasets). `screen_encodings` turns that result into the workflow it implies — score every candidate on your own `(X, y)`, train only the ones that score well.
+
+!!! note "Alignment ranks encodings at one range; it says less once ranges are tuned"
+    When each encoding is scaled into the range the benchmark [selected for it](../concepts/feature-scaling.md#how-the-benchmark-selects-the-range), accuracies bunch together and alignment's correlation with accuracy falls to ρ = 0.49 over (encoding, dataset) pairs — and to none at all across the encodings' averages. Much of alignment's predictive power at a fixed range lies in recognising encoding–range pairs that fail. Screen the range too (`feature_ranges=`), and treat the result as a shortlist.
 
 ---
 
@@ -44,22 +47,24 @@ for candidate in result.top(3):
 
 This is the most important thing to know about screening, and it is worth being blunt about.
 
-On the benchmark's eight datasets:
+On the benchmark's eight datasets, with every encoding's features scaled into $[0, 2\pi]$ — screening data as supplied, at one range:
 
-| Strategy | Mean accuracy | Regret vs. oracle |
+| Strategy | Mean kernel accuracy | Regret vs. oracle |
 |:---|---:|---:|
-| Oracle (best encoding per dataset) | 0.974 | — |
-| **Alignment top-3 shortlist** | **0.973** | **0.001** |
-| Alignment top-1 | 0.960 | 0.014 |
-| Always use `angle` | 0.958 | 0.016 |
-| Random pick | 0.815 | 0.159 |
+| Oracle (best encoding per dataset) | 0.971 | — |
+| **Alignment top-3 shortlist** | **0.970** | **0.0004** |
+| Alignment top-1 | 0.957 | 0.014 |
+| Always use `angle` | 0.956 | 0.015 |
+| Random pick | 0.814 | 0.157 |
 
-**The single highest-aligned encoding is not meaningfully better than just defaulting to `angle`** (0.960 vs. 0.958). What screening buys you is the *shortlist*: taking the top three lands within 0.1 percentage points of the best achievable, while training three encodings instead of sixteen.
+**The single highest-aligned encoding is not meaningfully better than just defaulting to `angle`** (0.957 vs. 0.956). What screening buys you is the *shortlist*: taking the top three lands within 0.1 percentage points of the best achievable, while training three encodings instead of sixteen.
+
+With each encoding scaled into the range the benchmark [selected for it](../concepts/feature-scaling.md#how-the-benchmark-selects-the-range), the picture compresses: a random pick already scores 0.953, the top-1 alignment pick 0.955 falls below always-`angle` at 0.962, and the top-3 shortlist reaches 0.973 against an oracle's 0.979. Once ranges are right, the shortlist — not the single top pick — is still what alignment is good for.
 
 That is also exactly what the study prescribes — score, keep the ones that do well, train only those. `result.top()` defaults to 3 for this reason.
 
 !!! warning "Where it can miss"
-    On `moons`, the alignment shortlist tops out at 0.890 against an oracle of 0.945. Alignment is a strong predictor, not a proof. Screening narrows the search; it does not replace measuring.
+    With ranges selected, on `circles` the alignment shortlist tops out at 0.950 against an oracle of 0.985. Alignment is a strong predictor, not a proof. Screening narrows the search; it does not replace measuring.
 
 The other reason to screen is **adaptivity**. The always-`angle` baseline looks strong partly because the benchmark's eight datasets are low-dimensional and mostly easy. When your data does not resemble them, the ranking moves — and that is precisely when a metadata-only recommendation is least reliable.
 
@@ -145,35 +150,37 @@ It is computed from the same kernel, so it costs no extra simulation — and it 
 
 ## Screening vs. the atlas
 
-The benchmark's own measured alignment ships as a queryable column, so you can compare your data against it:
+The benchmark's own measured alignment ships as a queryable column, so you can compare your data against it. `kernel_target_alignment` is measured at each encoding's selected kernel range; `kernel_target_alignment_reference` at $[0, 2\pi]$, where every encoding shares one range:
 
 ```python
 from encoding_atlas.atlas import rank_encodings
 
-for p in rank_encodings(by="kernel_target_alignment", limit=5):
-    print(p.name, round(p.metric("kernel_target_alignment"), 3))
+for p in rank_encodings(by="kernel_target_alignment_reference", limit=5):
+    print(p.name, round(p.metric("kernel_target_alignment_reference"), 3))
 ```
+
+At $[0, 2\pi]$:
 
 | Encoding | Alignment | Kernel acc. | Expressibility | Benchmark rank |
 |:---|---:|---:|---:|---:|
-| `amplitude` | 0.521 | 0.910 | — | 5 |
-| `angle` | 0.486 | 0.958 | 0.930 | 1 |
-| `so2_equivariant` | 0.447 | 0.895 | 0.650 | 11 |
-| `cyclic_equivariant` | 0.374 | 0.954 | 0.989 | 4 |
-| `qaoa` | 0.344 | 0.917 | 0.981 | 6 |
-| `swap_equivariant` | 0.317 | 0.835 | 0.860 | 2 |
-| `hardware_efficient` | 0.290 | 0.863 | 0.946 | 9 |
-| `data_reuploading` | 0.290 | 0.863 | 0.946 | 10 |
-| `trainable` | 0.279 | 0.862 | 0.941 | 7 |
-| `symmetry_inspired` | 0.265 | 0.849 | 0.914 | 8 |
-| `higher_order_angle` | 0.186 | 0.767 | 0.934 | 3 |
-| `basis` | 0.129 | 0.628 | — | 14 |
-| `hamiltonian` | 0.097 | 0.730 | **0.999** | 15 |
-| `pauli_feature_map` | 0.076 | 0.693 | **0.999** | 12 |
-| `zz_feature_map` | 0.076 | 0.693 | **0.998** | 13 |
-| `iqp` | 0.058 | 0.639 | **0.999** | 16 |
+| `amplitude` | 0.520 | 0.911 | — | 13 |
+| `angle` | 0.476 | 0.956 | 0.933 | 1 |
+| `so2_equivariant` | 0.449 | 0.895 | 0.570 | 11 |
+| `cyclic_equivariant` | 0.373 | 0.945 | 0.989 | 7 |
+| `qaoa` | 0.339 | 0.917 | 0.984 | 10 |
+| `swap_equivariant` | 0.306 | 0.839 | 0.858 | 4 |
+| `hardware_efficient` | 0.279 | 0.865 | 0.947 | 6 |
+| `data_reuploading` | 0.279 | 0.865 | 0.948 | 8 |
+| `trainable` | 0.275 | 0.868 | 0.946 | 9 |
+| `symmetry_inspired` | 0.268 | 0.851 | 0.919 | 5 |
+| `higher_order_angle` | 0.186 | 0.769 | 0.934 | 3 |
+| `basis` | 0.134 | 0.634 | — | 2 |
+| `hamiltonian` | 0.097 | 0.734 | **0.999** | 16 |
+| `pauli_feature_map` | 0.079 | 0.680 | **0.999** | 14 |
+| `zz_feature_map` | 0.079 | 0.680 | **0.999** | 15 |
+| `iqp` | 0.059 | 0.625 | **0.999** | 12 |
 
-Read the alignment and expressibility columns side by side. Across these encodings alignment tracks kernel accuracy at ρ = +0.91, while expressibility runs the *other* way (ρ = −0.49 here, −0.68 in the study's per-dataset analysis). The four circuits scoring ≈ 0.999 on expressibility sit at the bottom on both alignment and accuracy — the mechanism is [kernel concentration](../concepts/kernel-concentration.md).
+Read the alignment and expressibility columns side by side. At this range alignment tracks kernel accuracy at ρ = +0.91 across the encodings, while expressibility runs the *other* way (ρ = −0.49). The four circuits scoring ≈ 0.999 on expressibility sit at the bottom on both alignment and accuracy — the mechanism is [kernel concentration](../concepts/kernel-concentration.md). Scaled into their selected ranges, the same four reach 0.963–0.969 kernel accuracy.
 
 **Do not select an encoding by expressibility.** Screen by alignment instead.
 

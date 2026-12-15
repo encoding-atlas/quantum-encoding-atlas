@@ -15,9 +15,14 @@ kernel has collapsed onto the floor; larger means structure remains.
 ``horizon`` is the narrowest measured width from which the encoding stays at
 the floor, or ``None`` if it never gets there over the measured range.
 
-The result lines up with the benchmark ranking: the encodings with a finite
-horizon are precisely the high-expressibility feature maps the benchmark ranks
-worst, which is the mechanism behind its headline negative result.
+The scan is measured with features scaled into ``[0, 2*pi]``. There, the four
+encodings with a finite horizon — IQP, ZZ, Pauli and Hamiltonian, the most
+expressible feature maps — are four of the five least accurate kernels in the
+benchmark. Scaled into the narrower range the benchmark selects for them
+(``EncodingProfile.kernel_feature_range``), the same four are among its most
+accurate: concentration is a property of an encoding *and* the range its
+features sweep, which is the mechanism behind the expressibility-accuracy
+results.
 
 Examples
 --------

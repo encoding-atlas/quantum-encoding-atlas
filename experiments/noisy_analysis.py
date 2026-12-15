@@ -79,6 +79,9 @@ _DEFAULT_N_SAMPLES_EXPRESSIBILITY: int = 1000
 _DEFAULT_N_SAMPLES_ENTANGLEMENT: int = 500
 _DEFAULT_N_SAMPLES_FIDELITY: int = 100
 
+#: Default interval input features are drawn from: one full rotation period.
+_DEFAULT_INPUT_RANGE: tuple[float, float] = (0.0, 2 * np.pi)
+
 # Minimum sample counts
 _MIN_SAMPLES_WARNING: int = 50
 _MIN_SAMPLES_ERROR: int = 10
@@ -87,6 +90,18 @@ _MIN_SAMPLES_ERROR: int = 10
 # =============================================================================
 # Fidelity Computation for Mixed States
 # =============================================================================
+
+
+
+def _validate_input_range(input_range: tuple[float, float]) -> tuple[float, float]:
+    """Return ``input_range`` as floats, rejecting non-finite or empty intervals."""
+    try:
+        low, high = (float(v) for v in input_range)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"input_range must be a pair (low, high), got {input_range!r}") from exc
+    if not (np.isfinite(low) and np.isfinite(high)) or low >= high:
+        raise ValueError(f"input_range must be finite with low < high, got {input_range!r}")
+    return low, high
 
 
 def compute_mixed_state_fidelity(
@@ -294,6 +309,7 @@ def compute_noisy_expressibility(
     n_samples: int = _DEFAULT_N_SAMPLES_EXPRESSIBILITY,
     n_bins: int = 75,
     seed: int | None = None,
+    input_range: tuple[float, float] = _DEFAULT_INPUT_RANGE,
 ) -> dict[str, Any]:
     """Compute expressibility using density matrix simulation with noise.
 
@@ -313,6 +329,10 @@ def compute_noisy_expressibility(
         Number of histogram bins for KL divergence.
     seed : int, optional
         Random seed for reproducibility.
+    input_range : tuple of float, default=(0, 2π)
+        Interval each input feature is drawn from, uniformly. Pass the range
+        the ideal metrics were sampled from, so that ideal and noisy values
+        describe the same input distribution.
 
     Returns
     -------
@@ -358,6 +378,7 @@ def compute_noisy_expressibility(
         )
 
     noise_params = get_noise_params(noise_level)
+    low, high = _validate_input_range(input_range)
     rng = np.random.default_rng(seed)
 
     _logger.info(
@@ -374,8 +395,8 @@ def compute_noisy_expressibility(
 
     for i in range(n_samples):
         # Generate two random inputs
-        x1 = rng.uniform(0.0, 2 * np.pi, size=n_features)
-        x2 = rng.uniform(0.0, 2 * np.pi, size=n_features)
+        x1 = rng.uniform(low, high, size=n_features)
+        x2 = rng.uniform(low, high, size=n_features)
 
         try:
             # Execute noisy circuits
@@ -472,6 +493,7 @@ def compute_noisy_entanglement(
     noise_level: str,
     n_samples: int = _DEFAULT_N_SAMPLES_ENTANGLEMENT,
     seed: int | None = None,
+    input_range: tuple[float, float] = _DEFAULT_INPUT_RANGE,
 ) -> dict[str, Any]:
     """Compute entanglement capability with noise using linear entropy.
 
@@ -493,6 +515,10 @@ def compute_noisy_entanglement(
         Number of random inputs to sample.
     seed : int, optional
         Random seed for reproducibility.
+    input_range : tuple of float, default=(0, 2π)
+        Interval each input feature is drawn from, uniformly. Pass the range
+        the ideal metrics were sampled from, so that ideal and noisy values
+        describe the same input distribution.
 
     Returns
     -------
@@ -534,6 +560,7 @@ def compute_noisy_entanglement(
         }
 
     noise_params = get_noise_params(noise_level)
+    low, high = _validate_input_range(input_range)
     rng = np.random.default_rng(seed)
 
     _logger.info(
@@ -550,7 +577,7 @@ def compute_noisy_entanglement(
     failed_samples = 0
 
     for i in range(n_samples):
-        x = rng.uniform(0.0, 2 * np.pi, size=n_features)
+        x = rng.uniform(low, high, size=n_features)
 
         try:
             # Execute noisy circuit
@@ -626,6 +653,7 @@ def compute_fidelity_decay(
     noise_level: str,
     n_samples: int = _DEFAULT_N_SAMPLES_FIDELITY,
     seed: int | None = None,
+    input_range: tuple[float, float] = _DEFAULT_INPUT_RANGE,
 ) -> dict[str, Any]:
     """Compute fidelity decay between ideal and noisy states.
 
@@ -643,6 +671,10 @@ def compute_fidelity_decay(
         Number of random inputs to sample.
     seed : int, optional
         Random seed for reproducibility.
+    input_range : tuple of float, default=(0, 2π)
+        Interval each input feature is drawn from, uniformly. Pass the range
+        the ideal metrics were sampled from, so that ideal and noisy values
+        describe the same input distribution.
 
     Returns
     -------
@@ -667,6 +699,7 @@ def compute_fidelity_decay(
         )
 
     noise_params = get_noise_params(noise_level)
+    low, high = _validate_input_range(input_range)
     rng = np.random.default_rng(seed)
 
     _logger.info(
@@ -681,7 +714,7 @@ def compute_fidelity_decay(
     failed_samples = 0
 
     for i in range(n_samples):
-        x = rng.uniform(0.0, 2 * np.pi, size=n_features)
+        x = rng.uniform(low, high, size=n_features)
 
         try:
             # Execute ideal (noiseless) circuit

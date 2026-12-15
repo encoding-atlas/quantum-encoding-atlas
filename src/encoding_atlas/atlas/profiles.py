@@ -6,19 +6,25 @@ read-only, dependency-free API so that users of the installed package can query
 
 Examples
 --------
+>>> import math
 >>> from encoding_atlas.atlas import get_encoding_profile, rank_encodings
 >>> angle = get_encoding_profile("angle")
 >>> angle.rank
 1
 >>> round(angle.metric("kernel_accuracy"), 3)
-0.958
+0.962
+>>> angle.feature_range == (0.0, math.pi)
+True
 >>> [p.name for p in rank_encodings(by="kernel_accuracy", limit=3)]
-['angle', 'cyclic_equivariant', 'qaoa']
+['cyclic_equivariant', 'qaoa', 'hamiltonian']
 
 All numbers come from ``master_summary.json``, the consolidated output of the
-8-stage empirical pipeline in ``experiments/``. See :func:`atlas_metadata` for
-provenance and :func:`hypothesis_verdicts` for the pre-registered hypothesis
-outcomes.
+8-stage empirical pipeline in ``experiments/``. Accuracies are those of nested
+cross-validation in which each encoding's feature range was selected on inner
+folds; :attr:`EncodingProfile.feature_range` is the range an encoding was
+benchmarked at. See :func:`atlas_metadata` for provenance, including the
+range-selection protocol, and :func:`hypothesis_verdicts` for the
+pre-registered hypothesis outcomes.
 """
 
 from __future__ import annotations
@@ -36,10 +42,16 @@ from encoding_atlas.atlas._data import ATLAS_SOURCE, canonical_name, load_raw
 # Confidence-interval entries (``vqc_ci`` / ``kernel_ci``) are intentionally
 # excluded here because they are pairs, not single sortable values.
 #
-# ``kernel_target_alignment`` is the benchmark's *validated* predictor of
-# downstream kernel accuracy (Spearman rho = 0.91 across encodings and
-# datasets), in contrast to ``expressibility``, which the study refutes
-# (rho = -0.68). Both are rankable so the two can be compared directly.
+# ``kernel_target_alignment`` is the training-free quantity the benchmark
+# validates as a predictor of downstream kernel accuracy, in contrast to
+# ``expressibility``. Both are rankable so the two can be compared directly.
+#
+# Accuracies are those of nested cross-validation with each encoding's feature
+# range selected on inner folds; range-dependent properties are measured at the
+# encoding's operating range (``EncodingProfile.feature_range``). The
+# ``*_reference`` metrics hold the same quantities at the reference range
+# [0, 2*pi], the single range every encoding was evaluated at before the range
+# was selected — comparable across encodings and with profile_encoding().
 _SCALAR_METRICS: tuple[str, ...] = (
     "depth",
     "expressibility",
@@ -49,6 +61,13 @@ _SCALAR_METRICS: tuple[str, ...] = (
     "vqc_accuracy",
     "kernel_accuracy",
     "kernel_target_alignment",
+    "kernel_target_alignment_reference",
+    "vqc_accuracy_reference",
+    "kernel_accuracy_reference",
+    "expressibility_reference",
+    "entanglement_capability_reference",
+    "trainability_estimate_reference",
+    "noise_resilience_reference",
 )
 
 # Synthetic ranking keys that are not stored inside ``metrics``.
@@ -80,6 +99,17 @@ class EncodingProfile:
         objectives (accuracy, inverse depth, trainability, noise resilience).
     is_simulable : bool
         Whether the encoding is classically efficiently simulable.
+    feature_range : tuple of float or None
+        The interval ``(low, high)`` features were min-max scaled into for
+        this encoding's *operating* regime: the range the benchmark's nested
+        cross-validation selected most often for its VQC. Expressibility,
+        entanglement capability, trainability and noise resilience are
+        measured with inputs drawn from it. Scale your own features into this
+        range to use the encoding as it was benchmarked. ``None`` only for an
+        atlas built before the range was selected.
+    kernel_feature_range : tuple of float or None
+        The range most often selected for the quantum-kernel classifier, which
+        may differ from ``feature_range``.
     metrics : Mapping[str, Any]
         Read-only mapping of measured metrics. Scalar keys are listed by
         :func:`list_metrics`; ``vqc_ci`` and ``kernel_ci`` hold 95% confidence
@@ -87,10 +117,13 @@ class EncodingProfile:
         metric is not defined for that encoding (e.g. expressibility for
         basis/amplitude state-preparation circuits).
 
-        ``kernel_target_alignment`` is the mean *centered* alignment over the
-        benchmark's (configuration, dataset) pairs — the training-free quantity
-        that predicts kernel accuracy. To measure it on your own data instead,
-        see :func:`encoding_atlas.guide.screen_encodings`.
+        ``kernel_target_alignment`` is the mean *centered* alignment of the
+        outer-fold training kernels over the benchmark's (configuration,
+        dataset) pairs, at the selected kernel range;
+        ``kernel_target_alignment_reference`` is the same at ``[0, 2π]``,
+        where it is the training-free quantity that predicts kernel accuracy
+        across encodings. To measure it on your own data instead, see
+        :func:`encoding_atlas.guide.screen_encodings`.
     """
 
     name: str
@@ -101,6 +134,8 @@ class EncodingProfile:
     is_pareto: bool
     is_simulable: bool
     metrics: Mapping[str, Any]
+    feature_range: tuple[float, float] | None = None
+    kernel_feature_range: tuple[float, float] | None = None
 
     def metric(self, key: str, default: Any = None) -> Any:
         """Return a measured metric value, or ``default`` if absent/undefined.
@@ -116,6 +151,14 @@ class EncodingProfile:
         return default if value is None else value
 
 
+def _as_range(value: Any) -> tuple[float, float] | None:
+    """A ``[low, high]`` pair from the dataset as a float tuple, or ``None``."""
+    if value is None:
+        return None
+    low, high = value
+    return (float(low), float(high))
+
+
 def _build_profile(raw_profile: Mapping[str, Any]) -> EncodingProfile:
     """Construct an :class:`EncodingProfile` from one raw dataset entry."""
     metrics: Mapping[str, Any] = MappingProxyType(dict(raw_profile["metrics"]))
@@ -128,6 +171,8 @@ def _build_profile(raw_profile: Mapping[str, Any]) -> EncodingProfile:
         is_pareto=bool(raw_profile["is_pareto"]),
         is_simulable=bool(raw_profile["is_simulable"]),
         metrics=metrics,
+        feature_range=_as_range(raw_profile.get("feature_range")),
+        kernel_feature_range=_as_range(raw_profile.get("kernel_feature_range")),
     )
 
 
@@ -285,7 +330,10 @@ def atlas_metadata() -> dict[str, Any]:
     -------
     dict
         Schema version, encoding count, benchmark objective names, Pareto-front
-        size, per-stage success counts, and a human-readable ``source`` string.
+        size, per-stage success counts, a human-readable ``source`` string,
+        and ``feature_range_protocol``: how the benchmark selected each
+        encoding's feature range (candidate ranges, inner folds, selection
+        rule), or ``None`` for an atlas built before ranges were selected.
     """
     raw = load_raw()
     pareto = raw["pareto_front"]
@@ -296,4 +344,5 @@ def atlas_metadata() -> dict[str, Any]:
         "n_pareto_optimal": pareto["n_pareto_optimal"],
         "stage_counts": copy.deepcopy(raw["stage_counts"]),
         "source": ATLAS_SOURCE,
+        "feature_range_protocol": copy.deepcopy(raw.get("feature_range_protocol")),
     }

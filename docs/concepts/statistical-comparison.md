@@ -48,13 +48,15 @@ result = compare_over_datasets(scores)
 print(result.summary())
 ```
 
+On the atlas's quantum-kernel accuracies, each encoding at the feature range the benchmark [selected for it](feature-scaling.md#how-the-benchmark-selects-the-range):
+
 ```
 15 methods over 8 datasets
-  Friedman chi2(14) = 79.093, p = 4.17e-11
-  Iman-Davenport F(14, 98) = 16.825, p = 3.26e-20
-  omnibus rejects at alpha = 0.05; nemenyi CD = 7.583 over a rank range of 11.19
-  best: angle (rank 2.81)
-  separated from best: 5/14 -> ['basis', 'iqp', 'pauli_feature_map', 'zz_feature_map', 'hamiltonian_encoding']
+  Friedman chi2(14) = 33.024, p = 0.00286
+  Iman-Davenport F(14, 98) = 2.927, p = 0.000959
+  omnibus rejects at alpha = 0.05; nemenyi CD = 7.583 over a rank range of 9.12
+  best: cyclic_equivariant (rank 4.62)
+  separated from best: 1/14 -> ['basis']
   excluded (incomplete): so2_equivariant lacks ['breast_cancer', 'digits_01', 'iris', 'wine']
 ```
 
@@ -76,10 +78,10 @@ Imputing the gap — with zero, or with the column mean — is not a neutral def
 
 | | rank if missing → 0.0 | rank over datasets it ran on |
 |:---|---:|---:|
-| SO(2), VQC | 10.50 | **5.00** |
-| SO(2), kernel-SVM | 10.19 | **4.38** |
+| SO(2), VQC | 12.88 | **9.75** |
+| SO(2), kernel-SVM | 13.38 | **10.75** |
 
-The encoding moves from the bottom half to the top third, and every *other* encoding's rank is unchanged — the distortion falls entirely on the method with the missing cells.
+Imputing zeros costs the encoding about three ranks for being *inapplicable* rather than for performing badly, and the distortion falls entirely on the method with the missing cells.
 
 So nothing is imputed. Incomplete methods are excluded and **named**, so the exclusion is reported rather than silent:
 
@@ -93,7 +95,7 @@ Their descriptive ranks are still available, with a caveat that matters:
 ```python
 from encoding_atlas.benchmark import average_ranks
 
-average_ranks(scores, missing="available")["so2_equivariant"]  # 4.38
+average_ranks(scores, missing="available")["so2_equivariant"]  # 10.75
 ```
 
 !!! danger "Descriptive ranks are not on a common scale"
@@ -105,7 +107,7 @@ average_ranks(scores, missing="available")["so2_equivariant"]  # 4.38
 
 `CD` scales as $\sqrt{k(k+1)/6N}$: it grows with the number of methods and shrinks only with the square root of the number of *datasets*. Adding encodings costs resolution; the only way to buy it back is more datasets.
 
-At the atlas's $k = 15$, $N = 8$, `CD = 7.58` against a total rank range of `11.19`. Two thirds of the scale is consumed by the critical difference, and only 5 of 14 encodings separate from the best. That is the honest headline, and it is a statement about the size of the suite as much as about the encodings.
+At the atlas's $k = 15$, $N = 8$, `CD = 7.58` against a total rank range of `9.12`. Most of the scale is consumed by the critical difference, and only 1 of 14 encodings separates from the best. That is the honest headline, and it is a statement about the size of the suite as much as about the encodings — with every encoding's feature range selected, the kernels lie close together.
 
 ```python
 from encoding_atlas.benchmark import critical_difference

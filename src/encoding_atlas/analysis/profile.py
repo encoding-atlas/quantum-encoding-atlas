@@ -14,7 +14,10 @@ dataset ``(X, y)`` is supplied. Each axis is computed defensively, so a failure
 on one axis records ``None`` with a note rather than aborting the whole profile.
 
 :func:`compare_to_atlas` ranks a profiled encoding against the 16 built-in
-encodings on the axes whose definitions match the bundled atlas.
+encodings on the axes whose definitions match the bundled atlas. Properties
+that depend on the input distribution are compared in the regime both sides
+were measured in: :func:`profile_encoding` samples inputs from ``[0, 2π]``,
+and the atlas reports every such property at that reference range too.
 """
 
 from __future__ import annotations
@@ -53,6 +56,18 @@ _ATLAS_COMPARABLE: dict[str, bool] = {
     "expressibility": True,
     "entanglement_capability": True,
     "trainability_estimate": True,
+}
+
+# Atlas column each axis is compared against. The atlas's headline
+# expressibility, entanglement and trainability are measured at each
+# encoding's own operating feature range; the ``*_reference`` columns hold
+# them at [0, 2π], the range profile_encoding() samples. Depth does not depend
+# on the inputs.
+_ATLAS_COLUMN: dict[str, str] = {
+    "depth": "depth",
+    "expressibility": "expressibility_reference",
+    "entanglement_capability": "entanglement_capability_reference",
+    "trainability_estimate": "trainability_estimate_reference",
 }
 
 
@@ -292,7 +307,10 @@ def compare_to_atlas(
     Only axes that share the atlas's definition are supported (see
     :func:`atlas_comparable_metrics`): ``depth`` (lower is better),
     ``expressibility``, ``entanglement_capability`` and
-    ``trainability_estimate`` (higher is better).
+    ``trainability_estimate`` (higher is better). The three input-dependent
+    axes are compared against the atlas's values at the reference range
+    ``[0, 2π]`` — the range :func:`profile_encoding` samples — not against its
+    headline values, which are measured at each encoding's operating range.
 
     Parameters
     ----------
@@ -305,9 +323,11 @@ def compare_to_atlas(
     -------
     dict
         ``{"metric", "value", "rank", "n_atlas", "percentile", "beats",
-        "atlas_min", "atlas_median", "atlas_max", "higher_is_better"}`` where
-        ``rank`` is 1-based (1 = better than every atlas encoding) and
-        ``percentile`` is the fraction of atlas encodings the value beats.
+        "atlas_min", "atlas_median", "atlas_max", "higher_is_better",
+        "atlas_column"}`` where ``rank`` is 1-based (1 = better than every
+        atlas encoding), ``percentile`` is the fraction of atlas encodings the
+        value beats, and ``atlas_column`` names the atlas metric compared
+        against.
 
     Raises
     ------
@@ -329,10 +349,14 @@ def compare_to_atlas(
         )
 
     higher_is_better = _ATLAS_COMPARABLE[metric]
+    profiles = list_profiles()
+    column = _ATLAS_COLUMN[metric]
+    if not any(p.metrics.get(column) is not None for p in profiles):
+        # An atlas built before feature ranges were selected measured every
+        # property at [0, 2π] and has no separate reference column.
+        column = metric
     atlas_values = [
-        float(p.metrics[metric])
-        for p in list_profiles()
-        if p.metrics.get(metric) is not None
+        float(p.metrics[column]) for p in profiles if p.metrics.get(column) is not None
     ]
     beats = sum(
         1 for v in atlas_values if (value > v if higher_is_better else value < v)
@@ -351,4 +375,5 @@ def compare_to_atlas(
         ),
         "atlas_max": max(atlas_values) if atlas_values else float("nan"),
         "higher_is_better": higher_is_better,
+        "atlas_column": column,
     }

@@ -20,6 +20,9 @@ Usage
     # Combine flags
     python -m experiments.run_stage --config experiments/configs/stage3_expressibility.json --quick --no-resume
 
+    # Run the stage's tasks on 8 worker processes (same results, less time)
+    python -m experiments.run_stage --config experiments/configs/stage6a_vqc.json --workers 8
+
 Exit Codes
 ----------
 - 0: All tasks completed or skipped successfully.
@@ -82,6 +85,16 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help=(
+            "Worker processes for the stage's tasks (default: 1). Results "
+            "and summary.json are identical for every value."
+        ),
+    )
+
+    parser.add_argument(
         "--log-level",
         default="INFO",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -105,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
             resume=not args.no_resume,
             quick=args.quick,
             smoke=args.smoke,
+            workers=args.workers,
         )
         summary = runner.run()
 

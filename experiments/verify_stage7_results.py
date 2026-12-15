@@ -432,41 +432,31 @@ def verify_7_6(profiles: dict, saved: dict, suite: VerificationSuite) -> None:
         suite.check_bool("no per-dataset data", True, "7.6 has no per_dataset results")
         return
 
-    # Verify at least one dataset
+    # Verify every dataset: Kendall's tau-b of the two accuracy vectors.
+    verified = 0
     for ds in _get_available_datasets(profiles):
         ds_data = per_ds.get(ds, {})
-        saved_tau = ds_data.get("kendall_tau")
+        saved_tau = ds_data.get("tau")
         if saved_tau is None:
             continue
 
-        # Rebuild VQC and kernel rankings
-        vqc_pairs, ker_pairs = [], []
-        for name, p in profiles.items():
-            vqc_acc = (p.get("vqc_accuracy") or {}).get(ds)
-            ker_acc = (p.get("kernel_accuracy") or {}).get(ds)
-            if vqc_acc is not None and ker_acc is not None:
-                vqc_pairs.append((name, vqc_acc))
-                ker_pairs.append((name, ker_acc))
-
-        if len(vqc_pairs) < 5:
+        pairs = [
+            ((p.get("vqc_accuracy") or {}).get(ds), (p.get("kernel_accuracy") or {}).get(ds))
+            for _, p in sorted(profiles.items())
+        ]
+        pairs = [(v, k) for v, k in pairs if v is not None and k is not None]
+        if len(pairs) < 5:
             continue
 
-        vqc_sorted = sorted(vqc_pairs, key=lambda x: x[1], reverse=True)
-        ker_sorted = sorted(ker_pairs, key=lambda x: x[1], reverse=True)
-
-        vqc_rank = {name: i + 1 for i, (name, _) in enumerate(vqc_sorted)}
-        ker_rank = {name: i + 1 for i, (name, _) in enumerate(ker_sorted)}
-
-        common = sorted(set(vqc_rank) & set(ker_rank))
-        vqc_ranks = [vqc_rank[n] for n in common]
-        ker_ranks = [ker_rank[n] for n in common]
-
-        tau, p_val = sp_stats.kendalltau(vqc_ranks, ker_ranks)
-        suite.check_close(f"[{ds}] Kendall tau", saved_tau, tau)
+        tau, p_val = sp_stats.kendalltau([v for v, _ in pairs], [k for _, k in pairs])
+        suite.check_close(f"[{ds}] Kendall tau-b", saved_tau, tau)
         suite.check_close(f"[{ds}] p_value", ds_data.get("p_value"), p_val)
-        break  # One dataset is sufficient for verification
-    else:
-        suite.check_bool("no dataset with Kendall data", True, "all skipped")
+        verified += 1
+    suite.check_bool(
+        "every dataset with a saved tau was verified",
+        verified == sum(1 for d in per_ds.values() if d.get("tau") is not None) and verified > 0,
+        f"{verified} dataset(s) verified",
+    )
 
 
 def verify_7_7(profiles: dict, saved: dict, suite: VerificationSuite) -> None:

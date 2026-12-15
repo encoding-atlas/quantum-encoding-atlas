@@ -9,6 +9,151 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### The benchmark selects each encoding's feature range
+- Stages 6a (VQC) and 6b (quantum kernel) evaluated every encoding with its
+  features min-max scaled into `[0, 2π]`, so the accuracy columns ranked
+  encodings partly by how well that one range happened to suit them. A
+  controlled re-run of the Stage 6a classifier at four ranges showed the
+  effect: IQP's VQC accuracy on `xor` is 0.49 at `[0, 2π]` and 0.99 at
+  `[0, π/2]`, and choosing each encoding's range on held-out datasets left a
+  ranking almost unrelated to the published one.
+- Both stages now select the range by **nested cross-validation**
+  (`experiments/nested_cv.py`, `experiments/classification.py`): inside each
+  outer training fold, three stratified inner folds score each candidate in
+  `DEFAULT_FEATURE_RANGES` (`[0, π/4]`, `[0, π/2]`, `[0, π]`, `[0, 2π]`); the
+  best mean inner accuracy wins, ties going to the wider range; the model is
+  refitted on the outer training fold at that range and scored on the outer
+  test fold, which plays no part in the choice. The classical baselines go
+  through the same procedure on the same folds. Every dataset result also
+  records the outer-test accuracy (and, for kernels, the alignment) at every
+  candidate range, so the `[0, 2π]` protocol remains reported alongside.
+- The PCA projection of `wine`, `breast_cancer` and `digits_01` and the
+  min-max scaling are now fitted on each split's training rows only
+  (`load_raw_dataset`, `preprocess_split`). Previously both were fitted on the
+  whole dataset before splitting, letting test rows set the transforms the
+  model was trained under. `load_dataset` is unchanged, byte for byte, for the
+  Stage 6a.5 study and the scaling scan.
+- The atlas reads expressibility, entanglement and trainability at each
+  encoding's **operating range** — the range its headline circuit selected
+  most often in Stage 6a — so a property and the accuracy beside it describe
+  the same input regime. Stages 3, 4, 5 and 5b measure the benchmarked
+  configuration family at every candidate range. Noise resilience is the
+  exception: it is a ratio of capped expressibilities that collapses to 0 (or
+  0/0) at narrow ranges for half the encodings, so it — and H5's fidelity
+  decay — is compared at `[0, 2π]` for every encoding. H3, H4 and the
+  validators' cross-configuration checks also compare at `[0, 2π]`, the one
+  range every configuration is measured at.
+
+#### Regenerated atlas results
+- **Accuracy**: selection raises mean VQC accuracy by 18.6 points and mean
+  kernel accuracy by 13.8 points over `[0, 2π]`. 14 of 16 encodings operate
+  below the full period. The largest gains are the entangling maps the full
+  period ruined: IQP 0.540 → 0.918 (VQC), kernel 0.625 → 0.963.
+- **Rankings**: Kendall τ between the selected and `[0, 2π]` accuracy
+  rankings is 0.18 for the VQC and 0.12 for the kernel (p = 0.35, 0.53). The
+  top three by kernel accuracy are now `cyclic_equivariant`, `qaoa`,
+  `hamiltonian` (were `angle`, `cyclic_equivariant`, `qaoa`).
+- **Composite ranking (7.9)**: `angle` stays first; `basis` 2 (from 10),
+  `higher_order_angle` 3, `swap_equivariant` 4, `symmetry_inspired` 5,
+  `amplitude` 13 (from 2) — amplitude normalises its input and cannot gain
+  from a range. No encoding is robustly top-3 (angle in 86.2% of weightings).
+- **Hypotheses**: H1 refuted (ρ = −0.76, p = 0.005, with expressibility
+  measured at each operating range); H2 refuted (was inconclusive); H3
+  inconclusive; H4 supported (depth partial ρ = −0.743); H5 supported; H6
+  supported (mean τ = 0.25, was inconclusive at 0.52); H7 **supported** (was
+  refuted): the Pareto front is `angle`, `higher_order_angle`, `qaoa`.
+- **Alignment**: at `[0, 2π]` centred kernel-target alignment still predicts
+  kernel accuracy as published (ρ = 0.907 over 124 encoding-dataset pairs,
+  0.912 across encodings), computed now on training kernels only. With each
+  encoding at its selected range, accuracies bunch together and the
+  correlation falls to ρ = 0.49 (none across encodings): much of alignment's
+  predictive power at a fixed range lies in recognising ranges that fail.
+- **Statistical comparison** (kernel, eight datasets): Friedman χ² = 33.0,
+  still rejecting; the best encoding is `cyclic_equivariant`, and only
+  `basis` separates from it (five encodings separated from `angle` before).
+- **Guide**: 8 of 160 `recommend_encoding` queries change — accuracy queries
+  on a simulator move from `angle` to `pauli_feature_map` (classification) or
+  `data_reuploading`/`qaoa` (regression), and noise-resilience queries at 5–8
+  features from `angle` to `higher_order_angle`. The decision tree follows.
+- **Stages 3 and 4** had not been regenerated since February, before the
+  expressibility estimator was vectorised and gained Sobol sampling and
+  confidence intervals. Re-run with the current estimators, expressibility
+  values move by at most 0.014 (median 0.0009).
+
+#### Guide
+- `Recommendation.feature_range` is the range the recommended encoding's best
+  measured accuracy was obtained at, and the explanation names the model and
+  the range (`best accuracy 0.97 with a quantum kernel, features min-max
+  scaled into [0, π/4]`): without it the evidence could not be reproduced.
+- The concentration warning states that the scan was measured at `[0, 2π]`
+  and, when the recommended range is narrower, names that range as the remedy.
+- Benchmark evidence is applied only up to 8 features, the widest circuits the
+  atlas characterises; wider problems are scored by the rule base alone. With
+  the regenerated evidence a 100-feature accuracy query otherwise returned a
+  100-qubit QAOA circuit.
+- The decision tree's priority and accuracy leaves are now width-aware and
+  agree with the recommender at every feature count in its default context,
+  except trainability with a single feature (documented). The flowchart and
+  architecture pages, which still described leaves and scoring terms the code
+  had dropped, are rewritten against the code.
+
+### Fixed
+
+#### `TrainableEncoding` was measured as a different random circuit in every stage
+- No stage configuration seeded it, so its weights came from system entropy:
+  each stage, and each re-run, measured a different circuit under one name.
+  Every stage now passes `seed=42`, the seed of the guide's `BENCHMARK_PARAMS`,
+  and a test requires an explicit seed for every encoding that draws one.
+
+#### Smaller fixes
+- 7.6 (H6) ranked accuracies with NumPy's unstable `argsort` before Kendall's
+  tau, ordering ties arbitrarily — and ties are real: `data_reuploading` and
+  `hardware_efficient` produce bit-identical kernels. It now computes tau-b
+  on the accuracies.
+- `verify_stage7_results.py` read the H6 statistic under a key 7.6 never
+  wrote, so it silently verified nothing; it now recomputes tau-b for every
+  dataset.
+- The noise stage sampled its *ideal* metrics from the configured
+  `input_range` but its *noisy* ones from a hard-coded `[0, 2π]`.
+- Stage 4 listed `AmplitudeEncoding(n_features=2)`, a single qubit, which
+  always failed; it is removed and a test checks every listed task can run.
+- The experiments' JSON writers rejected NumPy 2 booleans (`numpy.bool` is no
+  longer named `bool_`); they now serialise any NumPy scalar or array.
+- Stage 7 logged 51 "Unknown encoding name" warnings per run for the classical
+  baselines stored beside the encodings.
+
+### Added
+
+- `experiments.vqc.train_vqc_batch`: trains many `VQCClassifier` fits in
+  lock-step from pre-simulated states. It reproduces the PennyLane classifier
+  — seeded initialisation and shuffles, the clipped loss and its gradient,
+  PennyLane's Adam, the divergence rule — to rounding (about 1e-16) on every
+  angle that can affect a prediction. Stage 6a, 170 hours with the QNode trainer, takes 26
+  minutes with nested selection.
+- `encoding_atlas.analysis._variational`: batched value and adjoint gradient
+  (`variational_value_and_gradient_batch`, `variational_expectation_batch`),
+  equal to the single-state functions to 2e-16.
+- `python -m experiments.run_stage --workers N`: tasks run in a process pool;
+  results and `summary.json` are identical for every worker count.
+- Property-stage entries may list `"input_ranges"`; each range is a task with
+  its own experiment id, and records carry the range they sampled.
+- Atlas: `EncodingProfile.feature_range` and `kernel_feature_range`;
+  `*_reference` metrics (accuracies, alignment, expressibility, entanglement,
+  trainability, noise resilience at `[0, 2π]`); and
+  `atlas_metadata()["feature_range_protocol"]`. `master_summary.json` schema
+  1.1. `compare_to_atlas` compares input-dependent axes against the
+  reference columns, the regime `profile_encoding` samples.
+- `encoding_atlas.analysis.format_feature_range` (`"[0, π/4]"`).
+- Tests for nested splits and the selection rule, per-split preprocessing
+  (including that no evaluation row influences a transform), the batch
+  trainer against the PennyLane classifier, the shared nested-CV engine
+  (including that corrupting outer test rows changes no selection), the
+  range plumbing from config to record, the range-aware Stage 7 joins, the
+  stage configurations' range coverage and seeding, and the guide's range
+  reporting and width limit.
+
+### Changed
+
 #### Attribution
 - The project is attributed to the **Quantum Encoding Atlas Authors**
   throughout: the `LICENSE` copyright line, `CITATION.cff` (an entity author),

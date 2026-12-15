@@ -57,6 +57,10 @@ logger = logging.getLogger(__name__)
 
 _SCHEMA_VERSION = "1.0"
 
+# Version of master_summary.json. 1.1 adds each encoding's feature ranges, its
+# accuracies at the reference range, and the top-level feature_range_protocol.
+_MASTER_SCHEMA_VERSION = "1.1"
+
 # Encoding display names for tables.
 _ENCODING_DISPLAY: dict[str, str] = {
     "angle": "AngleEncoding",
@@ -202,6 +206,8 @@ def _tex_escape(s: str) -> str:
 
 def _mean_kernel_alignment(
     kernel_summary: dict[str, Any] | None,
+    *,
+    at_reference: bool = False,
 ) -> dict[str, float]:
     """Mean centered kernel-target alignment per encoding, from Stage 6b.
 
@@ -219,6 +225,9 @@ def _mean_kernel_alignment(
     ----------
     kernel_summary : dict or None
         Parsed ``summary.json`` from the Stage 6b kernel directory.
+    at_reference : bool, default=False
+        Average the alignment at the reference range ``[0, 2π]`` (from each
+        dataset's ``range_sensitivity``) instead of at the selected ranges.
 
     Returns
     -------
@@ -241,7 +250,16 @@ def _mean_kernel_alignment(
         for ds_data in datasets.values():
             if ds_data.get("status") != "success":
                 continue
-            alignment = ds_data.get("centered_kernel_target_alignment")
+            if at_reference:
+                from experiments.nested_cv import REFERENCE_RANGE, range_key
+
+                alignment = (
+                    (ds_data.get("range_sensitivity") or {})
+                    .get(range_key(REFERENCE_RANGE), {})
+                    .get("centered_kernel_target_alignment")
+                )
+            else:
+                alignment = ds_data.get("centered_kernel_target_alignment")
             if alignment is None:
                 continue
             sums[enc_name] = sums.get(enc_name, 0.0) + float(alignment)
@@ -290,6 +308,10 @@ def _build_master_summary(
     pareto_path = os.path.join(tradeoff_dir, "pareto_front.json")
     pareto_data = _load_json(pareto_path)
 
+    # Load the feature-range selection summary (7.11).
+    range_data = _load_json(os.path.join(tradeoff_dir, "range_selection.json")) or {}
+    range_per_encoding: dict[str, Any] = range_data.get("per_encoding", {}) or {}
+
     # Load sensitivity report.
     sensitivity_data = None
     if sensitivity_dir:
@@ -298,11 +320,15 @@ def _build_master_summary(
 
     # Mean centered kernel-target alignment per encoding (Stage 6b).
     kernel_alignment = _mean_kernel_alignment(stage_summaries.get("kernel"))
+    kernel_alignment_reference = _mean_kernel_alignment(
+        stage_summaries.get("kernel"), at_reference=True
+    )
 
     # Build per-encoding profiles from rankings + stage data.
     encoding_profiles: list[dict[str, Any]] = []
     for ranking_entry in rankings:
         enc_name = ranking_entry["encoding"]
+        selection = range_per_encoding.get(enc_name, {})
         profile: dict[str, Any] = {
             "encoding": enc_name,
             "display_name": _ENCODING_DISPLAY.get(enc_name, enc_name),
@@ -311,6 +337,10 @@ def _build_master_summary(
             "score": ranking_entry.get("score"),
             "is_pareto": ranking_entry.get("is_pareto", False),
             "is_simulable": ranking_entry.get("is_simulable"),
+            # Range the encoding's properties were measured at: the one Stage
+            # 6a's nested cross-validation selected most often (7.11).
+            "feature_range": selection.get("operating_range"),
+            "kernel_feature_range": selection.get("kernel_operating_range"),
             "metrics": {
                 "depth": ranking_entry.get("depth"),
                 "expressibility": ranking_entry.get("expressibility"),
@@ -322,6 +352,21 @@ def _build_master_summary(
                 "kernel_accuracy": ranking_entry.get("kernel_accuracy"),
                 "kernel_ci": ranking_entry.get("kernel_ci"),
                 "kernel_target_alignment": kernel_alignment.get(enc_name),
+                "kernel_target_alignment_reference": kernel_alignment_reference.get(enc_name),
+                "vqc_accuracy_reference": selection.get("vqc_mean_accuracy_reference"),
+                "kernel_accuracy_reference": selection.get(
+                    "kernel_mean_accuracy_reference"
+                ),
+                # Range-dependent properties at the reference range [0, 2π]:
+                # the regime profile_encoding() samples by default.
+                "expressibility_reference": selection.get("expressibility_reference"),
+                "entanglement_capability_reference": selection.get(
+                    "entanglement_capability_reference"
+                ),
+                "trainability_estimate_reference": selection.get(
+                    "trainability_estimate_reference"
+                ),
+                "noise_resilience_reference": selection.get("noise_resilience_reference"),
             },
         }
         encoding_profiles.append(profile)
@@ -337,7 +382,7 @@ def _build_master_summary(
             }
 
     master: dict[str, Any] = {
-        "schema_version": _SCHEMA_VERSION,
+        "schema_version": _MASTER_SCHEMA_VERSION,
         "n_encodings": len(encoding_profiles),
         "encoding_profiles": encoding_profiles,
         "stage_counts": stage_counts,
@@ -357,6 +402,10 @@ def _build_master_summary(
         },
     }
 
+    protocol = _feature_range_protocol(stage_dirs, range_data)
+    if protocol is not None:
+        master["feature_range_protocol"] = protocol
+
     if sensitivity_data:
         master["sensitivity_analysis"] = {
             "grid": sensitivity_data.get("grid", {}),
@@ -364,6 +413,47 @@ def _build_master_summary(
         }
 
     return master
+
+
+def _feature_range_protocol(
+    stage_dirs: dict[str, str],
+    range_data: dict[str, Any],
+) -> dict[str, Any] | None:
+    """How Stages 6a/6b selected the feature range, for the master summary.
+
+    Read from the VQC stage's effective configuration and the 7.11 summary.
+    ``None`` for results produced before the range was selected.
+    """
+    vqc_dir = stage_dirs.get("vqc")
+    effective = _load_json(os.path.join(vqc_dir, "effective_config.json")) if vqc_dir else None
+    params = (effective or {}).get("analysis_params", {})
+    if "feature_ranges" not in params:
+        return None
+    from experiments.classification import PREPROCESSING_RULE, SELECTION_RULE
+    from experiments.nested_cv import (
+        DEFAULT_INNER_FOLDS,
+        REFERENCE_RANGE,
+        normalize_feature_ranges,
+    )
+
+    rankings = range_data.get("rankings", {}) or {}
+    return {
+        "candidate_ranges": [list(r) for r in normalize_feature_ranges(params["feature_ranges"])],
+        "reference_range": list(REFERENCE_RANGE),
+        "n_outer_folds": params.get("n_folds"),
+        "n_inner_folds": params.get("n_inner_folds", DEFAULT_INNER_FOLDS),
+        "selection": SELECTION_RULE,
+        "preprocessing": PREPROCESSING_RULE,
+        "operating_range": (
+            "the range Stage 6a selected most often for the encoding's headline "
+            "circuit; expressibility, entanglement, trainability and noise "
+            "resilience are measured at it"
+        ),
+        "kendall_tau_selected_vs_reference": {
+            stage: info.get("kendall_tau_selected_vs_reference")
+            for stage, info in rankings.items()
+        },
+    }
 
 
 # ---------------------------------------------------------------------------

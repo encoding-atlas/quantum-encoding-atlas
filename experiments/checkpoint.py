@@ -32,6 +32,7 @@ import json
 import logging
 import os
 import threading
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -201,6 +202,7 @@ class CheckpointManager:
         encoding_name: str,
         encoding_params: dict[str, Any],
         metric: str | None = None,
+        input_range: Sequence[float] | None = None,
     ) -> str:
         """Build a deterministic experiment identifier.
 
@@ -218,6 +220,12 @@ class CheckpointManager:
             Parameters used to instantiate the encoding.
         metric : str or None, optional
             Analysis metric name. If ``None``, defaults to *stage*.
+        input_range : sequence of float or None, optional
+            Input range of a task that does not use its stage's default
+            range. ``None`` (the default) leaves the identifier exactly as it
+            was before input ranges existed, so default-range tasks keep
+            their checkpoints; a range adds ``_rng<low>-<high>`` to the
+            readable part and enters the hash.
 
         Returns
         -------
@@ -248,6 +256,14 @@ class CheckpointManager:
         # Append a short hash to guarantee uniqueness even if the
         # readable summary collides (e.g. truncated float values).
         param_json = json.dumps(encoding_params, sort_keys=True, default=str)
+        if input_range is not None:
+            low, high = (float(v) for v in input_range)
+            readable = f"{readable}_rng{low:.4g}-{high:.4g}"
+            param_json = json.dumps(
+                {"params": encoding_params, "input_range": [low, high]},
+                sort_keys=True,
+                default=str,
+            )
         digest = hashlib.sha256(param_json.encode("utf-8")).hexdigest()[:8]
         param_slug = f"{readable}_{digest}"
 
@@ -334,15 +350,13 @@ _SHORT_KEYS: dict[str, str] = {
 
 
 def _json_default(obj: Any) -> Any:
-    """Fallback serializer for non-standard types (e.g. numpy scalars)."""
-    # Handle numpy types without importing numpy at module level.
-    type_name = type(obj).__name__
-    if "int" in type_name and hasattr(obj, "item"):
-        return int(obj.item())
-    if "float" in type_name and hasattr(obj, "item"):
-        return float(obj.item())
-    if "ndarray" in type_name and hasattr(obj, "tolist"):
+    """Fallback serializer for NumPy scalars and arrays.
+
+    Every NumPy scalar and array has ``dtype`` and a ``tolist()`` returning
+    native Python values. Matching on the type's *name* instead missed
+    ``numpy.bool``, which NumPy 2 no longer calls ``bool_``. NumPy is not
+    imported here, so this module stays importable without it.
+    """
+    if hasattr(obj, "dtype") and hasattr(obj, "tolist"):
         return obj.tolist()
-    if "bool_" in type_name and hasattr(obj, "item"):
-        return bool(obj.item())
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")

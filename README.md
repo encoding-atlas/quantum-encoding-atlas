@@ -115,12 +115,13 @@ for c in result.top(3):
 ```
 
 The ranking key is the centered kernel-target alignment, which the benchmark
-found tracks kernel accuracy closely (Spearman ρ = 0.91 across encodings and
-datasets). **Treat the result as a shortlist, not an oracle**: on the
-benchmark's eight datasets the top-3 shortlist lands within 0.001 of the best
-achievable accuracy, while the single top pick (0.960) is no better than simply
-always choosing `angle` (0.958). Screening buys you a 3-encoding shortlist
-instead of 16, and adapts when your data doesn't resemble the benchmark's.
+found tracks kernel accuracy closely at a fixed feature range (Spearman ρ = 0.91
+across encodings and datasets at `[0, 2π]`). **Treat the result as a shortlist,
+not an oracle**: on the benchmark's eight datasets the top-3 shortlist lands
+within 0.001 of the best achievable accuracy, while the single top pick (0.957)
+is no better than simply always choosing `angle` (0.956). Screening buys you a
+3-encoding shortlist instead of 16, and adapts when your data doesn't resemble
+the benchmark's.
 
 Encodings that can't be built at your feature count are reported, not raised:
 
@@ -132,8 +133,9 @@ result.skipped     # {'so2_equivariant': 'ValueError: ... requires n_features=2 
 
 Encodings turn numbers into rotation angles, so the range you scale into
 changes the kernel's geometry. It is not a minor knob — IQP swings **34
-accuracy points** across four ranges, and `[0, 2π]` (a full rotation period,
-and the pipeline's own default) is the worst of them for every entangling map:
+accuracy points** across four ranges, and `[0, 2π]` (a full rotation period)
+is the worst of them for every entangling map. The benchmark therefore selects
+each encoding's range by nested cross-validation, and the atlas records it:
 
 ```python
 from encoding_atlas.analysis import recommend_feature_range, scale_to_range
@@ -152,9 +154,9 @@ print(result.best().name, result.best().feature_range)
 ```
 
 The measured sensitivity for all 16 encodings ships with the package, including
-how far the benchmark's own expressibility-versus-accuracy correlation moves
-with the range — it reverses sign between `[0, π/2]` (ρ = +0.78) and the
-pipeline's `[0, 2π]` (ρ = −0.54), both significant. See
+how far the expressibility-versus-accuracy correlation moves with the range —
+it reverses sign between `[0, π/2]` (ρ = +0.78) and `[0, 2π]` (ρ = −0.54), both
+significant. See
 [Feature Scaling](https://encoding-atlas.github.io/quantum-encoding-atlas/concepts/feature-scaling/).
 
 ```python
@@ -174,25 +176,31 @@ from encoding_atlas.atlas import get_encoding_profile, rank_encodings, pareto_fr
 
 # Measured profile of a single encoding
 angle = get_encoding_profile("angle")
-print(angle.rank, round(angle.metric("kernel_accuracy"), 3))   # 1 0.958
+print(angle.rank, round(angle.metric("kernel_accuracy"), 3))   # 1 0.962
+print(angle.feature_range)   # (0.0, 3.14159...): the range it was benchmarked at
 
 # Rank encodings by any measured metric
 print([p.name for p in rank_encodings(by="kernel_accuracy", limit=3)])
-# ['angle', 'cyclic_equivariant', 'qaoa']
+# ['cyclic_equivariant', 'qaoa', 'hamiltonian']
 
-# Including the benchmark's validated predictor of accuracy
-print([p.name for p in rank_encodings(by="kernel_target_alignment", limit=3)])
-# ['amplitude', 'angle', 'so2_equivariant']
+# The same metric with every encoding at [0, 2π] instead of its selected range
+print([p.name for p in rank_encodings(by="kernel_accuracy_reference", limit=3)])
+# ['angle', 'cyclic_equivariant', 'qaoa']
 
 # The Pareto-optimal set across accuracy, depth, trainability, and noise
 print(sorted(p.name for p in pareto_front()))
-# ['angle']
+# ['angle', 'higher_order_angle', 'qaoa']
 ```
 
-On the benchmark's own objectives, `angle` is at least as good as every other
-encoding on all four at once, so it is the whole Pareto front. Its trainability
-lead over `swap_equivariant`, `higher_order_angle`, `basis` and `amplitude` is
-within their bootstrap confidence intervals, so read that one margin as a tie.
+Accuracies come from nested cross-validation in which each encoding's feature
+range is selected on inner folds, and the input-dependent properties are
+measured at the range selected. Selecting the range reorders the encodings
+almost completely: the entangling feature maps the full period ranked last
+(IQP, ZZ, Pauli, Hamiltonian) reach 0.963–0.969 kernel accuracy once their
+features are scaled into `[0, π/4]` or `[0, π/2]`. On the four objectives,
+`angle` (depth 1), `higher_order_angle` and `qaoa` are Pareto-optimal; `angle`
+tops the composite ranking. See
+[Feature Scaling](https://encoding-atlas.github.io/quantum-encoding-atlas/concepts/feature-scaling/#how-the-benchmark-selects-the-range).
 
 ### Benchmark encodings on your own data
 

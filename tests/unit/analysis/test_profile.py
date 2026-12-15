@@ -253,3 +253,73 @@ class TestEntanglingProfile:
         # IQP is entangling and noise-fragile.
         assert p.metrics["entanglement_capability"] > 0.0
         assert p.metrics["noise_retained_fidelity"] < 1.0
+
+
+class TestCompareToAtlasRegime:
+    """profile_encoding samples [0, 2π]; the atlas's headline properties are at
+    each encoding's own operating range. Comparisons must use the atlas's
+    reference-range column so both sides describe one input regime."""
+
+    @pytest.mark.parametrize(
+        ("metric", "column"),
+        [
+            ("expressibility", "expressibility_reference"),
+            ("entanglement_capability", "entanglement_capability_reference"),
+            ("trainability_estimate", "trainability_estimate_reference"),
+            ("depth", "depth"),
+        ],
+    )
+    def test_compares_against_the_reference_column(
+        self, metric: str, column: str
+    ) -> None:
+        from encoding_atlas.atlas import list_profiles
+
+        profile = EncodingCharacterization(
+            encoding_name="X",
+            n_qubits=2,
+            n_features=2,
+            is_simulable=True,
+            metrics=MappingProxyType({metric: 0.5}),
+            notes=MappingProxyType({}),
+        )
+        result = compare_to_atlas(profile, metric)
+        assert result["atlas_column"] == column
+        expected = [
+            float(p.metrics[column])
+            for p in list_profiles()
+            if p.metrics.get(column) is not None
+        ]
+        assert result["n_atlas"] == len(expected)
+        assert result["atlas_max"] == pytest.approx(max(expected))
+
+    def test_falls_back_for_an_atlas_without_reference_columns(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An atlas built before ranges were selected measured everything at
+        [0, 2π] and has no separate column."""
+        import dataclasses
+
+        import encoding_atlas.atlas as atlas
+
+        stripped = [
+            dataclasses.replace(
+                p,
+                metrics=MappingProxyType(
+                    {k: v for k, v in p.metrics.items() if not k.endswith("_reference")}
+                ),
+            )
+            for p in atlas.list_profiles()
+        ]
+        monkeypatch.setattr(atlas, "list_profiles", lambda: stripped)
+        profile = EncodingCharacterization(
+            encoding_name="X",
+            n_qubits=2,
+            n_features=2,
+            is_simulable=True,
+            metrics=MappingProxyType({"expressibility": 0.5}),
+            notes=MappingProxyType({}),
+        )
+        assert (
+            compare_to_atlas(profile, "expressibility")["atlas_column"]
+            == "expressibility"
+        )

@@ -4,6 +4,9 @@ Every quantum encoding can be characterised by a set of measurable properties th
 
 This page defines each property, explains what it measures, and provides intuition for how to interpret the values.
 
+!!! info "Input-dependent properties depend on the input range"
+    Expressibility, entanglement capability and trainability are averages over inputs drawn uniformly from `input_range` (default $[0, 2\pi]$), so they describe an encoding *together with* the range its features are scaled into. The bundled atlas reports each one at the encoding's operating range — the feature range the benchmark [selected for it](feature-scaling.md#how-the-benchmark-selects-the-range) — and again at $[0, 2\pi]$ under a `_reference` name (`expressibility_reference`, ...), the range at which every encoding can be compared with every other and with `profile_encoding`.
+
 ---
 
 ## Property Summary

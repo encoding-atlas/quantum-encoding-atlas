@@ -4,10 +4,18 @@ This module provides centralized dataset loading with consistent preprocessing
 for the VQC classification benchmark (Stage 6a) and quantum kernel benchmark
 (Stage 6b).
 
-All datasets are preprocessed identically:
-1. Binary classification (converted from multi-class where needed)
-2. Feature scaling to [0, 2π] via min-max normalization
-3. Stratified k-fold cross-validation with deterministic seed
+Every dataset is a binary classification task. Two preprocessing paths exist:
+
+- :func:`load_raw_dataset` returns the features before any data-dependent
+  transform, and :func:`preprocess_split` fits the PCA projection (wine,
+  breast_cancer, digits_01) and the min-max scaling on a split's *training*
+  rows only, then applies them to its evaluation rows. Stages 6a and 6b use
+  this path, so no test row ever influences a transform the model was
+  trained under, and the feature range is a parameter rather than a constant.
+- :func:`load_dataset` fits PCA and scales into ``[0, 2π]`` on the whole
+  dataset before any split. It is kept, unchanged, for the Stage 6a.5
+  hyperparameter study and other callers whose published results were
+  produced with it.
 
 Dataset Specifications
 ----------------------
@@ -27,7 +35,8 @@ Real-world datasets (n_features=4 after PCA):
 from __future__ import annotations
 
 import logging
-from typing import List, Optional, Tuple
+from collections.abc import Sequence
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -113,30 +122,12 @@ def load_dataset(
 
     logger.debug("Loading dataset '%s' with seed=%d", name, seed)
 
-    # For synthetic datasets, cap generation size with max_samples.
-    effective_n_samples = n_samples
-    if max_samples is not None and name in _SYNTHETIC_DATASETS:
-        effective_n_samples = min(n_samples, max_samples)
-
-    # Load raw data based on dataset type
-    if name == "moons":
-        X, y = _load_moons(effective_n_samples, seed)
-    elif name == "circles":
-        X, y = _load_circles(effective_n_samples, seed)
-    elif name == "linear":
-        X, y = _load_linear(effective_n_samples, seed)
-    elif name == "xor":
-        X, y = _load_xor(effective_n_samples, seed)
-    elif name == "iris":
-        X, y = _load_iris()
-    elif name == "wine":
-        X, y = _load_wine()
-    elif name == "breast_cancer":
-        X, y = _load_breast_cancer()
-    elif name == "digits_01":
-        X, y = _load_digits_01()
-    else:
-        raise ValueError(f"Dataset '{name}' not implemented")
+    X, y = _load_unprojected(name, n_samples, seed, max_samples)
+    # The PCA projection is fitted on the whole dataset, before any
+    # subsampling or split — the behaviour this function has always had.
+    # (fit_transform, not fit().transform(): the two differ in the last bits.)
+    if name in _PCA_DATASETS:
+        X = _new_pca().fit_transform(X)
 
     # For real-world datasets, stratified-subsample if max_samples is set.
     if max_samples is not None and len(X) > max_samples:
@@ -151,6 +142,125 @@ def load_dataset(
     )
 
     return X_scaled, y
+
+
+def load_raw_dataset(
+    name: str,
+    n_samples: int = 200,
+    seed: int = 42,
+    max_samples: Optional[int] = None,
+) -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
+    """Load a dataset before any data-dependent transform.
+
+    Returns the same samples, in the same order, as :func:`load_dataset`,
+    but without the PCA projection and without scaling. Pass a split of the
+    result to :func:`preprocess_split`, which fits both transforms on the
+    split's training rows only.
+
+    Parameters
+    ----------
+    name : str
+        Dataset name; one of :data:`AVAILABLE_DATASETS`.
+    n_samples : int, default=200
+        Number of samples for synthetic datasets. Ignored for real-world
+        datasets, which use their natural size.
+    seed : int, default=42
+        Seed for synthetic data generation and for subsampling.
+    max_samples : int or None, default=None
+        If set, cap the dataset at this many samples (``--smoke`` mode), as in
+        :func:`load_dataset`.
+
+    Returns
+    -------
+    X : np.ndarray, shape (n_samples, n_raw_features)
+        Unscaled features. For wine, breast_cancer and digits_01 these are
+        all of the dataset's original features (13, 30 and 64); for the
+        others, :data:`DATASET_N_FEATURES` of them.
+    y : np.ndarray, shape (n_samples,)
+        Binary labels ``{0, 1}``.
+
+    Raises
+    ------
+    ValueError
+        If ``name`` is not recognised.
+    """
+    if name not in AVAILABLE_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{name}'. Available: {AVAILABLE_DATASETS}"
+        )
+    X, y = _load_unprojected(name, n_samples, seed, max_samples)
+    if max_samples is not None and len(X) > max_samples:
+        X, y = _stratified_subsample(X, y, max_samples, seed)
+    return X, y
+
+
+def preprocess_split(
+    name: str,
+    X_train_raw: NDArray[np.floating],
+    X_eval_raw: NDArray[np.floating],
+    feature_ranges: Sequence[Tuple[float, float]],
+) -> List[Tuple[NDArray[np.float64], NDArray[np.float64]]]:
+    """Fit a split's transforms on its training rows and apply them to both.
+
+    For wine, breast_cancer and digits_01 a PCA projection onto
+    :data:`DATASET_N_FEATURES` components is fitted on ``X_train_raw``. The
+    (projected) training features then fix a per-feature min-max scaling into
+    each requested range, which is applied to the training and evaluation
+    features alike. Evaluation features can therefore fall slightly outside a
+    range, which is correct: they were not allowed to set it.
+
+    Parameters
+    ----------
+    name : str
+        Dataset name; decides whether a PCA projection is fitted.
+    X_train_raw : np.ndarray, shape (n_train, n_raw_features)
+        Training rows from :func:`load_raw_dataset`.
+    X_eval_raw : np.ndarray, shape (n_eval, n_raw_features)
+        Evaluation rows (a validation or test fold) from the same dataset.
+    feature_ranges : sequence of (low, high)
+        Target intervals; one ``(train, eval)`` pair is returned per interval.
+
+    Returns
+    -------
+    list of (X_train, X_eval)
+        Scaled features for each range, in the order of ``feature_ranges``.
+
+    Raises
+    ------
+    ValueError
+        If ``name`` is unknown, a range is invalid, or the two arrays differ
+        in feature count.
+    """
+    from encoding_atlas.analysis.scaling import scale_to_range
+
+    if name not in AVAILABLE_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{name}'. Available: {AVAILABLE_DATASETS}"
+        )
+    train = np.asarray(X_train_raw, dtype=np.float64)
+    evaluation = np.asarray(X_eval_raw, dtype=np.float64)
+    if train.ndim != 2 or evaluation.ndim != 2 or train.shape[1] != evaluation.shape[1]:
+        raise ValueError(
+            "X_train_raw and X_eval_raw must be 2-D with the same number of "
+            f"features, got shapes {train.shape} and {evaluation.shape}."
+        )
+    if name in _PCA_DATASETS:
+        # One fitted mapping for both sides, so training and evaluation rows
+        # are projected by exactly the same arithmetic.
+        pca = _new_pca().fit(train)
+        train, evaluation = pca.transform(train), pca.transform(evaluation)
+    if train.shape[1] != DATASET_N_FEATURES[name]:
+        raise ValueError(
+            f"Dataset '{name}' should have {DATASET_N_FEATURES[name]} features "
+            f"after preprocessing, got {train.shape[1]}."
+        )
+    return [
+        (
+            scale_to_range(train, low, high),
+            scale_to_range(evaluation, low, high, reference=train),
+        )
+        for low, high in feature_ranges
+    ]
 
 
 def get_cv_folds(
@@ -234,6 +344,51 @@ def get_dataset_n_features(name: str) -> int:
 # =============================================================================
 # Internal dataset loaders
 # =============================================================================
+
+# Datasets whose raw features are projected onto DATASET_N_FEATURES principal
+# components. PCA(random_state=42) as before; the full SVD solver it selects
+# for these sizes is deterministic regardless.
+_PCA_DATASETS = frozenset({"wine", "breast_cancer", "digits_01"})
+_PCA_RANDOM_STATE = 42
+
+
+def _new_pca() -> Any:
+    """The 4-component PCA projection used for the real-world datasets."""
+    from sklearn.decomposition import PCA
+
+    return PCA(n_components=4, random_state=_PCA_RANDOM_STATE)
+
+
+def _load_unprojected(
+    name: str,
+    n_samples: int,
+    seed: int,
+    max_samples: Optional[int],
+) -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
+    """Generate or load a dataset's raw features, before PCA or subsampling."""
+    # For synthetic datasets, cap generation size with max_samples.
+    effective_n_samples = n_samples
+    if max_samples is not None and name in _SYNTHETIC_DATASETS:
+        effective_n_samples = min(n_samples, max_samples)
+
+    if name == "moons":
+        return _load_moons(effective_n_samples, seed)
+    if name == "circles":
+        return _load_circles(effective_n_samples, seed)
+    if name == "linear":
+        return _load_linear(effective_n_samples, seed)
+    if name == "xor":
+        return _load_xor(effective_n_samples, seed)
+    if name == "iris":
+        return _load_iris()
+    if name == "wine":
+        return _load_wine_raw()
+    if name == "breast_cancer":
+        return _load_breast_cancer_raw()
+    if name == "digits_01":
+        return _load_digits_01_raw()
+    raise ValueError(f"Dataset '{name}' not implemented")
+
 
 
 def _load_moons(
@@ -346,51 +501,42 @@ def _load_iris() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
     return X, y
 
 
-def _load_wine() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
+def _load_wine_raw() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
     """Load Wine dataset as binary classification: class 0 vs rest.
 
-    Applies PCA to reduce from 13 features to 4.
+    Returns all 13 raw features; PCA is applied by the caller.
     """
     from sklearn.datasets import load_wine
-    from sklearn.decomposition import PCA
 
     data = load_wine()
     X_full = data.data
     y = (data.target != 0).astype(np.intp)  # Class 0 vs rest
 
-    # PCA to 4 features
-    pca = PCA(n_components=4, random_state=42)
-    X = pca.fit_transform(X_full)
 
-    return X, y
+    return X_full, y
 
 
-def _load_breast_cancer() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
-    """Load Breast Cancer Wisconsin dataset with PCA to 4 features.
+def _load_breast_cancer_raw() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
+    """Load Breast Cancer Wisconsin dataset (raw features).
 
     Already binary classification (malignant vs benign).
     """
     from sklearn.datasets import load_breast_cancer
-    from sklearn.decomposition import PCA
 
     data = load_breast_cancer()
     X_full = data.data
     y = data.target.astype(np.intp)
 
-    # PCA to 4 features
-    pca = PCA(n_components=4, random_state=42)
-    X = pca.fit_transform(X_full)
 
-    return X, y
+    return X_full, y
 
 
-def _load_digits_01() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
-    """Load Digits dataset filtered to 0 vs 1 only, with PCA to 4 features.
+def _load_digits_01_raw() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
+    """Load Digits dataset filtered to 0 vs 1 only, (raw features).
 
     Uses only digits 0 and 1 for binary classification.
     """
     from sklearn.datasets import load_digits
-    from sklearn.decomposition import PCA
 
     data = load_digits()
 
@@ -399,11 +545,8 @@ def _load_digits_01() -> Tuple[NDArray[np.floating], NDArray[np.intp]]:
     X_full = data.data[mask]
     y = data.target[mask].astype(np.intp)
 
-    # PCA to 4 features
-    pca = PCA(n_components=4, random_state=42)
-    X = pca.fit_transform(X_full)
 
-    return X, y
+    return X_full, y
 
 
 # =============================================================================

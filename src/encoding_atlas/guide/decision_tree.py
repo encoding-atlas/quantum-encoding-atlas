@@ -5,13 +5,23 @@ user-specified problem characteristics.  The leaves are kept consistent with
 the evidence-based :func:`~encoding_atlas.guide.recommender.recommend_encoding`,
 so the two tools agree.
 
-The soft-priority and accuracy fallbacks are derived from the empirical
-benchmark (see :mod:`encoding_atlas.atlas`).  Consequently three
-benchmark-dominated encodings — *iqp*, *zz_feature_map*, and *hardware_efficient*
-— are **not** surfaced as primary leaves: they are out-performed on every
-measured axis by the encodings above.  They remain discoverable through
-:func:`~encoding_atlas.guide.rules.get_matching_encodings` for callers who want
-them explicitly (e.g. high-expressibility kernels for research).
+The priority and accuracy leaves follow the recommender's evidence-based
+choice for a classification task on a simulator — the recommender's defaults —
+at every feature count (see :mod:`encoding_atlas.atlas`). Three encodings —
+*iqp*, *zz_feature_map*, and *hardware_efficient* — are **not** leaves: for no
+general-purpose query does the recommender rank them first. They remain
+discoverable through :func:`~encoding_atlas.guide.rules.get_matching_encodings`
+for callers who want them explicitly (e.g. high-expressibility kernels for
+research), and the recommender lists them as alternatives.
+
+Every leaf's evidence was measured at a feature range the benchmark selected
+for that encoding; :func:`~encoding_atlas.guide.recommender.recommend_encoding`
+reports it as ``Recommendation.feature_range``.
+
+One query differs from the recommender: trainability with a *single* feature.
+There the recommender's rule-base bonus for encodings that declare a feature
+limit lifts *iqp* just past *angle*, although *angle*'s measured trainability
+is higher; on one qubit the tree keeps *angle*.
 
 Decision priority (highest to lowest):
 
@@ -23,12 +33,15 @@ Decision priority (highest to lowest):
    physics_simulation → *hamiltonian*, time_series → *data_reuploading*.
 5. **Feature interactions** — polynomial → *higher_order_angle*,
    custom_pauli → *pauli_feature_map*.
-6. **Priority** (evidence-based) — speed / noise_resilience / trainability all
-   route to *higher_order_angle*, the best-measured general-purpose encoding on
-   those axes (shallowest depth, highest retained fidelity, highest gradient
-   variance among non-symmetry encodings).
-7. **Feature count** (accuracy fallback, evidence-based) — ≤8 → *angle*
-   (benchmark rank 1), >8 → *amplitude* (logarithmic qubit scaling).
+6. **Priority** (evidence-based) — by feature count. Speed / trainability:
+   2-4 → *higher_order_angle* (depth 1 with feature products), 1 or 5-8 →
+   *angle* (depth 1, benchmark rank 1). Noise resilience: 1 → *angle*, 2-8 →
+   *higher_order_angle* (the highest measured retention). All three: >8 →
+   *amplitude* (logarithmic qubit scaling).
+7. **Accuracy** (evidence-based) — ≤8 features → *pauli_feature_map*, whose
+   quantum-kernel accuracy, with features scaled into ``[0, π/4]``, is the
+   best measured among general-purpose encodings; >8 → *amplitude*
+   (logarithmic qubit scaling), beyond the widths the evidence describes.
 """
 
 from __future__ import annotations
@@ -97,13 +110,27 @@ class EncodingDecisionTree:
                                                 "none": {
                                                     "question": "What is your optimisation priority?",
                                                     "options": {
-                                                        "speed": "higher_order_angle",
-                                                        "noise_resilience": "higher_order_angle",
-                                                        "trainability": "higher_order_angle",
+                                                        "speed / trainability": {
+                                                            "question": "How many features?",
+                                                            "options": {
+                                                                "one": "angle",
+                                                                "few (2-4)": "higher_order_angle",
+                                                                "medium (5-8)": "angle",
+                                                                "many (> 8)": "amplitude",
+                                                            },
+                                                        },
+                                                        "noise_resilience": {
+                                                            "question": "How many features?",
+                                                            "options": {
+                                                                "one": "angle",
+                                                                "few-to-medium (2-8)": "higher_order_angle",
+                                                                "many (> 8)": "amplitude",
+                                                            },
+                                                        },
                                                         "accuracy": {
                                                             "question": "How many features?",
                                                             "options": {
-                                                                "few-to-medium (<= 8)": "angle",
+                                                                "few-to-medium (<= 8)": "pauli_feature_map",
                                                                 "many (> 8)": "amplitude",
                                                             },
                                                         },
@@ -213,17 +240,19 @@ class EncodingDecisionTree:
             return "pauli_feature_map"
 
         # Level 6 — priority (evidence-based; see module docstring).
-        # higher_order_angle is the best-measured general-purpose encoding for
-        # speed (depth 1), noise resilience, and trainability.
         if priority in ("speed", "noise_resilience", "trainability"):
-            return "higher_order_angle"
+            if n_features > 8:
+                return "amplitude"
+            if n_features == 1:
+                return "angle"
+            if priority == "noise_resilience" or n_features <= 4:
+                return "higher_order_angle"
+            return "angle"
 
-        # Level 7 — accuracy fallback (evidence-based). angle ranks #1 in the
-        # benchmark at small/medium feature counts; amplitude's logarithmic
-        # qubit scaling makes it the choice when feature count is large.
+        # Level 7 — accuracy (evidence-based; see module docstring).
         if n_features > 8:
             return "amplitude"
-        return "angle"
+        return "pauli_feature_map"
 
     # -----------------------------------------------------------------
     # Validation

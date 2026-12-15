@@ -660,7 +660,7 @@ class TestHandleKernelIntegration:
         result = _handle_kernel(enc, config, seed=_handler_seed(config))
 
         assert "schema_version" in result
-        assert result["schema_version"] == "1.0"
+        assert result["schema_version"] == "2.0"
 
     @pytest.mark.slow
     def test_output_structure_complete(self):
@@ -714,8 +714,13 @@ class TestHandleKernelIntegration:
         assert "recall" in fold
         assert "f1" in fold
         assert "kernel_regularized" in fold
-        assert "wall_time_seconds" in fold
-        assert isinstance(fold["wall_time_seconds"], float)
+        # Nested selection: the selected range, its inner scores, and the
+        # outer metrics at every candidate range.
+        assert "selected_range" in fold
+        assert "inner_scores" in fold
+        assert "by_range" in fold
+        # Wall time is recorded per dataset (every fold is fitted in one pass).
+        assert isinstance(ds["wall_time_seconds"], float)
 
     @pytest.mark.slow
     def test_multiple_runs_aggregation(self):

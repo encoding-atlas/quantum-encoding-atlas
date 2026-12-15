@@ -85,6 +85,8 @@ __all__ = [
     "apply_variational_circuit",
     "variational_expectation",
     "variational_gradient",
+    "variational_expectation_batch",
+    "variational_value_and_gradient_batch",
     "live_parameter_mask",
 ]
 
@@ -428,3 +430,262 @@ def live_parameter_mask(
         _live_parameter_mask(int(n_qubits), int(n_var_layers), str(observable)),
         dtype=bool,
     )
+
+
+# ---------------------------------------------------------------------------
+# Batched evaluation
+# ---------------------------------------------------------------------------
+#
+# Training a classifier, and selecting its feature range by nested
+# cross-validation, evaluates the read-out on many (state, θ) pairs at once:
+# one row per concurrently trained model. The functions below take a leading
+# batch axis on both the states and the angles and return the same quantities
+# as the single-state functions above, row by row.
+#
+# Every gate of W(θ) (RY and CNOT) is a real matrix and every read-out
+# observable is real and diagonal, so the real and imaginary parts of an
+# encoded state evolve independently and contribute additively to C. The
+# batch therefore runs in real arithmetic on a tensor of shape
+# (B, 2, 2, ..., 2) whose axis 1 holds the (real, imaginary) pair and whose
+# axis 2 + q is wire q. That is exact, not an approximation, and halves the
+# work of complex arithmetic.
+
+_RealBatch = NDArray[np.float64]
+
+# Axis of wire 0 in a batched tensor: axis 0 is the batch, axis 1 is re/im.
+_WIRE_AXIS_OFFSET = 2
+
+
+def _batch_index(ndim: int, fixed: dict[int, int]) -> tuple[Any, ...]:
+    """Index tuple fixing the given wires of a batched real tensor."""
+    index: list[Any] = [slice(None)] * ndim
+    for wire, value in fixed.items():
+        index[wire + _WIRE_AXIS_OFFSET] = value
+    return tuple(index)
+
+
+def _batch_coefficient(value: NDArray[np.float64], ndim: int) -> NDArray[np.float64]:
+    """Reshape a per-row coefficient to broadcast over a wire slice."""
+    # Slicing one wire away leaves ndim - 1 axes, the first being the batch.
+    return value.reshape((-1,) + (1,) * (ndim - 2))
+
+
+def _batch_ry_like(
+    psi: _RealBatch,
+    c: NDArray[np.float64],
+    s: NDArray[np.float64],
+    wire: int,
+) -> _RealBatch:
+    """Apply ``[[c_b, -s_b], [s_b, c_b]]`` to ``wire`` of every row ``b``."""
+    ndim = psi.ndim
+    i0 = _batch_index(ndim, {wire: 0})
+    i1 = _batch_index(ndim, {wire: 1})
+    cb = _batch_coefficient(c, ndim)
+    sb = _batch_coefficient(s, ndim)
+    out = np.empty_like(psi)
+    out[i0] = cb * psi[i0] - sb * psi[i1]
+    out[i1] = sb * psi[i0] + cb * psi[i1]
+    return out
+
+
+def _batch_cnot(psi: _RealBatch, control: int, target: int) -> _RealBatch:
+    """Apply ``CNOT(control, target)`` to every row (self-adjoint)."""
+    ndim = psi.ndim
+    i10 = _batch_index(ndim, {control: 1, target: 0})
+    i11 = _batch_index(ndim, {control: 1, target: 1})
+    out = psi.copy()
+    out[i10] = psi[i11]
+    out[i11] = psi[i10]
+    return out
+
+
+def _batch_gate(
+    psi: _RealBatch,
+    gate: _Gate,
+    half_cos: NDArray[np.float64],
+    half_sin: NDArray[np.float64],
+    *,
+    adjoint: bool,
+) -> _RealBatch:
+    """Apply one read-out gate, or its adjoint, to every row.
+
+    ``half_cos`` and ``half_sin`` hold ``cos(θ/2)`` and ``sin(θ/2)`` with shape
+    ``(B, n_var_layers, n_qubits)``.
+    """
+    kind, a, b = gate
+    if kind == "cnot":
+        return _batch_cnot(psi, a, b)
+    s = half_sin[:, a, b]
+    return _batch_ry_like(psi, half_cos[:, a, b], -s if adjoint else s, b)
+
+
+def _batch_observable(psi: _RealBatch, observable: str, n_qubits: int) -> _RealBatch:
+    """Return ``O|ψ_b⟩`` for every row."""
+    if observable == "pauli_z":
+        out = psi.copy()
+        out[_batch_index(psi.ndim, {0: 1})] *= -1.0
+        return out
+    if observable == "global_z":
+        eigenvalues = _global_z_eigenvalues(n_qubits).reshape((1, 1) + (2,) * n_qubits)
+        return psi * eigenvalues
+    if observable == "computational":
+        out = np.zeros_like(psi)
+        origin = _batch_index(psi.ndim, dict.fromkeys(range(n_qubits), 0))
+        out[origin] = psi[origin]
+        return out
+    raise ValueError(
+        f"observable must be one of {list(VARIATIONAL_OBSERVABLES)}, "
+        f"got {observable!r}."
+    )
+
+
+def _prepare_batch(
+    states: NDArray[Any], thetas: NDArray[Any], observable: str
+) -> tuple[_RealBatch, NDArray[np.float64], int, int]:
+    """Validate batched inputs.
+
+    Returns the real batched tensor, ``θ`` broadcast to ``(B, L, n)``, and
+    ``(n_qubits, n_var_layers)``.
+    """
+    if observable not in VARIATIONAL_OBSERVABLES:
+        raise ValueError(
+            f"observable must be one of {list(VARIATIONAL_OBSERVABLES)}, "
+            f"got {observable!r}."
+        )
+    theta_arr = np.asarray(thetas, dtype=np.float64)
+    if theta_arr.ndim not in (2, 3) or min(theta_arr.shape[-2:]) < 1:
+        raise ValueError(
+            "thetas must have shape (n_var_layers, n_qubits) or "
+            "(batch, n_var_layers, n_qubits) with positive dimensions, got "
+            f"shape {theta_arr.shape}."
+        )
+    n_var_layers, n_qubits = (int(d) for d in theta_arr.shape[-2:])
+
+    state_arr = np.asarray(states, dtype=np.complex128)
+    if state_arr.ndim != 2:
+        raise ValueError(
+            f"states must have shape (batch, 2**n_qubits), got shape {state_arr.shape}."
+        )
+    batch, dim = state_arr.shape
+    if dim != 1 << n_qubits:
+        raise ValueError(
+            f"states have {dim} amplitudes, but thetas describe {n_qubits} "
+            f"qubits (expected {1 << n_qubits})."
+        )
+    if theta_arr.ndim == 3 and theta_arr.shape[0] != batch:
+        raise ValueError(
+            f"thetas has {theta_arr.shape[0]} rows but states has {batch}; "
+            "pass one θ per state or a single θ for all of them."
+        )
+    theta_b = np.broadcast_to(theta_arr, (batch, n_var_layers, n_qubits))
+
+    real = np.empty((batch, 2, dim), dtype=np.float64)
+    real[:, 0, :] = state_arr.real
+    real[:, 1, :] = state_arr.imag
+    return real.reshape((batch, 2) + (2,) * n_qubits), theta_b, n_qubits, n_var_layers
+
+
+def _row_sum(tensor: _RealBatch) -> NDArray[np.float64]:
+    """Sum every axis but the batch axis."""
+    return cast("NDArray[np.float64]", tensor.reshape(tensor.shape[0], -1).sum(axis=1))
+
+
+def variational_expectation_batch(
+    states: NDArray[Any],
+    thetas: NDArray[Any],
+    observable: VariationalObservable = "pauli_z",
+) -> NDArray[np.float64]:
+    """Return ``C(x_b, θ_b)`` for every row of a batch.
+
+    Parameters
+    ----------
+    states : array_like, shape (B, 2**n_qubits)
+        Encoded states ``U(x_b)|0⟩`` in MSB order, one per row.
+    thetas : array_like, shape (B, n_var_layers, n_qubits) or (n_var_layers, n_qubits)
+        Variational angles per row, or one set shared by every row.
+    observable : {"pauli_z", "global_z", "computational"}, default="pauli_z"
+        Read-out observable; see :data:`VARIATIONAL_OBSERVABLES`.
+
+    Returns
+    -------
+    NDArray[np.float64], shape (B,)
+        Row ``b`` equals ``variational_expectation(states[b], θ_b, observable)``
+        to floating-point precision.
+
+    Raises
+    ------
+    ValueError
+        If the shapes are inconsistent or ``observable`` is unknown.
+    """
+    psi, theta_b, n_qubits, n_var_layers = _prepare_batch(states, thetas, observable)
+    half = 0.5 * theta_b
+    half_cos, half_sin = np.cos(half), np.sin(half)
+    for gate in _gate_sequence(n_qubits, n_var_layers):
+        psi = _batch_gate(psi, gate, half_cos, half_sin, adjoint=False)
+    return _row_sum(psi * _batch_observable(psi, observable, n_qubits))
+
+
+def variational_value_and_gradient_batch(
+    states: NDArray[Any],
+    thetas: NDArray[Any],
+    observable: VariationalObservable = "pauli_z",
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Return ``C`` and its exact gradient ``∂C/∂θ`` for every row of a batch.
+
+    One forward sweep and one adjoint sweep serve the whole batch; see
+    :func:`variational_gradient` for the method.
+
+    Parameters
+    ----------
+    states : array_like, shape (B, 2**n_qubits)
+        Encoded states ``U(x_b)|0⟩`` in MSB order, one per row.
+    thetas : array_like, shape (B, n_var_layers, n_qubits) or (n_var_layers, n_qubits)
+        Variational angles per row, or one set shared by every row.
+    observable : {"pauli_z", "global_z", "computational"}, default="pauli_z"
+        Read-out observable; see :data:`VARIATIONAL_OBSERVABLES`.
+
+    Returns
+    -------
+    values : NDArray[np.float64], shape (B,)
+        ``C(x_b, θ_b)``.
+    gradients : NDArray[np.float64], shape (B, n_var_layers, n_qubits)
+        ``∂C/∂θ_b`` laid out like ``θ``. Row ``b`` flattened equals
+        ``variational_gradient(states[b], θ_b, observable)`` to floating-point
+        precision.
+
+    Raises
+    ------
+    ValueError
+        If the shapes are inconsistent or ``observable`` is unknown.
+
+    Notes
+    -----
+    Unlike :func:`variational_gradient`, a non-finite row does not raise: a
+    caller training many models at once decides per row what a non-finite
+    value means. Rows are independent, so one bad row never affects another.
+    """
+    psi, theta_b, n_qubits, n_var_layers = _prepare_batch(states, thetas, observable)
+    half = 0.5 * theta_b
+    half_cos, half_sin = np.cos(half), np.sin(half)
+    gates = _gate_sequence(n_qubits, n_var_layers)
+
+    phi = psi
+    for gate in gates:
+        phi = _batch_gate(phi, gate, half_cos, half_sin, adjoint=False)
+    lam = _batch_observable(phi, observable, n_qubits)
+    values = _row_sum(phi * lam)
+
+    gradients = np.zeros(theta_b.shape, dtype=np.float64)
+    for gate in reversed(gates):
+        phi = _batch_gate(phi, gate, half_cos, half_sin, adjoint=True)
+        kind, layer, qubit = gate
+        if kind == "ry":
+            d_phi = _batch_ry_like(
+                phi,
+                -0.5 * half_sin[:, layer, qubit],
+                0.5 * half_cos[:, layer, qubit],
+                qubit,
+            )
+            gradients[:, layer, qubit] = 2.0 * _row_sum(lam * d_phi)
+        lam = _batch_gate(lam, gate, half_cos, half_sin, adjoint=True)
+    return values, gradients

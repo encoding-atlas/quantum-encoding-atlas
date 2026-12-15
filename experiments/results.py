@@ -53,6 +53,9 @@ class TaskResult:
         Execution status: ``"success"``, ``"failed"``, or ``"skipped"``.
     wall_time : float
         Wall-clock time in seconds for this task.
+    input_range : list of float or None
+        ``[low, high]`` the task sampled its inputs from, for stages that
+        sample an input range; ``None`` for stages that do not.
     """
 
     experiment_id: str
@@ -63,6 +66,7 @@ class TaskResult:
     result: dict[str, Any]
     status: str
     wall_time: float = 0.0
+    input_range: list[float] | None = None
 
 
 class ResultStore:
@@ -144,6 +148,7 @@ class ResultStore:
                 result=entry.get("result", {}),
                 status=entry.get("status", "success"),
                 wall_time=entry.get("wall_time", 0.0),
+                input_range=entry.get("input_range"),
             ))
 
         return cls(results)
@@ -258,6 +263,7 @@ class ResultStore:
                     "result": r.result,
                     "status": r.status,
                     "wall_time": r.wall_time,
+                    "input_range": r.input_range,
                 }
                 for r in self._results
             ],
@@ -371,6 +377,7 @@ def _parse_task_result(experiment_id: str, result_data: dict[str, Any]) -> TaskR
         result=result_data,
         status=result_data.get("status", "success"),
         wall_time=result_data.get("wall_time", 0.0),
+        input_range=result_data.get("input_range"),
     )
 
 
@@ -394,14 +401,13 @@ def _safe_float(val: Any) -> float:
 
 
 def _json_default(obj: Any) -> Any:
-    """Fallback serializer for non-standard types."""
-    type_name = type(obj).__name__
-    if "int" in type_name and hasattr(obj, "item"):
-        return int(obj.item())
-    if "float" in type_name and hasattr(obj, "item"):
-        return float(obj.item())
-    if "ndarray" in type_name and hasattr(obj, "tolist"):
+    """Fallback serializer for NumPy scalars and arrays.
+
+    Every NumPy scalar and array has ``dtype`` and a ``tolist()`` returning
+    native Python values. Matching on the type's *name* instead missed
+    ``numpy.bool``, which NumPy 2 no longer calls ``bool_``. NumPy is not
+    imported here, so this module stays importable without it.
+    """
+    if hasattr(obj, "dtype") and hasattr(obj, "tolist"):
         return obj.tolist()
-    if "bool_" in type_name and hasattr(obj, "item"):
-        return bool(obj.item())
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")

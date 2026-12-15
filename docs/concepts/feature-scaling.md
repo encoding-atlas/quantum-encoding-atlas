@@ -2,7 +2,7 @@
 
 Encodings turn numbers into rotation angles. The numeric range you scale your features into therefore decides how much of each qubit's Bloch circle your data sweeps — and that changes the geometry of the kernel your model actually sees.
 
-This is not a tuning detail. For several encodings the scaling range moves accuracy **further than the choice of encoding does**, and it is the one axis of the benchmark that was held fixed rather than measured.
+This is not a tuning detail. For several encodings the scaling range moves accuracy **further than the choice of encoding does** — which is why the benchmark [selects it for every encoding](#how-the-benchmark-selects-the-range) instead of fixing it.
 
 ---
 
@@ -34,7 +34,7 @@ for r in scan.results:
 [0, 0.785]  align=+0.517  mean=0.746
 [0, 1.571]  align=+0.352  mean=0.423
 [0, 3.142]  align=+0.167  mean=0.290
-[0, 6.283]  align=+0.036  mean=0.315     <- the pipeline's default
+[0, 6.283]  align=+0.036  mean=0.315     <- the reference range
 ```
 
 Alignment falls monotonically as the range widens, and the mean overlap descends towards the Haar value (0.25 at two qubits).
@@ -78,9 +78,43 @@ from encoding_atlas.atlas import scaling_sensitive_encodings
 
 ---
 
+## How the benchmark selects the range
+
+The empirical pipeline used to scale every dataset into $[0, 2\pi]$ before any split, so its accuracy columns ranked encodings partly by how well that one range happened to suit them. Stages 6a (VQC) and 6b (quantum kernel) now treat the range as a hyperparameter and select it by **nested cross-validation**, as a classical model's bandwidth would be selected:
+
+1. The outer folds are the stage's five stratified folds. Inside each outer training set, three stratified inner folds score each candidate range in `DEFAULT_FEATURE_RANGES` — $[0, \pi/4]$, $[0, \pi/2]$, $[0, \pi]$, $[0, 2\pi]$.
+2. The range with the best mean inner validation accuracy is selected (ties go to the wider range, so selection leaves $[0, 2\pi]$ only on evidence), and the model refitted on the outer training set at that range is scored on the outer test fold — which plays no part in the choice.
+3. Every transform — the PCA projection of the real-world datasets and the min-max scaling — is fitted on the training rows of the split it serves.
+
+The classical baselines go through the same procedure on the same folds, so every model chooses its input scale the same way. Each dataset result also records the outer-test accuracy at *every* candidate range; the $[0, 2\pi]$ column is the protocol used before ranges were selected.
+
+What selection changed, on the atlas's 16 encodings:
+
+| | VQC | Quantum kernel |
+|:---|---:|---:|
+| Mean accuracy gain over $[0, 2\pi]$ | +18.6 points | +13.8 points |
+| Kendall τ, selected vs $[0, 2\pi]$ ranking | 0.18 (p = 0.35) | 0.12 (p = 0.53) |
+| Encodings whose most-selected range is not $[0, 2\pi]$ | 14 | 15 |
+
+The largest gains are exactly where the scan below predicts them: `iqp` rises from 0.540 to 0.918 VQC accuracy, `higher_order_angle` from 0.502 to 0.858, `basis` from 0.578 to 0.864. With the range selected, the ranking that $[0, 2\pi]$ produced barely survives.
+
+The atlas records, for every encoding, the range its headline circuit selected most often — its *operating range* — and measures expressibility, entanglement and trainability **at that range**, so each property describes the regime its accuracy came from. Noise resilience is the exception: it is a ratio of capped expressibilities, which degenerates at narrow ranges, so it is compared at $[0, 2\pi]$ for every encoding. Every input-dependent quantity is also published at $[0, 2\pi]$ under a `_reference` name:
+
+```python
+from encoding_atlas.atlas import atlas_metadata, get_encoding_profile
+
+iqp = get_encoding_profile("iqp")
+iqp.feature_range                          # (0.0, 0.785...) — [0, π/4]
+iqp.metric("vqc_accuracy")                 # selected range: 0.918
+iqp.metric("vqc_accuracy_reference")       # [0, 2π]: 0.540
+atlas_metadata()["feature_range_protocol"]["candidate_ranges"]
+```
+
+---
+
 ## The consequence for hypothesis H1
 
-The empirical pipeline scales every dataset into $[0, 2\pi]$ at load time, and the study's headline negative result — that expressibility is *anti*-correlated with accuracy — is measured under that choice. Since $[0, 2\pi]$ is the range that pushes circuits hardest onto the concentration floor, and the most expressible circuits are pushed furthest, the natural question is whether the correlation is a property of expressibility or of the preprocessing.
+Before ranges were selected, the pipeline scaled every dataset into $[0, 2\pi]$ at load time, and the study's headline negative result — that expressibility is *anti*-correlated with accuracy — was measured under that choice. Since $[0, 2\pi]$ is the range that pushes circuits hardest onto the concentration floor, and the most expressible circuits are pushed furthest, the natural question is whether the correlation is a property of expressibility or of the preprocessing.
 
 The scan answers it by recomputing the correlation at each range, with expressibility re-measured in the same regime so both axes describe one setting:
 
@@ -89,9 +123,11 @@ The scan answers it by recomputing the correlation at each range, with expressib
 | [0, π/4] | **+0.580** | 0.030 | +0.339 | 0.200 |
 | [0, π/2] | **+0.784** | **0.0009** | +0.637 | 0.008 |
 | [0, π] | −0.289 | 0.316 | −0.094 | 0.728 |
-| **[0, 2π]** ← pipeline default | **−0.541** | **0.046** | −0.286 | 0.283 |
+| **[0, 2π]** ← reference range | **−0.541** | **0.046** | −0.286 | 0.283 |
 
-**The sign reverses.** At the pipeline's own range the association is negative and significant, reproducing the direction the study reports. At $[0, \pi/2]$ it is positive and more significant.
+**The sign reverses.** At the reference range the association is negative and significant, reproducing the direction the study reports. At $[0, \pi/2]$ it is positive and more significant.
+
+The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.76 (p = 0.005, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.
 
 ```python
 from encoding_atlas.atlas import expressibility_accuracy_correlation
@@ -146,7 +182,7 @@ X_train_scaled = scale_to_range(X_train, 0, np.pi)
 X_test_scaled = scale_to_range(X_test, 0, np.pi, reference=X_train)
 ```
 
-Transformed test values may then fall outside the target range, which is correct and matches `sklearn.preprocessing.MinMaxScaler`. The library's own benchmark does this per fold; fitting on the full dataset before splitting is a mild but real leak.
+Transformed test values may then fall outside the target range, which is correct and matches `sklearn.preprocessing.MinMaxScaler`. The library's benchmark module and the empirical pipeline both do this per fold; fitting on the full dataset before splitting is a mild but real leak.
 
 ---
 
@@ -154,7 +190,8 @@ Transformed test values may then fall outside the target range, which is correct
 
 - **Report the range you used.** It is a result-affecting choice, not a formatting detail.
 - **Do not default to $[0, 2\pi]$ for entangling feature maps.** It is the worst of the four measured ranges for every one of them.
-- **`angle` is the exception** — it is the only encoding that prefers the full period, which is worth knowing given it tops the benchmark ranking.
+- **Even `angle` gains from a narrower range.** It is the one encoding the scan finds most accurate at the full period, yet the benchmark's nested selection most often chose $[0, \pi]$ for it — the shallowest encoding, at the top of the composite ranking.
+- **Use the range the atlas records.** `get_encoding_profile(name).feature_range` is the range the benchmark selected; `recommend_encoding` returns it with every recommendation.
 - **Screen the range with your data**, the same way you screen the encoding. It costs no training.
 
 ---
