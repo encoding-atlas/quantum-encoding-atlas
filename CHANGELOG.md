@@ -48,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so, and the test can no longer support H3 in the wrong direction. The verdict
   (inconclusive) is unchanged.
 
+#### Type checking with current tool versions
+- `mypy src` reported 11 errors under mypy 2.5 with NumPy 2.6, the versions a
+  fresh install resolves on Python 3.12, and one more with NumPy 2.4 on Python
+  3.11. The values concerned now carry explicit annotations, which pass under
+  mypy 1.20 as well. No behaviour changes.
+
 ### Changed
 
 #### Regenerated atlas results

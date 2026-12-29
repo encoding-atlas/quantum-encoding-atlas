@@ -1314,7 +1314,7 @@ class QAOAEncoding(BaseEncoding):
         # Based on barren plateau scaling with system size
         qubit_penalty = 0.01 * max(0, n - 6)
 
-        trainability = (
+        trainability: float = (
             base_trainability - depth_penalty - entanglement_penalty - qubit_penalty
         )
         trainability = float(np.clip(trainability, 0.05, 0.95))

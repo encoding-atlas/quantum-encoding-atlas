@@ -324,7 +324,8 @@ def hypothesis_verdicts() -> dict[str, Any]:
     and the supporting ``test_statistic``. A deep copy is returned so callers
     cannot mutate the cached dataset.
     """
-    return copy.deepcopy(load_raw()["hypothesis_verdicts"])
+    verdicts: dict[str, Any] = copy.deepcopy(load_raw()["hypothesis_verdicts"])
+    return verdicts
 
 
 def atlas_metadata() -> dict[str, Any]:

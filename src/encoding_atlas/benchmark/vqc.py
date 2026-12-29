@@ -424,7 +424,9 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
         assert self._qnode is not None  # set by _build_circuit
 
         raw = np.array([float(self._qnode(xi, self.params_)) for xi in X])
-        return (raw + 1.0) / 2.0 * self._y_span + self._y_min
+        unit = (raw + 1.0) / 2.0
+        predictions: NDArray[np.floating[Any]] = unit * self._y_span + self._y_min
+        return predictions
 
     def get_final_loss(self) -> float | None:
         """Return the final training loss, or ``None`` if not fitted."""

@@ -1638,7 +1638,7 @@ class SO2EquivariantFeatureMap(EquivariantFeatureMap[float]):
         dict
             Normalized amplitude coefficients for each m.
         """
-        amplitudes = {}
+        amplitudes: dict[int, float] = {}
 
         if self.radial_function == "gaussian":
             # Gaussian amplitude: cₘ(r) ∝ exp(-(r - |m|)²/(2σ²))

@@ -77,7 +77,8 @@ def _trace_normalize(K: NDArray[np.floating[Any]], n: int) -> NDArray[np.floatin
     trace = float(np.trace(K))
     if trace <= _EPS:
         return K
-    return K * (n / trace)
+    normalized: NDArray[np.floating[Any]] = K * (n / trace)
+    return normalized
 
 
 def _symmetric_psd_sqrt(K: NDArray[np.floating[Any]]) -> NDArray[np.floating[Any]]:
@@ -230,7 +231,7 @@ def compute_fidelity_kernel(
     overlaps = states.conj() @ states.T
     K = np.abs(overlaps) ** 2
     np.fill_diagonal(K, 1.0)
-    exact = np.clip(K.real.astype(np.float64), 0.0, 1.0)
+    exact: NDArray[np.float64] = np.clip(K.real.astype(np.float64), 0.0, 1.0)
     if shots is None:
         return exact
     return sample_shot_kernel(exact, shots, seed=seed)
@@ -311,8 +312,10 @@ def _signed_labels(
     y_array = np.asarray(y, dtype=np.float64)
     classes = np.unique(y_array[np.isfinite(y_array)])
     if classes.size == 2:
-        return np.where(y_array > classes[0], 1.0, -1.0).astype(np.float64)
-    return 2.0 * y_array - 1.0
+        signs: NDArray[np.float64] = np.where(y_array > classes[0], 1.0, -1.0)
+        return signs
+    rescaled: NDArray[np.float64] = 2.0 * y_array - 1.0
+    return rescaled
 
 
 def kernel_target_alignment(

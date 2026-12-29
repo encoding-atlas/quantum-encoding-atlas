@@ -1377,7 +1377,7 @@ def _variance_to_trainability(variance: float) -> float:
     # Sigmoid transformation: maps (-∞, +∞) to (0, 1)
     # trainability = 1 / (1 + exp(-k * log_ratio))
     # Higher k = sharper transition
-    trainability = 1.0 / (1.0 + np.exp(-_SIGMOID_STEEPNESS * log_ratio))
+    trainability: float = 1.0 / (1.0 + np.exp(-_SIGMOID_STEEPNESS * log_ratio))
 
     # Clamp to [0, 1] for numerical safety
     trainability = float(np.clip(trainability, 0.0, 1.0))

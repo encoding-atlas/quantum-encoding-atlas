@@ -398,15 +398,17 @@ def _expectations_batch(
     if observable == "computational":
         # ⟨0...0|ρ|0...0⟩ = |ψ[0]|² for each row.
         head = states[:, 0]
-        return (head.real * head.real + head.imag * head.imag).astype(
-            np.float64, copy=False
-        )
+        ground: NDArray[np.float64] = (
+            head.real * head.real + head.imag * head.imag
+        ).astype(np.float64, copy=False)
+        return ground
 
     if observable in ("global_z", "pauli_z"):
         z = _global_z_eigenvalues(n_qubits)
         # ``probs @ z`` (matrix-vector) = Σⱼ probs[i,j] · z[j] for each i.
         probs = states.real * states.real + states.imag * states.imag
-        return (probs @ z).astype(np.float64, copy=False)
+        global_z: NDArray[np.float64] = (probs @ z).astype(np.float64, copy=False)
+        return global_z
 
     if observable == "local_z":
         half = 1 << (n_qubits - 1)
@@ -1651,7 +1653,7 @@ def compute_fidelity(
     overlap = np.vdot(s1, s2)
 
     # Fidelity = |⟨ψ₁|ψ₂⟩|²
-    fidelity = np.abs(overlap) ** 2
+    fidelity: float = np.abs(overlap) ** 2
 
     # Clamp to [0, 1] for numerical stability
     # Small numerical errors can push the value slightly outside this range
