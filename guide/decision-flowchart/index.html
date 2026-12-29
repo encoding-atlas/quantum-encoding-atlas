@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -124,7 +124,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3079,7 +3079,7 @@
 
 
 <h1 id="decision-flowchart">Decision Flowchart<a class="headerlink" href="#decision-flowchart" title="Anchor link to this section">&para;</a></h1>
-<p>A visual guide to selecting a quantum encoding. Start at the top and follow the arrows. Thirteen of the 16 encodings are leaves; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are not, because for no general-purpose query does the evidence-based recommender rank them first (they remain available through <code>get_matching_encodings</code> and as alternatives).</p>
+<p>A visual guide to selecting a quantum encoding. Start at the top and follow the arrows. Thirteen of the 16 encodings are leaves; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are not, because with its default settings (a simulator) the evidence-based recommender ranks none of them first for a general-purpose query. They remain available through <code>get_matching_encodings</code> and as alternatives. The tree does not ask about hardware: on a real device, tell the recommender (<code>hardware="ibm"</code>), which then picks <code>hardware_efficient</code> for accuracy up to 8 features, level with <code>angle</code> to within the benchmark's uncertainty.</p>
 <div class="admonition info">
 <p class="admonition-title">This flowchart mirrors <code>EncodingDecisionTree.decide()</code></p>
 <p>The flowchart below is a 1:1 representation of the deterministic decision tree implemented in <code>encoding_atlas.guide.decision_tree</code>. For the scored recommendation engine (which returns alternatives and confidence), see <a href="../recommendation-architecture/">Recommendation Architecture</a>.</p>

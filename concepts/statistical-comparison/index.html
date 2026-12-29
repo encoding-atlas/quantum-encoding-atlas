@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -124,7 +124,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1024,6 +1024,17 @@
     <span class="md-ellipsis">
       
         Comparing everything against one control
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#within-one-dataset-cross-validation-scores-are-not-independent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Within one dataset: cross-validation scores are not independent
       
     </span>
   </a>
@@ -3066,6 +3077,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#within-one-dataset-cross-validation-scores-are-not-independent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Within one dataset: cross-validation scores are not independent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#critical-values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3199,10 +3221,10 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 </span></code></pre></div>
 <p>On the atlas's quantum-kernel accuracies, each encoding at the feature range the benchmark <a href="../feature-scaling/#how-the-benchmark-selects-the-range">selected for it</a>:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>15 methods over 8 datasets
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  Friedman chi2(14) = 33.024, p = 0.00286
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  Iman-Davenport F(14, 98) = 2.927, p = 0.000959
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  omnibus rejects at alpha = 0.05; nemenyi CD = 7.583 over a rank range of 9.12
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  best: cyclic_equivariant (rank 4.62)
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  Friedman chi2(14) = 41.058, p = 0.000174
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  Iman-Davenport F(14, 98) = 4.051, p = 1.68e-05
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  omnibus rejects at alpha = 0.05; nemenyi CD = 7.583 over a rank range of 10.69
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  best: cyclic_equivariant (rank 3.75)
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  separated from best: 1/14 -&gt; ['basis']
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  excluded (incomplete): so2_equivariant lacks ['breast_cancer', 'digits_01', 'iris', 'wine']
 </span></code></pre></div>
@@ -3233,12 +3255,12 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 </tr>
 <tr>
 <td style="text-align: left;">SO(2), kernel-SVM</td>
-<td style="text-align: right;">13.38</td>
-<td style="text-align: right;"><strong>10.75</strong></td>
+<td style="text-align: right;">13.62</td>
+<td style="text-align: right;"><strong>11.25</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Imputing zeros costs the encoding about three ranks for being <em>inapplicable</em> rather than for performing badly, and the distortion falls entirely on the method with the missing cells.</p>
+<p>Imputing zeros costs the encoding two to three ranks for being <em>inapplicable</em> rather than for performing badly, and the distortion falls entirely on the method with the missing cells.</p>
 <p>So nothing is imputed. Incomplete methods are excluded and <strong>named</strong>, so the exclusion is reported rather than silent:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">result</span><span class="o">.</span><span class="n">excluded</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1"># {'so2_equivariant': ('breast_cancer', 'digits_01', 'iris', 'wine')}</span>
@@ -3246,7 +3268,7 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <p>Their descriptive ranks are still available, with a caveat that matters:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.benchmark</span><span class="w"> </span><span class="kn">import</span> <span class="n">average_ranks</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">average_ranks</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="s2">"available"</span><span class="p">)[</span><span class="s2">"so2_equivariant"</span><span class="p">]</span>  <span class="c1"># 10.75</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">average_ranks</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="s2">"available"</span><span class="p">)[</span><span class="s2">"so2_equivariant"</span><span class="p">]</span>  <span class="c1"># 11.25</span>
 </span></code></pre></div>
 <div class="admonition danger">
 <p class="admonition-title">Descriptive ranks are not on a common scale</p>
@@ -3255,7 +3277,7 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <hr />
 <h2 id="read-the-critical-difference-before-the-diagram">Read the critical difference before the diagram<a class="headerlink" href="#read-the-critical-difference-before-the-diagram" title="Anchor link to this section">&para;</a></h2>
 <p><code>CD</code> scales as <span class="arithmatex">\(\sqrt{k(k+1)/6N}\)</span>: it grows with the number of methods and shrinks only with the square root of the number of <em>datasets</em>. Adding encodings costs resolution; the only way to buy it back is more datasets.</p>
-<p>At the atlas's <span class="arithmatex">\(k = 15\)</span>, <span class="arithmatex">\(N = 8\)</span>, <code>CD = 7.58</code> against a total rank range of <code>9.12</code>. Most of the scale is consumed by the critical difference, and only 1 of 14 encodings separates from the best. That is the honest headline, and it is a statement about the size of the suite as much as about the encodings — with every encoding's feature range selected, the kernels lie close together.</p>
+<p>At the atlas's <span class="arithmatex">\(k = 15\)</span>, <span class="arithmatex">\(N = 8\)</span>, <code>CD = 7.58</code> against a total rank range of <code>10.69</code>. Most of the scale is consumed by the critical difference, and only 1 of 14 encodings separates from the best. That is the honest headline, and it is a statement about the size of the suite as much as about the encodings — with every encoding's feature range selected, the kernels lie close together.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.benchmark</span><span class="w"> </span><span class="kn">import</span> <span class="n">critical_difference</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">critical_difference</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>    <span class="c1"># 7.583</span>
@@ -3267,6 +3289,72 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">result</span> <span class="o">=</span> <span class="n">compare_over_datasets</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">test</span><span class="o">=</span><span class="s2">"bonferroni-dunn"</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><span class="s2">"angle"</span><span class="p">)</span>
 </span></code></pre></div>
 <p>The control must be chosen <strong>before</strong> looking at the ranks. Picking the winner and then testing everything against it is a different, uncorrected procedure.</p>
+<hr />
+<h2 id="within-one-dataset-cross-validation-scores-are-not-independent">Within one dataset: cross-validation scores are not independent<a class="headerlink" href="#within-one-dataset-cross-validation-scores-are-not-independent" title="Anchor link to this section">&para;</a></h2>
+<p>Everything above compares methods <em>across</em> datasets, one accuracy per dataset. On a single dataset the evidence is a set of cross-validation scores, and the trap is a different one. In <span class="arithmatex">\(k\)</span>-fold cross-validation any two training sets share most of their rows, and repeating the procedure with new splits reuses the same rows again. The scores are therefore correlated, and a test or interval that treats them as independent counts the same evidence many times.</p>
+<p><a href="../../api/"><code>corrected_resampled_ttest</code></a> and <code>corrected_resampled_ci</code> use the correction of Nadeau and Bengio (2003), in the form Bouckaert and Frank (2004) give for repeated cross-validation. With <span class="arithmatex">\(J = rk\)</span> scores from <span class="arithmatex">\(r\)</span> repetitions of <span class="arithmatex">\(k\)</span> folds, the variance of the mean is estimated as</p>
+<div class="arithmatex">\[
+\left(\frac{1}{J} + \frac{1}{k-1}\right) s^2
+\qquad\text{instead of}\qquad
+\frac{s^2}{J},
+\]</div>
+<p>with <span class="arithmatex">\(J - 1\)</span> degrees of freedom. The extra term does not shrink with <span class="arithmatex">\(r\)</span>: repeating the cross-validation averages out the luck of the split, but adds no data.</p>
+<p>How much this matters can be measured on two models that are equally accurate by construction, so that every rejection is a false positive. Over 2000 such trials at a nominal 5% (160 samples, 5 folds, Monte Carlo error 0.5 points):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Scores</th>
+<th style="text-align: right;">Wilcoxon, as if independent</th>
+<th style="text-align: right;">Corrected <span class="arithmatex">\(t\)</span>-test</th>
+<th style="text-align: right;">95% interval, as if independent, covers</th>
+<th style="text-align: right;">Corrected interval covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1 × 5-fold</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">2.2%</td>
+<td style="text-align: right;">79.1%</td>
+<td style="text-align: right;">96.5%</td>
+</tr>
+<tr>
+<td style="text-align: left;">10 × 5-fold</td>
+<td style="text-align: right;"><strong>49.2%</strong></td>
+<td style="text-align: right;">1.9%</td>
+<td style="text-align: right;"><strong>38.2%</strong></td>
+<td style="text-align: right;">93.3%</td>
+</tr>
+<tr>
+<td style="text-align: left;">20 × 5-fold</td>
+<td style="text-align: right;"><strong>62.3%</strong></td>
+<td style="text-align: right;">1.7%</td>
+<td style="text-align: right;"><strong>26.8%</strong></td>
+<td style="text-align: right;">92.8%</td>
+</tr>
+</tbody>
+</table>
+<p>Treating the scores as independent gets <em>worse</em> the more often the cross-validation is repeated. Copying one split ten times, which is what "ten runs" of a deterministic model on fixed folds amounts to, gives 62.9% false positives. The single 5-fold Wilcoxon test errs the other way: its smallest attainable two-sided <span class="arithmatex">\(p\)</span> is <span class="arithmatex">\(2/2^5 = 0.0625\)</span>, so it can never reject at 5%.</p>
+<p>The correction is an approximation, not an exact test. Here it is conservative as a test, and with many repetitions its intervals cover slightly less than their nominal 95%. To reproduce the table, run <code>python -m experiments.cv_calibration</code> in the repository.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.benchmark</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">compare_encodings_corrected</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">corrected_resampled_ci</span><span class="p">,</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">corrected_resampled_ttest</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">)</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># a, b: scores of two encodings on the same folds, 10 x 5-fold</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">statistic</span><span class="p">,</span> <span class="n">p_value</span> <span class="o">=</span> <span class="n">corrected_resampled_ttest</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">corrected_resampled_ci</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1"># every pair, with Holm's correction for multiplicity</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="n">compare_encodings_corrected</span><span class="p">({</span><span class="s2">"angle"</span><span class="p">:</span> <span class="n">a</span><span class="p">,</span> <span class="s2">"iqp"</span><span class="p">:</span> <span class="n">b</span><span class="p">},</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Three conditions come with it:</p>
+<ul>
+<li><strong>Pass <code>n_folds</code>.</strong> <code>compare_encodings_corrected</code> without it assumes independent scores (one per dataset, or fresh samples) and uses the Wilcoxon test. <a href="../../api/"><code>EncodingBenchmark</code></a> always passes it.</li>
+<li><strong>Pair the scores.</strong> Position <span class="arithmatex">\(i\)</span> must be the same repetition and fold for both encodings. A failed fold is <code>NaN</code>, and the pair is dropped; deleting it from one list would shift every later score against the wrong partner.</li>
+<li><strong>Repeat with new splits.</strong> The benchmark behind the atlas repeats its 5-fold cross-validation ten times, each with its own split, shared by all encodings and baselines. Its ten runs used to share one split and were tested as independent, which flagged 684 of the 900 encoding pairs compared on VQC accuracy, and 378 of 900 on kernel accuracy, as significantly different. With independent splits and the corrected test, 221 and 112 remain.</li>
+</ul>
 <hr />
 <h2 id="critical-values">Critical values<a class="headerlink" href="#critical-values" title="Anchor link to this section">&para;</a></h2>
 <p><code>q_alpha</code> is computed from the studentised range distribution rather than read from a lookup table, so any <span class="arithmatex">\(k\)</span> and any <span class="arithmatex">\(\alpha\)</span> work. It reproduces Demšar's Table 5 to within that table's own rounding — a maximum deviation of 0.0007 across <span class="arithmatex">\(k = 2 \ldots 20\)</span> — and the published table is used as a test oracle rather than as the implementation.</p>
@@ -3304,12 +3392,26 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <td style="text-align: left;"><code>complete_cases</code></td>
 <td style="text-align: left;">Split a score table into its complete design and the leftovers</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>corrected_resampled_ttest</code></td>
+<td style="text-align: left;">Paired test on the cross-validation scores of one dataset</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>corrected_resampled_ci</code></td>
+<td style="text-align: left;">Confidence interval of a cross-validated mean score</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>compare_encodings_corrected</code></td>
+<td style="text-align: left;">All pairs on one dataset, with Holm's correction and Cliff's delta</td>
+</tr>
 </tbody>
 </table>
 <hr />
 <h2 id="references">References<a class="headerlink" href="#references" title="Anchor link to this section">&para;</a></h2>
+<p>Bouckaert, R. R., &amp; Frank, E. (2004). Evaluating the Replicability of Significance Tests for Comparing Learning Algorithms. <em>PAKDD 2004</em>, LNCS 3056, 3–12.</p>
 <p>Demšar, J. (2006). Statistical Comparisons of Classifiers over Multiple Data Sets. <em>Journal of Machine Learning Research</em>, 7, 1–30.</p>
 <p>Iman, R. L., &amp; Davenport, J. M. (1980). Approximations of the critical region of the Friedman statistic. <em>Communications in Statistics</em>, 9(6), 571–595.</p>
+<p>Nadeau, C., &amp; Bengio, Y. (2003). Inference for the Generalization Error. <em>Machine Learning</em>, 52(3), 239–281.</p>
 
 
 

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -124,7 +124,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6859,7 +6859,7 @@ assert rec.encoding_name not in rec.alternatives</div>
   Encoding:    pauli_feature_map
   Explanation: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
   Alternatives: ['zz_feature_map', 'iqp', 'qaoa']
-  Confidence:  0.691
+  Confidence:  0.687
 </pre>
 </div>
 </div>
@@ -6905,7 +6905,7 @@ assert rec.encoding_name in ENCODING_RULES</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>5-arg call: pauli_feature_map (confidence: 0.691)
+<pre>5-arg call: pauli_feature_map (confidence: 0.687)
 </pre>
 </div>
 </div>
@@ -6958,10 +6958,10 @@ print(f"  confidence    : {rec.confidence!r}")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Recommendation object type: Recommendation
-  encoding_name : 'angle'
-  explanation   : 'Angle encoding provides O(1) depth with simple rotations, ideal for accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]'
-  alternatives  : ['hardware_efficient', 'pauli_feature_map', 'zz_feature_map']
-  confidence    : 0.6953590900310872
+  encoding_name : 'hardware_efficient'
+  explanation   : 'Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]'
+  alternatives  : ['angle', 'pauli_feature_map', 'zz_feature_map']
+  confidence    : 0.6981522180439135
 </pre>
 </div>
 </div>
@@ -7190,7 +7190,7 @@ for priority in ["accuracy", "speed", "noise_resilience", "trainability"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of priority parameter (n_features=4):
 ============================================================
-  accuracy             -&gt; pauli_feature_map         (confidence: 0.691)
+  accuracy             -&gt; pauli_feature_map         (confidence: 0.687)
   speed                -&gt; higher_order_angle        (confidence: 0.680)
   noise_resilience     -&gt; higher_order_angle        (confidence: 0.680)
   trainability         -&gt; higher_order_angle        (confidence: 0.680)
@@ -7340,7 +7340,7 @@ print(f"Continuous data: {rec_continuous.encoding_name} (confidence: {rec_contin
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Binary data: basis (confidence: 0.850)
 Discrete data: basis (confidence: 0.850)
-Continuous data: pauli_feature_map (confidence: 0.691)
+Continuous data: pauli_feature_map (confidence: 0.687)
 </pre>
 </div>
 </div>
@@ -7421,11 +7421,11 @@ for case in symmetry_cases:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of symmetry parameter:
 ======================================================================
-  symmetry=rotation             n_features=2 -&gt; so2_equivariant           (confidence: 0.897)
+  symmetry=rotation             n_features=2 -&gt; so2_equivariant           (confidence: 0.896)
   symmetry=cyclic               n_features=4 -&gt; cyclic_equivariant        (confidence: 0.900)
-  symmetry=permutation_pairs    n_features=4 -&gt; swap_equivariant          (confidence: 0.864)
-  symmetry=general              n_features=4 -&gt; symmetry_inspired         (confidence: 0.883)
-  symmetry=None                 n_features=4 -&gt; pauli_feature_map         (confidence: 0.691)
+  symmetry=permutation_pairs    n_features=4 -&gt; swap_equivariant          (confidence: 0.865)
+  symmetry=general              n_features=4 -&gt; symmetry_inspired         (confidence: 0.884)
+  symmetry=None                 n_features=4 -&gt; pauli_feature_map         (confidence: 0.687)
 </pre>
 </div>
 </div>
@@ -7622,9 +7622,9 @@ assert rec_ts.encoding_name in ENCODING_RULES</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>combinatorial: qaoa (confidence: 0.881)
-physics_simulation: hamiltonian (confidence: 0.877)
-time_series: data_reuploading (confidence: 0.877)
+<pre>combinatorial: qaoa (confidence: 0.880)
+physics_simulation: hamiltonian (confidence: 0.879)
+time_series: data_reuploading (confidence: 0.878)
 </pre>
 </div>
 </div>
@@ -7691,8 +7691,8 @@ assert rec_pauli.encoding_name == "pauli_feature_map"</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>polynomial: higher_order_angle (confidence: 0.861)
-custom_pauli: pauli_feature_map (confidence: 0.880)
+<pre>polynomial: higher_order_angle (confidence: 0.859)
+custom_pauli: pauli_feature_map (confidence: 0.879)
 </pre>
 </div>
 </div>
@@ -7755,10 +7755,10 @@ for hw in ["simulator", "ibm", "ionq", "google"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of hardware parameter (n_features=4, priority='accuracy'):
 ============================================================
-  simulator       -&gt; pauli_feature_map         (confidence: 0.691)
-  ibm             -&gt; angle                     (confidence: 0.695)
-  ionq            -&gt; angle                     (confidence: 0.695)
-  google          -&gt; angle                     (confidence: 0.695)
+  simulator       -&gt; pauli_feature_map         (confidence: 0.687)
+  ibm             -&gt; hardware_efficient        (confidence: 0.698)
+  ionq            -&gt; hardware_efficient        (confidence: 0.698)
+  google          -&gt; hardware_efficient        (confidence: 0.698)
 </pre>
 </div>
 </div>
@@ -7824,14 +7824,14 @@ for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 32, 64, 100]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Accuracy-priority feature count fallback:
 ============================================================
-  n_features=  1 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_features=  2 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_features=  3 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_features=  4 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_features=  5 -&gt; pauli_feature_map    (confidence: 0.661)
-  n_features=  6 -&gt; pauli_feature_map    (confidence: 0.661)
-  n_features=  7 -&gt; pauli_feature_map    (confidence: 0.661)
-  n_features=  8 -&gt; pauli_feature_map    (confidence: 0.661)
+  n_features=  1 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_features=  2 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_features=  3 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_features=  4 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_features=  5 -&gt; pauli_feature_map    (confidence: 0.657)
+  n_features=  6 -&gt; pauli_feature_map    (confidence: 0.657)
+  n_features=  7 -&gt; pauli_feature_map    (confidence: 0.657)
+  n_features=  8 -&gt; pauli_feature_map    (confidence: 0.657)
   n_features=  9 -&gt; amplitude            (confidence: 0.575)
   n_features= 10 -&gt; amplitude            (confidence: 0.575)
   n_features= 16 -&gt; amplitude            (confidence: 0.575)
@@ -8175,10 +8175,10 @@ for name, params in sorted(trigger_params.items()):
     Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   cyclic_equivariant:
-    Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 7/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
+    Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 8/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
 
   data_reuploading:
-    Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 8/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
+    Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 7/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
 
   hamiltonian:
     Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
@@ -8199,7 +8199,7 @@ for name, params in sorted(trigger_params.items()):
     Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
 
   symmetry_inspired:
-    Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 5/16; best accuracy 0.95 with a quantum kernel, features min-max scaled into [0, π]]
+    Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 6/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
 
   trainable:
     Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
@@ -8773,7 +8773,7 @@ print("  feature_interactions: None (default), 'polynomial', 'custom_pauli'")</d
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <hr/>
-<h2 id="6-reachability-which-encodings-are-primary-picks">6. Reachability: Which Encodings Are Primary Picks <a id="6-reachability"></a><a class="anchor-link" href="#6-reachability-which-encodings-are-primary-picks">¶</a></h2><p>Thirteen of the 16 encodings are the <strong>primary recommendation</strong> for at least one query, from both the recommender and the decision tree. The other three — <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> — are never ranked first for a general-purpose query: another encoding scores higher on the measured axis or the rule base. They stay available through <code>get_matching_encodings</code> and appear as alternatives.</p>
+<h2 id="6-reachability-which-encodings-are-primary-picks">6. Reachability: Which Encodings Are Primary Picks <a id="6-reachability"></a><a class="anchor-link" href="#6-reachability-which-encodings-are-primary-picks">¶</a></h2><p>Thirteen of the 16 encodings are the <strong>primary recommendation</strong> for at least one query, from both the recommender and the decision tree. The other three — <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> — are not ranked first for a general-purpose query on a simulator (except <code>iqp</code> for trainability with a single feature): another encoding scores higher on the measured axis or the rule base. On real hardware the recommender does pick <code>hardware_efficient</code> for accuracy up to 8 features (section 4.9); its measured accuracy is level with that of <code>angle</code>, the first alternative. They stay available through <code>get_matching_encodings</code> and appear as alternatives.</p>
 </div>
 </div>
 </div>
@@ -9089,12 +9089,12 @@ for n_samples in [10, 50, 100, 500, 1000, 10000]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Effect of n_samples on scoring (n_features=4, priority='accuracy'):
 ============================================================
-  n_samples=    10 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_samples=    50 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_samples=   100 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_samples=   500 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_samples=  1000 -&gt; pauli_feature_map    (confidence: 0.691)
-  n_samples= 10000 -&gt; pauli_feature_map    (confidence: 0.691)
+  n_samples=    10 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_samples=    50 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_samples=   100 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_samples=   500 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_samples=  1000 -&gt; pauli_feature_map    (confidence: 0.687)
+  n_samples= 10000 -&gt; pauli_feature_map    (confidence: 0.687)
 </pre>
 </div>
 </div>
@@ -9151,8 +9151,8 @@ for task in ["classification", "regression"]:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>task='classification' -&gt; pauli_feature_map (confidence: 0.691)
-task='regression' -&gt; data_reuploading (confidence: 0.663)
+<pre>task='classification' -&gt; pauli_feature_map (confidence: 0.687)
+task='regression' -&gt; data_reuploading (confidence: 0.668)
 </pre>
 </div>
 </div>
@@ -9217,10 +9217,10 @@ for hw in ["simulator", "ibm"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Hardware + Priority combinations (n_features=4):
 ======================================================================
-  hw=simulator  priority=accuracy             -&gt; pauli_feature_map         (0.691)
+  hw=simulator  priority=accuracy             -&gt; pauli_feature_map         (0.687)
   hw=simulator  priority=speed                -&gt; higher_order_angle        (0.680)
   hw=simulator  priority=noise_resilience     -&gt; higher_order_angle        (0.680)
-  hw=ibm        priority=accuracy             -&gt; angle                     (0.695)
+  hw=ibm        priority=accuracy             -&gt; hardware_efficient        (0.698)
   hw=ibm        priority=speed                -&gt; angle                     (0.750)
   hw=ibm        priority=noise_resilience     -&gt; angle                     (0.748)
 </pre>
@@ -9319,8 +9319,8 @@ assert rec.encoding_name == "amplitude"</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>n_features=1: pauli_feature_map (confidence: 0.691)
-n_features=2 (no symmetry): pauli_feature_map (confidence: 0.691)
+<pre>n_features=1: pauli_feature_map (confidence: 0.687)
+n_features=2 (no symmetry): pauli_feature_map (confidence: 0.687)
 n_features=100: amplitude (confidence: 0.575)
 n_features=1000: amplitude (confidence: 0.575)
 </pre>
@@ -9569,7 +9569,7 @@ print("  Result respects hard constraints: True")</div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>binary + rotation + 2 features: so2_equivariant
   Alternatives: ['basis', 'pauli_feature_map', 'zz_feature_map']
-  Confidence: 0.857
+  Confidence: 0.856
   Result respects hard constraints: True
 </pre>
 </div>
@@ -10284,7 +10284,7 @@ print(f"  (No alternatives, no confidence, no explanation)")</div>
 <pre>Recommender output for {'n_features': 4, 'priority': 'accuracy'}:
   Primary:      pauli_feature_map
   Alternatives: ['zz_feature_map', 'iqp', 'qaoa']
-  Confidence:   0.691
+  Confidence:   0.687
   Explanation:  Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 
 Decision tree output for {'n_features': 4, 'priority': 'accuracy'}:
@@ -10531,7 +10531,7 @@ show_recommendation(
 <pre>Scenario: Molecular dynamics simulation
   Parameters: {'n_features': 8, 'n_samples': 1000, 'task': 'regression', 'priority': 'accuracy', 'problem_structure': 'physics_simulation'}
   Recommended: hamiltonian
-  Confidence:  0.877
+  Confidence:  0.879
   Explanation: Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
   Alternatives: qaoa, pauli_feature_map, zz_feature_map
 
@@ -10589,7 +10589,7 @@ show_recommendation(
 <pre>Scenario: Graph MaxCut optimization
   Parameters: {'n_features': 6, 'priority': 'accuracy', 'problem_structure': 'combinatorial'}
   Recommended: qaoa
-  Confidence:  0.881
+  Confidence:  0.880
   Explanation: QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
   Alternatives: hamiltonian, pauli_feature_map, zz_feature_map
 
@@ -10649,7 +10649,7 @@ show_recommendation(
 <pre>Scenario: 2D rotation-equivariant (compass bearing)
   Parameters: {'n_features': 2, 'n_samples': 500, 'task': 'classification', 'symmetry': 'rotation'}
   Recommended: so2_equivariant
-  Confidence:  0.897
+  Confidence:  0.896
   Explanation: SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
   Alternatives: pauli_feature_map, zz_feature_map, iqp
 
@@ -10771,7 +10771,7 @@ show_recommendation(
   Recommended: trainable
   Confidence:  0.879
   Explanation: Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
-  Alternatives: pauli_feature_map, zz_feature_map, qaoa
+  Alternatives: pauli_feature_map, zz_feature_map, iqp
 
 </pre>
 </div>
@@ -10828,8 +10828,8 @@ show_recommendation(
   Parameters: {'n_features': 6, 'n_samples': 1000, 'symmetry': 'cyclic'}
   Recommended: cyclic_equivariant
   Confidence:  0.900
-  Explanation: Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 7/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
-  Alternatives: pauli_feature_map, zz_feature_map, qaoa
+  Explanation: Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 8/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
+  Alternatives: pauli_feature_map, zz_feature_map, iqp
 
 </pre>
 </div>
@@ -10885,9 +10885,9 @@ show_recommendation(
 <pre>Scenario: Paired sensor features (swap symmetry)
   Parameters: {'n_features': 6, 'n_samples': 500, 'symmetry': 'permutation_pairs'}
   Recommended: swap_equivariant
-  Confidence:  0.864
+  Confidence:  0.865
   Explanation: Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
-  Alternatives: pauli_feature_map, zz_feature_map, qaoa
+  Alternatives: pauli_feature_map, zz_feature_map, iqp
 
 </pre>
 </div>
@@ -10943,7 +10943,7 @@ show_recommendation(
 <pre>Scenario: Research: custom Pauli-string interactions
   Parameters: {'n_features': 4, 'task': 'classification', 'feature_interactions': 'custom_pauli'}
   Recommended: pauli_feature_map
-  Confidence:  0.880
+  Confidence:  0.879
   Explanation: Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
   Alternatives: zz_feature_map, qaoa, iqp
 
@@ -11177,8 +11177,8 @@ assert rec_generic.confidence &lt;= 0.80</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Binary data (strong signal): basis -&gt; confidence=0.850
-SO2 equivariant (strong signal): so2_equivariant -&gt; confidence=0.897
-Generic 6 features (weak signal): pauli_feature_map -&gt; confidence=0.661
+SO2 equivariant (strong signal): so2_equivariant -&gt; confidence=0.896
+Generic 6 features (weak signal): pauli_feature_map -&gt; confidence=0.657
 </pre>
 </div>
 </div>
@@ -11436,7 +11436,7 @@ assert basis_binary_score &gt; angle_binary_score</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Basis with binary data: score=0.5000
-Angle with binary data: score=0.0454
+Angle with binary data: score=0.0469
 Basis scores higher: True
 </pre>
 </div>
@@ -11587,17 +11587,17 @@ for name in sorted(ENCODING_RULES.keys()):
   amplitude                : Amplitude encoding provides exponential compression (2 qubits for 4 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
   angle                    : Angle encoding provides O(1) depth with simple rotations, ideal for accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   basis                    : Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
-  cyclic_equivariant       : Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 7/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
-  data_reuploading         : Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 8/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
+  cyclic_equivariant       : Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 8/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
+  data_reuploading         : Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 7/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   hamiltonian              : Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
-  hardware_efficient       : Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 6/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
+  hardware_efficient       : Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   higher_order_angle       : Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
-  iqp                      : IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods [benchmark: rank 12/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/4]]
+  iqp                      : IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods [benchmark: rank 12/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
   pauli_feature_map        : Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
   qaoa                     : QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
   so2_equivariant          : SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
   swap_equivariant         : Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
-  symmetry_inspired        : Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 5/16; best accuracy 0.95 with a quantum kernel, features min-max scaled into [0, π]]
+  symmetry_inspired        : Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 6/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   trainable                : Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   zz_feature_map           : ZZ Feature Map provides standard pairwise feature interactions via (pi-x_i)(pi-x_j) phase encoding for kernel methods [benchmark: rank 15/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 </pre>
@@ -11915,7 +11915,7 @@ for title, rec_params, enc_params in scenarios:
 <li><strong>Tag-Based Matching</strong> (<code>get_matching_encodings()</code>): Combining hard filters with soft <code>best_for</code>/<code>avoid_when</code> tag matching</li>
 <li><strong>The Recommender</strong> (<code>recommend_encoding()</code>): 10-parameter API producing ranked recommendations with confidence scores</li>
 <li><strong>The Decision Tree</strong> (<code>EncodingDecisionTree</code>): Deterministic 7-level tree for interpretable encoding selection</li>
-<li><strong>Reachability</strong>: 13 encodings are primary recommendations from both systems; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are alternatives only</li>
+<li><strong>Reachability</strong>: 13 encodings are primary recommendations from both systems; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are not leaves of the tree and mostly appear as alternatives</li>
 <li><strong>Priority Hierarchy</strong>: Higher-level decision criteria always override lower levels</li>
 <li><strong>Parameter Deep-Dives</strong>: Every parameter's effect on the recommendation</li>
 <li><strong>Edge Cases</strong>: Extreme feature counts, wrong symmetry+feature combos, conflicting constraints</li>

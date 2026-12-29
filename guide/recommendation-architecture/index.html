@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -124,7 +124,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3907,7 +3907,7 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
     style AMP fill:#4a9,stroke:#333,color:#fff</code></pre>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Thirteen encodings are leaves; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are not, because the recommender ranks none of them first for a general-purpose query. Levels 6–7 reproduce the recommender's choice for classification on a simulator at every feature count, except trainability with a single feature (the recommender picks <code>iqp</code> there; the tree keeps <code>angle</code>).</p>
+<p>Thirteen encodings are leaves; <code>iqp</code>, <code>zz_feature_map</code> and <code>hardware_efficient</code> are not, because on a simulator the recommender ranks none of them first for a general-purpose query. Levels 6–7 reproduce the recommender's choice for classification on a simulator at every feature count, except trainability with a single feature (the recommender picks <code>iqp</code> there; the tree keeps <code>angle</code>).</p>
 </div>
 <hr />
 <h2 id="recommender-vs-decision-tree">Recommender vs Decision Tree<a class="headerlink" href="#recommender-vs-decision-tree" title="Anchor link to this section">&para;</a></h2>
@@ -3998,32 +3998,32 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 <p>Step 3 contributes <code>0.30 × evidence</code>, where the evidence is each encoding's best measured accuracy normalised across the atlas; the other steps come from the rule base. Values are those of the bundled atlas.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Encoding            Step 3 (evidence)   Step 6 (task)   Step 7 (hardware)          Total
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>──────────          ─────────────────   ─────────────   ─────────────────          ─────
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>angle               +0.245              —               +0.10 (nisq)               0.345
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>hardware_efficient  +0.243              —               +0.10 (nisq)               0.343
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>zz_feature_map      +0.271              +0.04 (classif) —                          0.311
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>pauli_feature_map   +0.271              +0.04 (classif) —                          0.311
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>qaoa                +0.294              —               —                          0.294
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>iqp                 +0.250              +0.04 (classif) -0.08 (avoid)              0.210
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>higher_order_angle  +0.177              —               —                          0.177
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>hamiltonian         +0.273              —               -0.15 (deep), -0.08 (avoid) 0.043
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>data_reuploading    +0.243              —               -0.15 (deep), -0.08 (avoid) 0.013
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>hardware_efficient  +0.248              —               +0.10 (nisq)               0.348
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>angle               +0.247              —               +0.10 (nisq)               0.347
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>zz_feature_map      +0.267              +0.04 (classif) —                          0.307
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>pauli_feature_map   +0.267              +0.04 (classif) —                          0.307
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>qaoa                +0.292              —               —                          0.292
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>iqp                 +0.254              +0.04 (classif) -0.08 (avoid)              0.214
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>higher_order_angle  +0.163              —               —                          0.163
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>hamiltonian         +0.283              —               -0.15 (deep), -0.08 (avoid) 0.053
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>data_reuploading    +0.248              —               -0.15 (deep), -0.08 (avoid) 0.018
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>amplitude           +0.048              —               -0.15 (deep), -0.08 (avoid) 0.000 (clamped)
 </span></code></pre></div>
 <h3 id="result">Result<a class="headerlink" href="#result" title="Anchor link to this section">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">Recommendation</span><span class="p">(</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">encoding_name</span>  <span class="o">=</span> <span class="s2">"angle"</span><span class="p">,</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">explanation</span>    <span class="o">=</span> <span class="s2">"Angle encoding provides O(1) depth with simple rotations, ideal for "</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                     <span class="s2">"accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum "</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>                     <span class="s2">"kernel, features min-max scaled into [0, π]]"</span><span class="p">,</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">alternatives</span>   <span class="o">=</span> <span class="p">[</span><span class="s2">"hardware_efficient"</span><span class="p">,</span> <span class="s2">"pauli_feature_map"</span><span class="p">,</span> <span class="s2">"zz_feature_map"</span><span class="p">],</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">encoding_name</span>  <span class="o">=</span> <span class="s2">"hardware_efficient"</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">explanation</span>    <span class="o">=</span> <span class="s2">"Hardware-efficient encoding minimises gate decomposition overhead on "</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                     <span class="s2">"real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a "</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>                     <span class="s2">"quantum kernel, features min-max scaled into [0, π]]"</span><span class="p">,</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">alternatives</span>   <span class="o">=</span> <span class="p">[</span><span class="s2">"angle"</span><span class="p">,</span> <span class="s2">"pauli_feature_map"</span><span class="p">,</span> <span class="s2">"zz_feature_map"</span><span class="p">],</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">confidence</span>     <span class="o">=</span> <span class="mf">0.70</span><span class="p">,</span>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">scale_warning</span>  <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">feature_range</span>  <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">3.141592653589793</span><span class="p">),</span>
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition example">
-<p class="admonition-title">Why angle, on hardware?</p>
-<p>On a simulator the same query returns <code>pauli_feature_map</code>: its kernel accuracy, with features scaled into <span class="arithmatex">\([0, \pi/4]\)</span>, is the best measured among the general-purpose candidates. On real hardware the NISQ bonus (Step 7) goes to the shallow, native-gate encodings, and <code>angle</code> — rank 1 on the benchmark's composite score — edges out <code>hardware_efficient</code> by 0.002. Margins this small are what the confidence score reports: no Step 1 bonus fired, because the query states no structural constraint.</p>
+<p class="admonition-title">Hardware-efficient or angle?</p>
+<p>On a simulator the same query returns <code>pauli_feature_map</code>: its kernel accuracy with features scaled into <span class="arithmatex">\([0, \pi/4]\)</span> and the classification bonus (Step 6) together outscore every other candidate. On real hardware the NISQ bonus (Step 7) goes to the shallow, native-gate encodings, and <code>hardware_efficient</code> edges out <code>angle</code> by 0.001. That is a tie in all but name: their measured kernel accuracies are 0.9629 and 0.9626, each with a 95% interval of about ±0.008. When two candidates are this close, take the first alternative seriously — <code>angle</code> reaches the same accuracy at depth 1 instead of 4 and ranks first on the benchmark's composite score.</p>
 </div>
 
 

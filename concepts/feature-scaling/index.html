@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -124,7 +124,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3391,7 +3391,7 @@
 <h2 id="how-the-benchmark-selects-the-range">How the benchmark selects the range<a class="headerlink" href="#how-the-benchmark-selects-the-range" title="Anchor link to this section">&para;</a></h2>
 <p>The empirical pipeline used to scale every dataset into <span class="arithmatex">\([0, 2\pi]\)</span> before any split, so its accuracy columns ranked encodings partly by how well that one range happened to suit them. Stages 6a (VQC) and 6b (quantum kernel) now treat the range as a hyperparameter and select it by <strong>nested cross-validation</strong>, as a classical model's bandwidth would be selected:</p>
 <ol>
-<li>The outer folds are the stage's five stratified folds. Inside each outer training set, three stratified inner folds score each candidate range in <code>DEFAULT_FEATURE_RANGES</code> — <span class="arithmatex">\([0, \pi/4]\)</span>, <span class="arithmatex">\([0, \pi/2]\)</span>, <span class="arithmatex">\([0, \pi]\)</span>, <span class="arithmatex">\([0, 2\pi]\)</span>.</li>
+<li>The outer folds are the stage's five stratified folds, repeated ten times with a new split each time. Inside each outer training set, three stratified inner folds score each candidate range in <code>DEFAULT_FEATURE_RANGES</code> — <span class="arithmatex">\([0, \pi/4]\)</span>, <span class="arithmatex">\([0, \pi/2]\)</span>, <span class="arithmatex">\([0, \pi]\)</span>, <span class="arithmatex">\([0, 2\pi]\)</span>.</li>
 <li>The range with the best mean inner validation accuracy is selected (ties go to the wider range, so selection leaves <span class="arithmatex">\([0, 2\pi]\)</span> only on evidence), and the model refitted on the outer training set at that range is scored on the outer test fold — which plays no part in the choice.</li>
 <li>Every transform — the PCA projection of the real-world datasets and the min-max scaling — is fitted on the training rows of the split it serves.</li>
 </ol>
@@ -3409,12 +3409,12 @@
 <tr>
 <td style="text-align: left;">Mean accuracy gain over <span class="arithmatex">\([0, 2\pi]\)</span></td>
 <td style="text-align: right;">+18.6 points</td>
-<td style="text-align: right;">+13.8 points</td>
+<td style="text-align: right;">+13.9 points</td>
 </tr>
 <tr>
 <td style="text-align: left;">Kendall τ, selected vs <span class="arithmatex">\([0, 2\pi]\)</span> ranking</td>
-<td style="text-align: right;">0.18 (p = 0.35)</td>
-<td style="text-align: right;">0.12 (p = 0.53)</td>
+<td style="text-align: right;">0.20 (p = 0.31)</td>
+<td style="text-align: right;">0.07 (p = 0.72)</td>
 </tr>
 <tr>
 <td style="text-align: left;">Encodings whose most-selected range is not <span class="arithmatex">\([0, 2\pi]\)</span></td>
@@ -3423,14 +3423,14 @@
 </tr>
 </tbody>
 </table>
-<p>The largest gains are exactly where the scan below predicts them: <code>iqp</code> rises from 0.540 to 0.918 VQC accuracy, <code>higher_order_angle</code> from 0.502 to 0.858, <code>basis</code> from 0.578 to 0.864. With the range selected, the ranking that <span class="arithmatex">\([0, 2\pi]\)</span> produced barely survives.</p>
+<p>The largest gains are exactly where the scan below predicts them: <code>iqp</code> rises from 0.536 to 0.917 VQC accuracy, <code>higher_order_angle</code> from 0.509 to 0.856, <code>basis</code> from 0.577 to 0.859. With the range selected, the ranking that <span class="arithmatex">\([0, 2\pi]\)</span> produced barely survives.</p>
 <p>The atlas records, for every encoding, the range its headline circuit selected most often — its <em>operating range</em> — and measures expressibility, entanglement and trainability <strong>at that range</strong>, so each property describes the regime its accuracy came from. Noise resilience is the exception: it is a ratio of capped expressibilities, which degenerates at narrow ranges, so it is compared at <span class="arithmatex">\([0, 2\pi]\)</span> for every encoding. Every input-dependent quantity is also published at <span class="arithmatex">\([0, 2\pi]\)</span> under a <code>_reference</code> name:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">atlas_metadata</span><span class="p">,</span> <span class="n">get_encoding_profile</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">iqp</span> <span class="o">=</span> <span class="n">get_encoding_profile</span><span class="p">(</span><span class="s2">"iqp"</span><span class="p">)</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">iqp</span><span class="o">.</span><span class="n">feature_range</span>                          <span class="c1"># (0.0, 0.785...) — [0, π/4]</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy"</span><span class="p">)</span>                 <span class="c1"># selected range: 0.918</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy_reference"</span><span class="p">)</span>       <span class="c1"># [0, 2π]: 0.540</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy"</span><span class="p">)</span>                 <span class="c1"># selected range: 0.917</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy_reference"</span><span class="p">)</span>       <span class="c1"># [0, 2π]: 0.536</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">atlas_metadata</span><span class="p">()[</span><span class="s2">"feature_range_protocol"</span><span class="p">][</span><span class="s2">"candidate_ranges"</span><span class="p">]</span>
 </span></code></pre></div>
 <hr />
@@ -3479,7 +3479,7 @@
 </tbody>
 </table>
 <p><strong>The sign reverses.</strong> At the reference range the association is negative and significant, reproducing the direction the study reports. At <span class="arithmatex">\([0, \pi/2]\)</span> it is positive and more significant.</p>
-<p>The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.76 (p = 0.005, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.</p>
+<p>The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.69 (p = 0.013, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">expressibility_accuracy_correlation</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">expressibility_accuracy_correlation</span><span class="p">():</span>
