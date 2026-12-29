@@ -54,6 +54,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3.11. The values concerned now carry explicit annotations, which pass under
   mypy 1.20 as well. No behaviour changes.
 
+#### A memory test depended on the tests that ran before it
+- `test_backend_circuits_independent` compared a Cirq circuit's size in memory
+  before and after generating a second circuit. CPython reports a smaller size
+  for an unchanged object while the first instances of its class are created,
+  so the test failed when run on its own. It now compares the states that the
+  circuits prepare.
+
 ### Changed
 
 #### Regenerated atlas results

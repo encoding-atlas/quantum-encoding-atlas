@@ -85,6 +85,39 @@ def get_object_size(obj: Any) -> int:
     return sizeof(obj)
 
 
+def prepared_state(circuit: Any, backend: str, n_qubits: int) -> np.ndarray:
+    """Return the state vector that a backend's circuit prepares from |0...0>.
+
+    Parameters
+    ----------
+    circuit : Any
+        Circuit returned by ``get_circuit``.
+    backend : str
+        Backend that the circuit was generated for.
+    n_qubits : int
+        Number of qubits of the circuit.
+
+    Returns
+    -------
+    np.ndarray
+        Complex amplitudes, in the backend's own qubit order.
+    """
+    if backend == "pennylane":
+        import pennylane as qml
+
+        @qml.qnode(qml.device("default.qubit", wires=n_qubits))
+        def run() -> Any:
+            circuit()
+            return qml.state()
+
+        return np.asarray(run())
+    if backend == "qiskit":
+        from qiskit.quantum_info import Statevector
+
+        return np.asarray(Statevector(circuit).data)
+    return np.asarray(circuit.final_state_vector())
+
+
 def get_process_memory_mb() -> float:
     """Get current process memory usage in MB.
 
@@ -452,27 +485,32 @@ class TestMemoryCleanup:
     def test_backend_circuits_independent(
         self, backend: str, sample_data_4d: np.ndarray
     ) -> None:
-        """Test that circuits from different backends are independent.
+        """Test that generating a circuit leaves an earlier one unchanged.
 
-        Generating a circuit for one backend shouldn't affect memory
-        of another backend's circuit.
+        Compares the states the circuits prepare. Their sizes in memory would
+        not do: instances of a class share one table of attribute names, so
+        CPython reports a different size for an untouched object as further
+        instances are created.
         """
-        pytest.importorskip("qiskit" if backend == "qiskit" else backend)
+        pytest.importorskip(backend)
 
         enc = AngleEncoding(n_features=4)
 
-        # Generate circuit
-        circuit = enc.get_circuit(sample_data_4d, backend=backend)
-        size_before = get_object_size(circuit)
+        first = enc.get_circuit(sample_data_4d, backend=backend)
+        state_before = prepared_state(first, backend, enc.n_qubits)
 
-        # Generate another circuit (shouldn't affect first)
-        _ = enc.get_circuit(sample_data_4d * 2, backend=backend)
+        second = enc.get_circuit(sample_data_4d * 2, backend=backend)
 
-        # First circuit should be unchanged
-        size_after = get_object_size(circuit)
-        assert size_before == size_after, (
-            f"Circuit size changed after generating another: "
-            f"{size_before} -> {size_after}"
+        # A repeated simulation may differ in the last bits
+        np.testing.assert_allclose(
+            prepared_state(first, backend, enc.n_qubits),
+            state_before,
+            rtol=0,
+            atol=1e-12,
+        )
+        # The inputs give different states, so sharing would have been noticed
+        assert not np.allclose(
+            prepared_state(second, backend, enc.n_qubits), state_before
         )
 
 
