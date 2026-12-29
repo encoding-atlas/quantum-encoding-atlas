@@ -453,13 +453,10 @@ class TestAlignmentAtBothRegimes:
                 )
                 outcomes[(0, i, r)] = FitOutcome("success", 0.5, metrics)
         result = assemble_nested_result(
-            data,
+            [data],
             outcomes,
-            n_runs=1,
             reference_range=REF,
-            ci_seed=0,
             run_metadata=lambda run: {},
-            deterministic=True,
         )
         sensitivity = result["range_sensitivity"]
         assert sensitivity[range_key(NARROW)][

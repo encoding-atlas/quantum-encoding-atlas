@@ -175,6 +175,118 @@ class TestStatisticalTests:
         stats = bench.statistical_tests()
         assert "kernel/moons" in stats
         assert stats["kernel/moons"]["n_comparisons"] == 1
+        assert stats["kernel/moons"]["test"] == "corrected_resampled_t"
+
+    @staticmethod
+    def _fake_fold(monkeypatch: pytest.MonkeyPatch, table: dict) -> None:
+        """Replace every fold evaluation by an entry of ``table[rotation]``."""
+        import encoding_atlas.benchmark.runner as runner
+
+        calls: dict[str, int] = {}
+
+        def fake(method, encoding, fold, seed, params, task="classification"):
+            index = calls.get(encoding.rotation, 0)
+            calls[encoding.rotation] = index + 1
+            score = table[encoding.rotation][index]
+            if score is None:
+                return {"status": "failed", "error": "boom"}
+            return {"status": "success", "test_accuracy": score}
+
+        monkeypatch.setattr(runner, "_run_method_fold", fake)
+
+    def _bench(self) -> EncodingBenchmark:
+        return EncodingBenchmark(
+            [_angle("Y"), _angle("X")],
+            ["moons"],
+            methods=("kernel",),
+            n_runs=2,
+            n_folds=3,
+            seed=0,
+            n_samples=40,
+        )
+
+    def test_failed_folds_do_not_shift_the_pairing(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Each encoding fails a different fold: the score lists have equal
+        length, but only four folds were scored for both."""
+        from encoding_atlas.benchmark import corrected_resampled_ttest
+
+        y = [0.9, None, 0.7, 0.8, 0.6, 0.9]
+        x = [0.8, 0.9, 0.7, None, 0.5, 0.9]
+        self._fake_fold(monkeypatch, {"Y": y, "X": x})
+        bench = self._bench()
+        cell = bench.run()["results"]["kernel"]["AngleEncoding"]["moons"]
+        assert cell["n_scores"] == 5
+        assert cell["mean"] == pytest.approx(np.mean([0.9, 0.7, 0.8, 0.6, 0.9]))
+        (pair,) = bench.statistical_tests()["kernel/moons"]["pairs"]
+        assert pair["n_scores"] == 4
+        _, expected = corrected_resampled_ttest(
+            [0.9, 0.7, 0.6, 0.9], [0.8, 0.7, 0.5, 0.9], n_folds=3
+        )
+        assert pair["p_value"] == expected
+
+    def test_encodings_with_unequal_failures_are_still_compared(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._fake_fold(
+            monkeypatch,
+            {
+                "Y": [0.9, 0.8, 0.7, 0.8, 0.6, 0.9],
+                "X": [0.8, None, 0.7, 0.7, 0.5, 0.9],
+            },
+        )
+        bench = self._bench()
+        bench.run()
+        assert bench.statistical_tests()["kernel/moons"]["pairs"][0]["n_scores"] == 5
+
+    def test_encoding_without_scores_is_failed_and_left_out(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._fake_fold(
+            monkeypatch, {"Y": [0.9, 0.8, 0.7, 0.8, 0.6, 0.9], "X": [None] * 6}
+        )
+        bench = self._bench()
+        cells = bench.run()["results"]["kernel"]
+        assert cells["AngleEncoding"]["moons"]["status"] == "success"
+        assert cells["AngleEncoding_2"]["moons"]["status"] == "failed"
+        assert cells["AngleEncoding_2"]["moons"]["n_scores"] == 0
+        assert bench.statistical_tests() == {}
+
+
+class TestIntervals:
+    def test_interval_is_corrected_for_overlapping_training_sets(
+        self, custom_data: tuple[np.ndarray, np.ndarray]
+    ) -> None:
+        from encoding_atlas.benchmark import corrected_resampled_ci
+
+        X, y = custom_data
+        y = y.copy()
+        y[::5] = 1 - y[::5]  # label noise, so that fold scores vary
+        out = evaluate_encoding(_angle(), X, y, n_runs=4, n_folds=3, seed=1)
+        assert out["n_scores"] == 12 and out["std"] > 0
+        low, high = corrected_resampled_ci(out["scores"], n_folds=3)
+        assert out["ci_low"] == pytest.approx(max(0.0, low))
+        assert out["ci_high"] == pytest.approx(min(1.0, high))
+
+        bench = EncodingBenchmark(
+            [_angle()],
+            [],
+            methods=("kernel",),
+            n_runs=4,
+            n_folds=3,
+            seed=1,
+            custom_datasets={"mine": (X, y)},
+        )
+        cell = bench.run()["results"]["kernel"]["AngleEncoding"]["mine"]
+        assert (cell["ci_low"], cell["ci_high"]) == (out["ci_low"], out["ci_high"])
+
+    def test_one_score_has_a_degenerate_interval(self) -> None:
+        from encoding_atlas.benchmark.runner import _summarize
+
+        out = _summarize([0.7, float("nan")], n_folds=2)
+        assert (out["ci_low"], out["mean"], out["ci_high"]) == (0.7, 0.7, 0.7)
+        assert out["n_scores"] == 1
 
 
 class TestSaveAndPlot:

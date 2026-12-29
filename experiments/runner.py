@@ -21,7 +21,7 @@ Supported Stages
 - ``vqc``: Trains VQC classifiers and runs classical baselines (SVM-RBF,
   Random Forest, MLP) for comparison. All methods share the same
   encoding-independent CV fold seed (``config.cv_fold_seed``) to ensure
-  identical train/test splits for valid paired statistical comparison.
+  identical train/test splits for paired statistical comparison.
 - ``kernel``: Computes quantum kernel matrices and evaluates kernel-SVM
   classification.
 
@@ -301,9 +301,9 @@ class ExperimentRunner:
         """Run classical baselines for the VQC stage.
 
         Classical baselines (SVM-RBF, Random Forest, MLP) are run once
-        per dataset using ``config.cv_fold_seed(dataset_idx)`` — the same
-        encoding-independent fold seed used by ``_handle_vqc`` — enabling
-        valid paired statistical comparison (Wilcoxon signed-rank).  Each
+        per dataset using ``config.cv_fold_seed(dataset_idx, run)`` — the
+        same encoding-independent fold seeds used by ``_handle_vqc`` —
+        enabling paired statistical comparison.  Each
         baseline is checkpointed independently so it is not re-run on
         resume.
 
@@ -983,33 +983,33 @@ def _nested_protocol(config: ExperimentConfig) -> tuple[tuple[Any, ...], int]:
 
 def _run_nested_classification(
     config: ExperimentConfig,
-    seed: int,
     *,
     n_features: int | None,
     evaluate: Any,
     run_metadata: Any,
-    deterministic: bool = False,
     loss_curve: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """Run the nested cross-validation protocol on every configured dataset.
 
     Shared by the VQC, kernel and classical-baseline handlers so every model
-    sees the same datasets, splits, transforms and candidate ranges.
+    sees the same datasets, splits, transforms and candidate ranges. Every run
+    repeats the cross-validation with its own split, so runs are repetitions
+    also for models without randomness.
 
     Parameters
     ----------
     config : ExperimentConfig
         Stage configuration.
-    seed : int
-        Task seed; seeds the bootstrap confidence intervals.
     n_features : int or None
         Feature count the model accepts; datasets of another width are
         recorded as skipped. ``None`` accepts every dataset.
     evaluate : callable
-        ``(dataset_index, NestedFeatures) -> Outcomes``.
+        ``(dataset_index, runs) -> Outcomes`` where ``runs`` holds one
+        :class:`experiments.classification.NestedFeatures` per run.
     run_metadata : callable
-        ``(dataset_index, run) -> dict`` of seeds recorded with each run.
-    deterministic, loss_curve : bool
+        ``(dataset_index, run) -> dict`` of model seeds recorded with each run
+        next to its ``cv_fold_seed``.
+    loss_curve : bool
         Forwarded to :func:`experiments.classification.assemble_nested_result`.
 
     Returns
@@ -1047,14 +1047,14 @@ def _run_nested_classification(
             }
             continue
 
-        # CV fold seed: depends on (base_seed, dataset) only — NOT on the
+        # Split seeds depend on (base_seed, dataset, run) only — NOT on the
         # encoding, the model or the stage — so every model of every stage
-        # is evaluated on identical data, splits and inner splits.
-        cv_fold_seed = config.cv_fold_seed(dataset_idx)
+        # is evaluated on identical data, splits and inner splits. The data
+        # are the same for every run.
         t_dataset = time.monotonic()
         try:
             X_raw, y = load_raw_dataset(
-                dataset_name, seed=cv_fold_seed, max_samples=max_samples,
+                dataset_name, seed=config.cv_fold_seed(dataset_idx), max_samples=max_samples,
             )
         except Exception as e:
             results[dataset_name] = {
@@ -1064,25 +1064,27 @@ def _run_nested_classification(
             continue
 
         try:
-            data = build_nested_features(
-                dataset_name,
-                X_raw,
-                y,
-                ranges=ranges,
-                n_outer=n_folds,
-                outer_seed=cv_fold_seed,
-                n_inner=n_inner,
-                inner_seed=lambda o, d=dataset_idx: config.inner_cv_seed(d, o),
-            )
-            outcomes = evaluate(dataset_idx, data)
+            runs = [
+                build_nested_features(
+                    dataset_name,
+                    X_raw,
+                    y,
+                    ranges=ranges,
+                    n_outer=n_folds,
+                    outer_seed=config.cv_fold_seed(dataset_idx, run),
+                    n_inner=n_inner,
+                    inner_seed=lambda o, d=dataset_idx, r=run: config.inner_cv_seed(d, o, r),
+                )
+                for run in range(n_runs)
+            ]
             dataset_result = assemble_nested_result(
-                data,
-                outcomes,
-                n_runs=n_runs,
+                runs,
+                evaluate(dataset_idx, runs),
                 reference_range=REFERENCE_RANGE,
-                ci_seed=seed,
-                run_metadata=lambda run, d=dataset_idx: run_metadata(d, run),
-                deterministic=deterministic,
+                run_metadata=lambda run, d=dataset_idx: {
+                    "cv_fold_seed": config.cv_fold_seed(d, run),
+                    **run_metadata(d, run),
+                },
                 loss_curve=loss_curve,
             )
         except Exception as e:
@@ -1121,10 +1123,10 @@ def _handle_vqc(
 
     Seed strategy (see ``PHASE_4_EXPERIMENT_PLAN.md §Seed Strategy``):
 
-    - **CV fold generation** uses ``config.cv_fold_seed(dataset_idx)`` and
-      **inner folds** ``config.inner_cv_seed(dataset_idx, outer_fold)``; both
-      depend only on (base seed, dataset), so all encodings and classical
-      baselines are evaluated on identical splits.
+    - **CV fold generation** uses ``config.cv_fold_seed(dataset_idx, run)`` and
+      **inner folds** ``config.inner_cv_seed(dataset_idx, outer_fold, run)``;
+      both depend only on (base seed, dataset, run), so all encodings and
+      classical baselines are evaluated on identical splits.
     - **VQC weight initialisation** uses
       ``config.fold_init_seed(config.vqc_run_seed(encoding_index, dataset_idx,
       run_idx), fold_idx)`` for outer models, as before, and
@@ -1160,18 +1162,15 @@ def _handle_vqc(
 
     ap = config.analysis_params
     vqc_params = ap.get("vqc_params", {})
-    n_runs = ap.get("n_runs", 10)
 
     # Derive encoding_index from the task seed:
     #   seed == stage_seed + encoding_index  (set by _execute_task)
     encoding_index = seed - config.stage_seed
 
-    def evaluate(dataset_idx: int, data: Any) -> Any:
-        states = encode_nested_features(encoding, data, config.backend)
+    def evaluate(dataset_idx: int, runs: Any) -> Any:
         return evaluate_vqc(
-            data,
-            states,
-            n_runs=n_runs,
+            runs,
+            encode_nested_features(encoding, runs, config.backend),
             outer_seed=lambda run, fold: config.fold_init_seed(
                 config.vqc_run_seed(encoding_index, dataset_idx, run), fold
             ),
@@ -1182,10 +1181,7 @@ def _handle_vqc(
         )
 
     def run_metadata(dataset_idx: int, run: int) -> dict[str, Any]:
-        return {
-            "cv_fold_seed": config.cv_fold_seed(dataset_idx),
-            "vqc_run_seed": config.vqc_run_seed(encoding_index, dataset_idx, run),
-        }
+        return {"vqc_run_seed": config.vqc_run_seed(encoding_index, dataset_idx, run)}
 
     return {
         "schema_version": "2.0",
@@ -1194,7 +1190,6 @@ def _handle_vqc(
         "n_features": encoding.n_features,
         "datasets": _run_nested_classification(
             config,
-            seed,
             n_features=encoding.n_features,
             evaluate=evaluate,
             run_metadata=run_metadata,
@@ -1221,15 +1216,14 @@ def _handle_kernel(
     over outer folds at each fold's selected range; ``by_range`` holds it at
     every range.
 
-    The SVM on a precomputed kernel is deterministic, and every run uses the
-    same folds, so each fold is fitted once and reported for every run —
-    exactly what fitting it ``n_runs`` times would report.
+    The SVM on a precomputed kernel is deterministic; the variation between
+    runs is that of their cross-validation splits.
 
     Seed strategy (see ``PHASE_4_EXPERIMENT_PLAN.md §Seed Strategy``):
 
     - **CV fold generation** and **inner folds** as in Stage 6a.
     - **SVM random state** uses ``config.fold_init_seed(
-      config.kernel_run_seed(encoding_idx, dataset_idx, 0), fold_idx)``. It
+      config.kernel_run_seed(encoding_idx, dataset_idx, run), fold_idx)``. It
       has no effect on a precomputed-kernel SVM without probability
       estimates and is recorded for completeness.
 
@@ -1253,30 +1247,24 @@ def _handle_kernel(
 
     encoding_index = seed - config.stage_seed
 
-    def evaluate(dataset_idx: int, data: Any) -> Any:
-        states = encode_nested_features(encoding, data, config.backend)
+    def evaluate(dataset_idx: int, runs: Any) -> Any:
         return evaluate_kernel(
-            data,
-            states,
-            svm_seed=lambda fold: config.fold_init_seed(
-                config.kernel_run_seed(encoding_index, dataset_idx, 0), fold
+            runs,
+            encode_nested_features(encoding, runs, config.backend),
+            svm_seed=lambda run, fold: config.fold_init_seed(
+                config.kernel_run_seed(encoding_index, dataset_idx, run), fold
             ),
             compute_alignment=bool(config.analysis_params.get("compute_alignment", True)),
         )
 
     def run_metadata(dataset_idx: int, run: int) -> dict[str, Any]:
-        return {
-            "cv_fold_seed": config.cv_fold_seed(dataset_idx),
-            "kernel_run_seed": config.kernel_run_seed(encoding_index, dataset_idx, run),
-        }
+        return {"kernel_run_seed": config.kernel_run_seed(encoding_index, dataset_idx, run)}
 
     datasets = _run_nested_classification(
         config,
-        seed,
         n_features=encoding.n_features,
         evaluate=evaluate,
         run_metadata=run_metadata,
-        deterministic=True,
     )
     # Every evaluated dataset carries the alignment keys, ``None`` when
     # alignment was not computed.
@@ -1332,24 +1320,18 @@ def _handle_classical_baseline(
     """
     from experiments.classification import evaluate_baseline
 
-    ap = config.analysis_params
-    n_runs = ap.get("n_runs", 10)
     # seed is config.stage_seed (encoding-independent by construction).
     stage_seed = seed
 
-    def evaluate(dataset_idx: int, data: Any) -> Any:
+    def evaluate(dataset_idx: int, runs: Any) -> Any:
         return evaluate_baseline(
             baseline_name,
-            data,
-            n_runs=n_runs,
+            runs,
             outer_seed=lambda run, fold: config.fold_init_seed(
                 stage_seed + 2000 + dataset_idx * 10 + run, fold
             ),
             inner_seed=config.inner_init_seed,
         )
-
-    def run_metadata(dataset_idx: int, run: int) -> dict[str, Any]:
-        return {"cv_fold_seed": config.cv_fold_seed(dataset_idx)}
 
     return {
         "schema_version": "2.0",
@@ -1357,10 +1339,9 @@ def _handle_classical_baseline(
         "baseline_name": baseline_name,
         "datasets": _run_nested_classification(
             config,
-            seed,
             n_features=None,
             evaluate=evaluate,
-            run_metadata=run_metadata,
+            run_metadata=lambda dataset_idx, run: {},
         ),
     }
 

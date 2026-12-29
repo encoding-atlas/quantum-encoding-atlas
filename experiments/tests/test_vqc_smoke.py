@@ -277,17 +277,15 @@ class TestStatisticalUtils:
         interpretation = interpret_cliffs_delta(delta)
         assert interpretation == "large"
 
-    def test_bootstrap_ci(self):
-        """Test bootstrap confidence interval."""
-        from experiments.statistical import bootstrap_ci
+    def test_ci_metrics(self):
+        """Test the cross-validation confidence interval."""
+        from experiments.statistical import compute_ci_metrics
 
-        scores = np.array([0.85, 0.87, 0.84, 0.86, 0.88, 0.85, 0.86])
+        scores = np.array([[0.85, 0.87, 0.84], [0.86, 0.88, 0.85]])
 
-        lower, upper = bootstrap_ci(scores, confidence=0.95, n_bootstrap=1000, seed=42)
+        metrics = compute_ci_metrics(scores)
 
-        mean = np.mean(scores)
-        assert lower <= mean <= upper, "CI should contain the sample mean"
-        assert lower < upper, "Lower bound should be less than upper"
+        assert metrics["ci_lower"] < metrics["mean"] < metrics["ci_upper"]
 
     def test_spearman_correlation(self):
         """Test Spearman rank correlation."""
@@ -466,11 +464,9 @@ class TestClassicalBaselineHandler:
 
         X, y = load_dataset("moons", seed=42)
 
-        # The VQC handler and baseline handler both use:
-        # run_seed = seed + run_idx * 1000
-        # folds = get_cv_folds(X, y, n_folds=n_folds, seed=run_seed)
-        seed = 42
-        run_seed = seed + 0 * 1000  # run_idx=0
+        # Both handlers split with config.cv_fold_seed(dataset_idx, run_idx);
+        # for the first dataset and run that is the base seed.
+        run_seed = 42
 
         folds_a = get_cv_folds(X, y, n_folds=3, seed=run_seed)
         folds_b = get_cv_folds(X, y, n_folds=3, seed=run_seed)

@@ -8,8 +8,11 @@ so the two tools agree.
 The priority and accuracy leaves follow the recommender's evidence-based
 choice for a classification task on a simulator — the recommender's defaults —
 at every feature count (see :mod:`encoding_atlas.atlas`). Three encodings —
-*iqp*, *zz_feature_map*, and *hardware_efficient* — are **not** leaves: for no
-general-purpose query does the recommender rank them first. They remain
+*iqp*, *zz_feature_map*, and *hardware_efficient* — are **not** leaves: with
+those defaults the recommender ranks them first for no general-purpose query,
+apart from the single-feature case below. On real hardware, which the tree does
+not take into account, it ranks *hardware_efficient* first for accuracy up to 8
+features, level with *angle* to within the benchmark's uncertainty. They remain
 discoverable through :func:`~encoding_atlas.guide.rules.get_matching_encodings`
 for callers who want them explicitly (e.g. high-expressibility kernels for
 research), and the recommender lists them as alternatives.

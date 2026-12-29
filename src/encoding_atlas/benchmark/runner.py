@@ -31,7 +31,10 @@ from encoding_atlas.benchmark.kernel import (
     run_kernel_regression_fold,
     run_kernel_single_fold,
 )
-from encoding_atlas.benchmark.statistical import compare_encodings_corrected
+from encoding_atlas.benchmark.statistical import (
+    compare_encodings_corrected,
+    corrected_resampled_ci,
+)
 from encoding_atlas.benchmark.vqc import run_vqc_regression_fold, run_vqc_single_fold
 
 if TYPE_CHECKING:
@@ -124,12 +127,16 @@ def _make_folds(
     return _stratified_folds(X, y, n_folds, seed)
 
 
-def _summarize(scores: list[float], *, bounded: bool = True) -> dict[str, Any]:
-    """Summarise a list of scores (mean, std, 95% CI, count).
+def _summarize(
+    scores: list[float], *, n_folds: int, bounded: bool = True
+) -> dict[str, Any]:
+    """Summarise cross-validation scores (mean, std, 95% CI, count).
 
-    Non-finite scores are dropped. ``bounded`` clips the interval to ``[0, 1]``
-    (valid for accuracy); it must be ``False`` for unbounded scores such as
-    R^2, which can be negative.
+    The interval is :func:`corrected_resampled_ci`, which accounts for the
+    overlap between the training sets of the ``n_folds`` folds and of the
+    runs. Non-finite scores (failed folds) are dropped. ``bounded`` clips the
+    interval to ``[0, 1]`` (valid for accuracy); it must be ``False`` for
+    unbounded scores such as R^2, which can be negative.
     """
     arr = np.asarray([s for s in scores if np.isfinite(s)], dtype=np.float64)
     if arr.size == 0:
@@ -142,8 +149,9 @@ def _summarize(scores: list[float], *, bounded: bool = True) -> dict[str, Any]:
         }
     mean = float(arr.mean())
     std = float(arr.std(ddof=1)) if arr.size > 1 else 0.0
-    half = 1.96 * std / math.sqrt(arr.size) if arr.size > 1 else 0.0
-    ci_low, ci_high = mean - half, mean + half
+    ci_low, ci_high = mean, mean
+    if arr.size > 1:
+        ci_low, ci_high = corrected_resampled_ci(arr.tolist(), n_folds=n_folds)
     if bounded:
         ci_low, ci_high = max(0.0, ci_low), min(1.0, ci_high)
     return {
@@ -274,7 +282,10 @@ def evaluate_encoding(
         ``{"method", "task", "score_metric", "scores", "n_failed", ...summary}``
         where the summary keys are
         ``mean``/``std``/``ci_low``/``ci_high``/``n_scores``. The score is
-        accuracy for classification and R^2 for regression.
+        accuracy for classification and R^2 for regression. The 95% interval
+        is corrected for the overlap between cross-validation training sets
+        (:func:`~encoding_atlas.benchmark.statistical.corrected_resampled_ci`),
+        so it does not shrink to zero as ``n_runs`` grows.
 
     Raises
     ------
@@ -327,7 +338,7 @@ def evaluate_encoding(
             else:
                 n_failed += 1
 
-    summary = _summarize(scores, bounded=task == "classification")
+    summary = _summarize(scores, n_folds=n_folds, bounded=task == "classification")
     return {
         "method": method,
         "task": task,
@@ -431,7 +442,9 @@ class EncodingBenchmark:
 
         self.labels = _label_encodings(encodings)
         self.results: dict[str, Any] = {}
-        # Raw per-(method, dataset) scores keyed by encoding label, for stats.
+        # Raw per-(method, dataset) scores keyed by encoding label, for stats:
+        # one entry per (run, fold), NaN where the fold failed, so that the
+        # entries of two encodings always refer to the same fold.
         self._raw: dict[tuple[str, str], dict[str, list[float]]] = {}
 
     def _resolve_datasets(self) -> dict[str, tuple[Any, Any]]:
@@ -512,12 +525,17 @@ class EncodingBenchmark:
                                 params=self._params,
                                 task=self.task,
                             )
-                            if res["status"] == "success":
-                                scores.append(res[score_key])
+                            scores.append(
+                                res[score_key]
+                                if res["status"] == "success"
+                                else float("nan")
+                            )
 
                     results[method][label][dname] = {
-                        "status": "success" if scores else "failed",
-                        **_summarize(scores, bounded=bounded),
+                        "status": (
+                            "success" if np.isfinite(scores).any() else "failed"
+                        ),
+                        **_summarize(scores, n_folds=self.n_folds, bounded=bounded),
                     }
                     self._raw[(method, dname)] = self._raw.get((method, dname), {})
                     self._raw[(method, dname)][label] = scores
@@ -544,7 +562,7 @@ class EncodingBenchmark:
                             bscores.append(res[score_key])
                 baselines[bname][dname] = {
                     "status": "success" if bscores else "failed",
-                    **_summarize(bscores, bounded=bounded),
+                    **_summarize(bscores, n_folds=self.n_folds, bounded=bounded),
                 }
 
         self.results = {
@@ -568,9 +586,11 @@ class EncodingBenchmark:
     def statistical_tests(self, *, alpha: float = 0.05) -> dict[str, Any]:
         """Pairwise encoding comparison per (method, dataset).
 
-        Runs :func:`compare_encodings_corrected` (Wilcoxon + Holm-Bonferroni +
-        Cliff's delta) on the paired per-fold scores. Requires :meth:`run` to
-        have been called first.
+        Runs :func:`compare_encodings_corrected` (corrected resampled t-test +
+        Holm-Bonferroni + Cliff's delta) on the per-fold scores, which are
+        paired because every encoding is evaluated on the same splits. A fold
+        that failed for either encoding of a pair is left out of that pair.
+        Requires :meth:`run` to have been called first.
 
         Returns
         -------
@@ -583,13 +603,15 @@ class EncodingBenchmark:
         out: dict[str, Any] = {}
         for (method, dname), per_label in self._raw.items():
             usable = {
-                label: scores for label, scores in per_label.items() if len(scores) >= 2
+                label: scores
+                for label, scores in per_label.items()
+                if np.isfinite(scores).sum() >= 2
             }
-            lengths = {len(s) for s in usable.values()}
-            if len(usable) < 2 or len(lengths) != 1:
-                # Need >= 2 encodings with equal-length paired scores.
+            if len(usable) < 2:
                 continue
-            out[f"{method}/{dname}"] = compare_encodings_corrected(usable, alpha=alpha)
+            out[f"{method}/{dname}"] = compare_encodings_corrected(
+                usable, alpha=alpha, n_folds=self.n_folds
+            )
         return out
 
     def plot_comparison(self, *, method: str | None = None) -> Any:

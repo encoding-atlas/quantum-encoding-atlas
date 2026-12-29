@@ -61,15 +61,13 @@ def _outcomes(
     return out
 
 
-def _assemble(data, outcomes, **kwargs):
+def _assemble(data, outcomes, n_runs=1, **kwargs):
     defaults = dict(
-        n_runs=1,
         reference_range=REFERENCE_RANGE,
-        ci_seed=0,
         run_metadata=lambda run: {"seed": run},
     )
     defaults.update(kwargs)
-    return assemble_nested_result(data, outcomes, **defaults)
+    return assemble_nested_result([data] * n_runs, outcomes, **defaults)
 
 
 class TestAssemble:
@@ -174,17 +172,49 @@ class TestAssemble:
         assert result["runs"][0]["folds"][0]["status"] == "diverged"
         assert result["runs"][0]["folds"][0]["test_accuracy"] == 0.3
 
-    def test_deterministic_model_reports_its_one_run_for_every_run(self) -> None:
+    def test_interval_is_corrected_for_overlapping_training_sets(self) -> None:
+        """The interval is that of the (runs, folds) scores, not of n scores."""
+        from encoding_atlas.benchmark import corrected_resampled_ci
+
         data = _toy_features()
         outcomes = _outcomes(
             data,
             {R1: [0.9, 0.9], R2: [0.1, 0.1], R3: [0.1, 0.1]},
             {R1: 0.4, R2: 0.5, R3: 0.6},
+            runs=3,
         )
-        result = _assemble(data, outcomes, n_runs=3, deterministic=True)
-        assert len(result["runs"]) == 3
-        assert [r["mean_accuracy"] for r in result["runs"]] == [0.4, 0.4, 0.4]
-        assert sum(result["selected_range_counts"].values()) == 6
+        accuracies = [0.4, 0.5, 0.45, 0.55, 0.35, 0.5]
+        outer = [i for i, s in enumerate(data.splits) if s.is_outer]
+        for run in range(3):
+            for column, index in enumerate(outer):
+                value = accuracies[2 * run + column]
+                outcomes[(run, index, R1)] = FitOutcome("success", value)
+        result = _assemble(data, outcomes, n_runs=3)
+        low, high = corrected_resampled_ci(accuracies, n_folds=2)
+        assert result["mean_test_accuracy"] == pytest.approx(np.mean(accuracies))
+        assert result["std_test_accuracy"] == pytest.approx(np.std(accuracies, ddof=1))
+        assert result["ci_95_lower"] == pytest.approx(max(low, 0.0))
+        assert result["ci_95_upper"] == pytest.approx(min(high, 1.0))
+        assert result["range_sensitivity"][range_key(R1)][
+            "ci_95_lower"
+        ] == pytest.approx(max(low, 0.0))
+        assert result["protocol"]["n_runs"] == 3
+        assert [r["mean_accuracy"] for r in result["runs"]] == pytest.approx(
+            [0.45, 0.5, 0.425]
+        )
+
+    def test_one_score_has_no_interval(self) -> None:
+        data = _toy_features(n_outer=2)
+        outcomes = _outcomes(
+            data,
+            {R1: [0.9, 0.9], R2: [0.1, 0.1], R3: [0.1, 0.1]},
+            {R1: 0.4, R2: 0.5, R3: 0.6},
+        )
+        outcomes[(0, 0, R1)] = FitOutcome("failed", error="boom")
+        result = _assemble(data, outcomes)
+        assert result["mean_test_accuracy"] == 0.4
+        assert result["ci_95_lower"] is None and result["ci_95_upper"] is None
+        assert result["std_test_accuracy"] is None
 
     def test_runs_select_independently(self) -> None:
         data = _toy_features()
@@ -258,7 +288,7 @@ class TestBuildFeatures:
                 assert_allclose(train.max(axis=0), r[1], atol=1e-12)
 
 
-def _kernel_data(y_override=None, X_override=None):
+def _kernel_data(y_override=None, X_override=None, outer_seed=42):
     X, y = load_raw_dataset("moons", seed=42, max_samples=60)
     if X_override is not None:
         X = X_override(X, y)
@@ -270,11 +300,49 @@ def _kernel_data(y_override=None, X_override=None):
         y,
         ranges=RANGES,
         n_outer=3,
-        outer_seed=42,
+        outer_seed=outer_seed,
         n_inner=2,
         inner_seed=lambda o: 7 + o,
     )
     return data
+
+
+class TestEncodeFeatures:
+    def test_states_match_a_direct_simulation_of_every_split(self) -> None:
+        """Simulating each distinct row once changes no state of any split."""
+        from encoding_atlas.analysis._utils import simulate_encoding_statevectors_batch
+
+        encoding = get_encoding("iqp", n_features=2, reps=1)
+        runs = [_kernel_data(), _kernel_data(outer_seed=43)]
+        states = encode_nested_features(encoding, runs, "pennylane")
+        assert len(states) == 2
+        for data, run_states in zip(runs, states):
+            assert run_states.keys() == data.features.keys()
+            for key, pair in data.features.items():
+                for X, simulated in zip(pair, run_states[key]):
+                    expected = simulate_encoding_statevectors_batch(encoding, X)
+                    np.testing.assert_array_equal(simulated, expected)
+
+    def test_each_distinct_row_is_simulated_once(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import encoding_atlas.analysis._utils as utils
+
+        batches: list[np.ndarray] = []
+        real = utils.simulate_encoding_statevectors_batch
+
+        def spy(encoding, X, backend="pennylane"):
+            batches.append(np.asarray(X))
+            return real(encoding, X, backend=backend)
+
+        monkeypatch.setattr(utils, "simulate_encoding_statevectors_batch", spy)
+        data = _kernel_data()
+        encode_nested_features(
+            get_encoding("angle", n_features=2), [data, data], "pennylane"
+        )
+        assert len(batches) == 1
+        assert len(np.unique(batches[0], axis=0)) == len(batches[0])
+        assert len(batches[0]) < sum(len(X) for f in data.features.values() for X in f)
 
 
 class TestKernelEvaluator:
@@ -290,9 +358,9 @@ class TestKernelEvaluator:
         encoding = get_encoding("iqp", n_features=2, reps=1)
         data = _kernel_data()
         outcomes = evaluate_kernel(
-            data,
-            encode_nested_features(encoding, data, "pennylane"),
-            svm_seed=lambda f: f,
+            [data],
+            encode_nested_features(encoding, [data], "pennylane"),
+            svm_seed=lambda run, f: f,
         )
         for index, split in enumerate(data.splits):
             for r in RANGES:
@@ -314,9 +382,9 @@ class TestKernelEvaluator:
         encoding = get_encoding("angle", n_features=2)
         data = _kernel_data()
         outcomes = evaluate_kernel(
-            data,
-            encode_nested_features(encoding, data, "pennylane"),
-            svm_seed=lambda f: f,
+            [data],
+            encode_nested_features(encoding, [data], "pennylane"),
+            svm_seed=lambda run, f: f,
         )
         flipped = _kernel_data()
         for split in flipped.splits:
@@ -325,9 +393,9 @@ class TestKernelEvaluator:
                 break
         # Outer fold 0's training rows are unchanged, so its alignment is too.
         out_flipped = evaluate_kernel(
-            flipped,
-            encode_nested_features(encoding, flipped, "pennylane"),
-            svm_seed=lambda f: f,
+            [flipped],
+            encode_nested_features(encoding, [flipped], "pennylane"),
+            svm_seed=lambda run, f: f,
         )
         for r in RANGES:
             assert out_flipped[(0, 0, r)].metrics[
@@ -336,13 +404,39 @@ class TestKernelEvaluator:
                 outcomes[(0, 0, r)].metrics["centered_kernel_target_alignment"]
             )
 
+    def test_runs_with_their_own_split_are_repetitions(self) -> None:
+        """The SVM is deterministic: runs vary only because their splits do."""
+        encoding = get_encoding("angle", n_features=2)
+        rng = np.random.default_rng(0)
+
+        def noisy(y):
+            return np.where(rng.random(y.size) < 0.25, 1 - y, y)
+
+        labels = noisy(_kernel_data().y)
+        runs = [_kernel_data(lambda y: labels, outer_seed=s) for s in (42, 42, 43, 44)]
+        outcomes = evaluate_kernel(
+            runs,
+            encode_nested_features(encoding, runs, "pennylane"),
+            svm_seed=lambda run, f: run + f,
+        )
+        scores = [
+            [
+                outcomes[(run, i, R2)].accuracy
+                for i, split in enumerate(data.splits)
+                if split.is_outer
+            ]
+            for run, data in enumerate(runs)
+        ]
+        assert scores[0] == scores[1]  # same split: a copy, not a repetition
+        assert len({tuple(s) for s in scores[1:]}) > 1
+
     def test_alignment_can_be_disabled(self) -> None:
         encoding = get_encoding("angle", n_features=2)
         data = _kernel_data()
         outcomes = evaluate_kernel(
-            data,
-            encode_nested_features(encoding, data, "pennylane"),
-            svm_seed=lambda f: f,
+            [data],
+            encode_nested_features(encoding, [data], "pennylane"),
+            svm_seed=lambda run, f: f,
             compute_alignment=False,
         )
         assert all(
@@ -387,19 +481,11 @@ class TestNoLeakage:
 
         def selections(data):
             outcomes = evaluate_kernel(
-                data,
-                encode_nested_features(encoding, data, "pennylane"),
-                svm_seed=lambda f: f,
+                [data],
+                encode_nested_features(encoding, [data], "pennylane"),
+                svm_seed=lambda run, f: f,
             )
-            result = assemble_nested_result(
-                data,
-                outcomes,
-                n_runs=1,
-                reference_range=REFERENCE_RANGE,
-                ci_seed=0,
-                run_metadata=lambda run: {},
-                deterministic=True,
-            )
+            result = _assemble(data, outcomes)
             return result["runs"][0]["folds"]
 
         clean_folds, dirty_folds = selections(clean), selections(dirty)
@@ -417,23 +503,15 @@ class TestNoLeakage:
 
         def folds(data):
             outcomes = evaluate_vqc(
-                data,
-                encode_nested_features(encoding, data, "pennylane"),
-                n_runs=1,
+                [data],
+                encode_nested_features(encoding, [data], "pennylane"),
                 outer_seed=lambda run, fold: 100 + fold,
                 inner_seed=lambda seed, inner: seed + 7 * (inner + 1),
                 n_var_layers=2,
                 lr=0.05,
                 epochs=3,
             )
-            return assemble_nested_result(
-                data,
-                outcomes,
-                n_runs=1,
-                reference_range=REFERENCE_RANGE,
-                ci_seed=0,
-                run_metadata=lambda run: {},
-            )["runs"][0]["folds"]
+            return _assemble(data, outcomes)["runs"][0]["folds"]
 
         clean_folds, dirty_folds = folds(clean), folds(dirty)
         assert clean_folds[0]["selected_range"] == dirty_folds[0]["selected_range"]
@@ -449,9 +527,8 @@ class TestEvaluators:
         encoding = get_encoding("angle", n_features=2)
         data = _kernel_data()
         outcomes = evaluate_vqc(
-            data,
-            encode_nested_features(encoding, data, "pennylane"),
-            n_runs=1,
+            [data],
+            encode_nested_features(encoding, [data], "pennylane"),
             outer_seed=lambda run, fold: 500 + fold,
             inner_seed=lambda seed, inner: seed + 1,
             n_var_layers=2,
@@ -484,9 +561,8 @@ class TestEvaluators:
         encoding = get_encoding("angle", n_features=2)
         data = _kernel_data()
         evaluate_vqc(
-            data,
-            encode_nested_features(encoding, data, "pennylane"),
-            n_runs=2,
+            [data, data],
+            encode_nested_features(encoding, [data, data], "pennylane"),
             outer_seed=lambda run, fold: 1000 * run + fold,
             inner_seed=lambda seed, inner: seed + 100 * (inner + 1),
             n_var_layers=1,
@@ -506,8 +582,7 @@ class TestEvaluators:
         data = _kernel_data()
         outcomes = evaluate_baseline(
             "svm_rbf",
-            data,
-            n_runs=2,
+            [data, data],
             outer_seed=lambda run, fold: run,
             inner_seed=lambda s, i: s + i,
         )

@@ -6,20 +6,17 @@ This module tests the sensitivity analysis pipeline defined in
 1. **Grid construction**: Verify grid builds correct cells with right keys
 2. **Seed computation**: Verify determinism and collision avoidance
 3. **Checkpoint integration**: Verify crash-safe resume and skip
-4. **Cell evaluation**: Verify training/evaluation loop (mocked VQC)
+4. **Cell evaluation**: Verify training/evaluation loop on short trainings
 5. **Analysis summary**: Verify best config, LR/layer sensitivity, ranking
 6. **CLI entry point**: Verify argparse, quick mode, exit codes
 7. **JSON report structure**: Verify schema compliance
 8. **Edge cases**: Empty results, all-failed folds, single-cell grid
 
-The tests mock heavy dependencies (PennyLane, VQCClassifier, datasets) to
-run quickly without quantum simulation.
-
 Note on patching: ``_evaluate_cell`` and ``run_sensitivity_analysis`` use
 lazy imports (``from X import Y`` inside the function body).  These must be
-patched at their **source module** (e.g. ``sklearn.metrics.f1_score``), not
-at ``experiments.vqc_sensitivity.f1_score`` (which does not exist at module
-level).
+patched at their **source module** (e.g. ``experiments.vqc.train_vqc_batch``),
+not at ``experiments.vqc_sensitivity.train_vqc_batch`` (which does not exist
+at module level).
 """
 
 from __future__ import annotations
@@ -32,6 +29,10 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
+from encoding_atlas import get_encoding
+from encoding_atlas.benchmark import corrected_resampled_ci
+from experiments.datasets import get_cv_folds, load_dataset
+from experiments.vqc import VQCClassifier, train_vqc_batch
 from experiments.vqc_sensitivity import (
     _DATASETS,
     _DEFAULT_BASE_SEED,
@@ -135,27 +136,6 @@ def tmp_output_dir(tmp_path):
     """Temporary output directory for test runs."""
     return str(tmp_path / "sensitivity_output")
 
-
-def _make_vqc_mock(status="success", final_loss=0.3, n_epochs=5):
-    """Helper: build a mock VQCClassifier instance."""
-    vqc = MagicMock()
-    vqc.status_ = status
-    vqc.loss_history_ = [0.6 - 0.06 * i for i in range(n_epochs)]
-    vqc.get_final_loss.return_value = final_loss
-    vqc.fit.return_value = vqc
-    vqc.predict.return_value = np.array([0, 1])
-    return vqc
-
-
-# Common patch paths for _evaluate_cell's lazy imports.
-_PATCH_GET_ENCODING = "encoding_atlas.get_encoding"
-_PATCH_LOAD_DATASET = "experiments.datasets.load_dataset"
-_PATCH_GET_CV_FOLDS = "experiments.datasets.get_cv_folds"
-_PATCH_VQC_CLS = "experiments.vqc.VQCClassifier"
-_PATCH_CI_METRICS = "experiments.statistical.compute_ci_metrics"
-_PATCH_PRECISION = "sklearn.metrics.precision_score"
-_PATCH_RECALL = "sklearn.metrics.recall_score"
-_PATCH_F1 = "sklearn.metrics.f1_score"
 
 # Common patch path for run_sensitivity_analysis's lazy import.
 _PATCH_CKPT_MGR = "experiments.checkpoint.CheckpointManager"
@@ -313,6 +293,15 @@ class TestSeedComputation:
         """Same inputs produce same seed."""
         assert _cv_fold_seed(42, "moons") == _cv_fold_seed(42, "moons")
 
+    def test_cv_fold_seed_differs_between_runs(self):
+        """Every run repeats the cross-validation with its own split."""
+        seeds = {
+            _cv_fold_seed(42, name, run)
+            for name in ("moons", "circles")
+            for run in range(5)
+        }
+        assert len(seeds) == 10
+
     def test_cv_fold_seed_unknown_dataset(self):
         """Unknown dataset defaults to index 0."""
         assert _cv_fold_seed(42, "unknown") == 42
@@ -380,427 +369,138 @@ class TestSeedComputation:
 
 
 # =============================================================================
-# Cell Evaluation Tests (mocked VQC)
+# Cell Evaluation Tests
 # =============================================================================
 
 
+def _failing_trainer(is_bad):
+    """``train_vqc_batch`` with the jobs selected by ``is_bad(index)`` failed."""
+
+    def train(jobs, **kwargs):
+        fits = train_vqc_batch(jobs, **kwargs)
+        for index, fit in enumerate(fits):
+            if is_bad(index):
+                fit.status, fit.error = "failed", "non-finite loss or gradient"
+        return fits
+
+    return patch("experiments.vqc.train_vqc_batch", train)
+
+
 class TestEvaluateCell:
-    """Tests for _evaluate_cell() with mocked VQC.
+    """Tests for _evaluate_cell() on real, short trainings."""
 
-    The lazy imports inside ``_evaluate_cell`` require patching at the
-    **source module**, not at ``experiments.vqc_sensitivity``.
-    """
+    KWARGS = {"n_runs": 2, "n_folds": 3, "epochs": 2, "base_seed": 42}
 
-    @patch(_PATCH_F1, return_value=0.82)
-    @patch(_PATCH_RECALL, return_value=0.80)
-    @patch(_PATCH_PRECISION, return_value=0.85)
-    @patch(_PATCH_CI_METRICS)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_successful_cell(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_ci,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
-        """Successful cell evaluation populates all metrics."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4], [0.5, 0.6], [0.7, 0.8]])
-        y = np.array([0, 0, 1, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:2], X[2:], y[:2], y[2:]),
-            (X[2:], X[:2], y[2:], y[:2]),
-        ]
-        mock_vqc_cls.return_value = _make_vqc_mock()
-        mock_ci.return_value = {
-            "mean": 0.85,
-            "std": 0.03,
-            "ci_lower": 0.82,
-            "ci_upper": 0.88,
-        }
+    def test_reproduces_the_classifier(self, mock_cell):
+        """Every fold reports what VQCClassifier, trained alone, would."""
+        result = _evaluate_cell(mock_cell, **self.KWARGS)
 
-        result = _evaluate_cell(
-            mock_cell,
-            n_runs=1,
-            n_folds=2,
-            epochs=10,
-            base_seed=42,
+        encoding = get_encoding("angle", n_features=2, rotation="Y")
+        X, y = load_dataset("moons", seed=42)
+        for run_idx, run in enumerate(result["runs"]):
+            assert run["cv_fold_seed"] == _cv_fold_seed(42, "moons", run_idx)
+            assert run["vqc_run_seed"] == _vqc_run_seed(42, 0, run_idx)
+            folds = get_cv_folds(X, y, n_folds=3, seed=run["cv_fold_seed"])
+            assert len(run["folds"]) == 3
+            for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(folds):
+                model = VQCClassifier(
+                    encoding=encoding,
+                    n_var_layers=mock_cell["n_var_layers"],
+                    lr=mock_cell["lr"],
+                    epochs=2,
+                    seed=_fold_init_seed(run["vqc_run_seed"], fold_idx),
+                ).fit(X_train, y_train)
+                fold = run["folds"][fold_idx]
+                assert fold["fold"] == fold_idx
+                assert fold["status"] == "success"
+                assert fold["n_epochs_trained"] == 2
+                assert fold["test_accuracy"] == model.score(X_test, y_test)
+                assert fold["train_accuracy"] == model.score(X_train, y_train)
+                assert fold["final_loss"] == pytest.approx(
+                    model.get_final_loss(), abs=1e-9
+                )
+
+    def test_aggregates_match_the_folds(self, mock_cell):
+        """The cell's mean and interval come from the (run, fold) scores."""
+        result = _evaluate_cell(mock_cell, **self.KWARGS)
+        scores = np.array(
+            [[f["test_accuracy"] for f in run["folds"]] for run in result["runs"]]
         )
+        low, high = corrected_resampled_ci(scores.ravel(), n_folds=3)
 
         assert result["status"] == "success"
-        assert result["encoding"] == "angle"
-        assert result["dataset"] == "moons"
-        assert result["lr"] == 0.01
-        assert result["n_var_layers"] == 2
-        assert result["mean_accuracy"] == 0.85
-        assert result["std_accuracy"] == 0.03
-        assert result["ci_lower"] == 0.82
-        assert result["ci_upper"] == 0.88
-        assert result["n_observations"] == 2  # 1 run * 2 folds
-        assert len(result["runs"]) == 1
-        assert len(result["runs"][0]["folds"]) == 2
+        assert result["n_observations"] == 6
+        assert result["mean_accuracy"] == pytest.approx(scores.mean())
+        assert result["ci_lower"] == pytest.approx(max(low, 0.0))
+        assert result["ci_upper"] == pytest.approx(min(high, 1.0))
+        assert result["wall_time_seconds"] > 0
+        for key in ("encoding", "dataset", "lr", "n_var_layers"):
+            assert (
+                result[key] == mock_cell["encoding_name" if key == "encoding" else key]
+            )
 
-    @patch(_PATCH_F1, return_value=0.0)
-    @patch(_PATCH_RECALL, return_value=0.0)
-    @patch(_PATCH_PRECISION, return_value=0.0)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_all_folds_fail(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
+    def test_runs_use_different_splits(self, mock_cell):
+        """Repetitions that shared a split would not be independent evidence."""
+        seen = []
+        original = train_vqc_batch
+
+        def spy(jobs, **kwargs):
+            seen.extend(jobs)
+            return original(jobs, **kwargs)
+
+        with patch("experiments.vqc.train_vqc_batch", spy):
+            _evaluate_cell(mock_cell, **self.KWARGS)
+        assert len(seen) == 6
+        assert not np.array_equal(seen[0].states, seen[3].states)
+        assert len({job.seed for job in seen}) == 6
+
+    def test_hyperparameters_reach_the_trainer(self, mock_cell):
+        cell = {**mock_cell, "lr": 0.05, "n_var_layers": 3}
+        with patch(
+            "experiments.vqc.train_vqc_batch", side_effect=train_vqc_batch
+        ) as spy:
+            _evaluate_cell(cell, **self.KWARGS)
+        assert spy.call_args.kwargs == {"n_var_layers": 3, "lr": 0.05, "epochs": 2}
+
+    def test_partial_failure(self, mock_cell):
+        """A failed fold is reported, and left out of the scores."""
+        with _failing_trainer(lambda index: index == 0):
+            result = _evaluate_cell(mock_cell, **self.KWARGS)
+        assert result["status"] == "success"
+        assert result["n_observations"] == 5
+        first, second = result["runs"][0]["folds"][:2]
+        assert first == {
+            "fold": 0,
+            "status": "failed",
+            "error": "non-finite loss or gradient",
+        }
+        assert second["status"] == "success"
+
+    def test_all_folds_fail(self, mock_cell):
         """When all folds fail, result status is 'failed'."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4]])
-        y = np.array([0, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:1], X[1:], y[:1], y[1:]),
-        ]
-        mock_vqc_cls.return_value.fit.side_effect = RuntimeError("PennyLane error")
-
-        result = _evaluate_cell(
-            mock_cell,
-            n_runs=1,
-            n_folds=1,
-            epochs=5,
-            base_seed=42,
-        )
-
+        with _failing_trainer(lambda index: True):
+            result = _evaluate_cell(mock_cell, **self.KWARGS)
         assert result["status"] == "failed"
         assert result["mean_accuracy"] is None
+        assert result["ci_lower"] is None
         assert result["n_observations"] == 0
-        assert result["runs"][0]["folds"][0]["status"] == "failed"
+        assert result["runs"][0]["mean_accuracy"] is None
 
-    @patch(_PATCH_F1, return_value=0.5)
-    @patch(_PATCH_RECALL, return_value=0.5)
-    @patch(_PATCH_PRECISION, return_value=0.5)
-    @patch(_PATCH_CI_METRICS)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_partial_failure(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_ci,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
-        """When some folds fail, result still succeeds with reduced observations."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4], [0.5, 0.6], [0.7, 0.8]])
-        y = np.array([0, 0, 1, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:2], X[2:], y[:2], y[2:]),
-            (X[2:], X[:2], y[2:], y[:2]),
-        ]
+    def test_diverged_model_is_scored(self, mock_cell):
+        """A model that diverges keeps its score and is marked 'diverged'."""
 
-        call_count = [0]
+        def diverge(jobs, **kwargs):
+            fits = train_vqc_batch(jobs, **kwargs)
+            fits[0].status = "diverged"
+            fits[0].loss_history.append(11.0)
+            return fits
 
-        def side_effect_fit(X_train, y_train):
-            call_count[0] += 1
-            if call_count[0] == 1:
-                raise RuntimeError("First fold fails")
-            return mock_vqc_cls.return_value
-
-        vqc_instance = _make_vqc_mock()
-        vqc_instance.fit.side_effect = side_effect_fit
-        mock_vqc_cls.return_value = vqc_instance
-
-        mock_ci.return_value = {
-            "mean": 0.75,
-            "std": 0.0,
-            "ci_lower": 0.75,
-            "ci_upper": 0.75,
-        }
-
-        result = _evaluate_cell(
-            mock_cell,
-            n_runs=1,
-            n_folds=2,
-            epochs=5,
-            base_seed=42,
-        )
-
-        assert result["status"] == "success"
-        assert result["n_observations"] == 1  # Only 1 of 2 folds succeeded
-        folds = result["runs"][0]["folds"]
-        assert folds[0]["status"] == "failed"
-        assert folds[1]["status"] == "success"
-
-    @patch(_PATCH_F1, return_value=0.82)
-    @patch(_PATCH_RECALL, return_value=0.80)
-    @patch(_PATCH_PRECISION, return_value=0.85)
-    @patch(_PATCH_CI_METRICS)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_wall_time_recorded(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_ci,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
-        """Wall time is recorded for each fold and the overall cell."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4]])
-        y = np.array([0, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:1], X[1:], y[:1], y[1:]),
-        ]
-        mock_vqc_cls.return_value = _make_vqc_mock()
-        mock_ci.return_value = {
-            "mean": 0.85,
-            "std": 0.0,
-            "ci_lower": 0.85,
-            "ci_upper": 0.85,
-        }
-
-        result = _evaluate_cell(
-            mock_cell,
-            n_runs=1,
-            n_folds=1,
-            epochs=1,
-            base_seed=42,
-        )
-
-        assert "wall_time_seconds" in result
-        assert result["wall_time_seconds"] >= 0
-        assert "wall_time_seconds" in result["runs"][0]["folds"][0]
-
-    @patch(_PATCH_F1, return_value=0.82)
-    @patch(_PATCH_RECALL, return_value=0.80)
-    @patch(_PATCH_PRECISION, return_value=0.85)
-    @patch(_PATCH_CI_METRICS)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_multiple_runs(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_ci,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
-        """Multiple runs accumulate fold results correctly."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4]])
-        y = np.array([0, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:1], X[1:], y[:1], y[1:]),
-        ]
-        mock_vqc_cls.return_value = _make_vqc_mock()
-        mock_ci.return_value = {
-            "mean": 0.85,
-            "std": 0.02,
-            "ci_lower": 0.83,
-            "ci_upper": 0.87,
-        }
-
-        result = _evaluate_cell(
-            mock_cell,
-            n_runs=3,
-            n_folds=1,
-            epochs=1,
-            base_seed=42,
-        )
-
-        assert len(result["runs"]) == 3
-        assert result["n_observations"] == 3  # 3 runs * 1 fold
-
-    @patch(_PATCH_F1, return_value=0.0)
-    @patch(_PATCH_RECALL, return_value=0.0)
-    @patch(_PATCH_PRECISION, return_value=0.0)
-    @patch(_PATCH_CI_METRICS)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_diverged_vqc_recorded(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_ci,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
-        """A VQC that diverges is recorded with status 'diverged'."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4]])
-        y = np.array([0, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:1], X[1:], y[:1], y[1:]),
-        ]
-        mock_vqc_cls.return_value = _make_vqc_mock(
-            status="diverged",
-            final_loss=11.0,
-        )
-        mock_ci.return_value = {
-            "mean": 0.5,
-            "std": 0.0,
-            "ci_lower": 0.5,
-            "ci_upper": 0.5,
-        }
-
-        result = _evaluate_cell(
-            mock_cell,
-            n_runs=1,
-            n_folds=1,
-            epochs=5,
-            base_seed=42,
-        )
-
-        fold_result = result["runs"][0]["folds"][0]
-        assert fold_result["status"] == "diverged"
-        assert fold_result["final_loss"] == 11.0
-
-    @patch(_PATCH_F1, return_value=0.82)
-    @patch(_PATCH_RECALL, return_value=0.80)
-    @patch(_PATCH_PRECISION, return_value=0.85)
-    @patch(_PATCH_CI_METRICS)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_encoding_instantiated_correctly(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_ci,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
-        """get_encoding is called with the cell's encoding name and params."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4]])
-        y = np.array([0, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:1], X[1:], y[:1], y[1:]),
-        ]
-        mock_vqc_cls.return_value = _make_vqc_mock()
-        mock_ci.return_value = {
-            "mean": 0.85,
-            "std": 0.0,
-            "ci_lower": 0.85,
-            "ci_upper": 0.85,
-        }
-
-        _evaluate_cell(
-            mock_cell,
-            n_runs=1,
-            n_folds=1,
-            epochs=1,
-            base_seed=42,
-        )
-
-        mock_enc.assert_called_once_with(
-            "angle",
-            n_features=2,
-            rotation="Y",
-        )
-
-    @patch(_PATCH_F1, return_value=0.82)
-    @patch(_PATCH_RECALL, return_value=0.80)
-    @patch(_PATCH_PRECISION, return_value=0.85)
-    @patch(_PATCH_CI_METRICS)
-    @patch(_PATCH_VQC_CLS)
-    @patch(_PATCH_GET_CV_FOLDS)
-    @patch(_PATCH_LOAD_DATASET)
-    @patch(_PATCH_GET_ENCODING)
-    def test_vqc_seed_passed_correctly(
-        self,
-        mock_enc,
-        mock_load,
-        mock_folds,
-        mock_vqc_cls,
-        mock_ci,
-        mock_prec,
-        mock_recall,
-        mock_f1,
-        mock_cell,
-    ):
-        """VQC is constructed with the correct fold-level seed."""
-        mock_enc.return_value = MagicMock()
-        X = np.array([[0.1, 0.2], [0.3, 0.4]])
-        y = np.array([0, 1])
-        mock_load.return_value = (X, y)
-        mock_folds.return_value = [
-            (X[:1], X[1:], y[:1], y[1:]),
-        ]
-        mock_vqc_cls.return_value = _make_vqc_mock()
-        mock_ci.return_value = {
-            "mean": 0.85,
-            "std": 0.0,
-            "ci_lower": 0.85,
-            "ci_upper": 0.85,
-        }
-
-        _evaluate_cell(
-            mock_cell,
-            n_runs=1,
-            n_folds=1,
-            epochs=10,
-            base_seed=42,
-        )
-
-        # Verify VQCClassifier was instantiated with expected seed.
-        call_kwargs = mock_vqc_cls.call_args[1]
-        expected_run_seed = _vqc_run_seed(42, 0, 0)
-        expected_fold_seed = _fold_init_seed(expected_run_seed, 0)
-        assert call_kwargs["seed"] == expected_fold_seed
-        assert call_kwargs["lr"] == 0.01
-        assert call_kwargs["n_var_layers"] == 2
-        assert call_kwargs["epochs"] == 10
+        with patch("experiments.vqc.train_vqc_batch", diverge):
+            result = _evaluate_cell(mock_cell, **self.KWARGS)
+        fold = result["runs"][0]["folds"][0]
+        assert fold["status"] == "diverged"
+        assert fold["final_loss"] == 11.0
+        assert result["n_observations"] == 6
 
 
 # =============================================================================

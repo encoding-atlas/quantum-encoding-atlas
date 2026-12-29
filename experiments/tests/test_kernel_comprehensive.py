@@ -842,8 +842,8 @@ class TestHandleKernelIntegration:
                 assert 0.0 <= fold["f1"] <= 1.0
 
     @pytest.mark.slow
-    def test_bootstrap_ci_bounds(self):
-        """Bootstrap CI lower should be <= mean <= upper."""
+    def test_ci_bounds(self):
+        """CI lower should be <= mean <= upper."""
         from experiments.runner import _handle_kernel
         from encoding_atlas import AngleEncoding
 

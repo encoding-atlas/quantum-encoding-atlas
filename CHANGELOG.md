@@ -7,6 +7,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+#### Significance tests and intervals treated copies of one split as independent
+- The ten runs of Stages 6a and 6b shared one cross-validation split per
+  dataset. A kernel SVM is deterministic, so all 124 quantum-kernel cells held
+  ten identical runs; VQC runs differed only in their initial angles. Every
+  test and interval nevertheless counted 50 independent scores. Each run now
+  repeats the cross-validation with its own split, shared by all encodings and
+  baselines and by both stages. Run 0 keeps the published seeds and reproduces
+  every published run-0 score exactly.
+- The scores of a repeated cross-validation remain correlated: the folds share
+  most of their training rows. Wilcoxon tests and bootstrap intervals over them
+  are replaced by the **corrected resampled t-test** and interval of Nadeau and
+  Bengio (2003). On two models that are equally accurate by construction,
+  Wilcoxon over 10 × 5 folds reports a difference in 49% of trials at a nominal
+  5%, the corrected test in 1.9%; nominal 95% intervals cover the true accuracy
+  in 38% and 93% of trials (`python -m experiments.cv_calibration`).
+- `EncodingBenchmark` and `evaluate_encoding` had the same defect: their
+  intervals shrank with `1 / sqrt(n_runs * n_folds)`, and
+  `statistical_tests()` ran Wilcoxon over folds. Both now use the corrected
+  statistics, so significance no longer appears merely by raising `n_runs`.
+- A failed fold was deleted from its encoding's score list, which shifted every
+  later score against the wrong partner in paired tests (or, in
+  `EncodingBenchmark`, dropped the dataset from the comparison). Failed folds
+  now keep their place as NaN and only the affected pairs are left out.
+- The atlas's `vqc_ci` and `kernel_ci` averaged the bounds of the per-dataset
+  intervals, which is not an interval for the average. They are now 95%
+  intervals of the accuracy averaged over the encoding's datasets, treated as
+  a fixed set.
+- 7.4 (H2) pooled the folds of all encodings in a group and compared the pools
+  as independent samples (Mann-Whitney). It now compares one value per fold and
+  group, paired.
+- 7.10 tested only the best encoding, chosen on the same scores, and counted a
+  win if it led every baseline but beat only one of them significantly. Holm-Bonferroni now runs over
+  every encoding-baseline pair, and a win requires beating every baseline. The
+  VQC-against-kernel comparison is corrected over encodings as well.
+- 4.2 (H3) reported "not statistically significant (p=0.0391)". The difference
+  is significant, in favour of the single-pass encodings; the evidence now says
+  so, and the test can no longer support H3 in the wrong direction. The verdict
+  (inconclusive) is unchanged.
+
+### Changed
+
+#### Regenerated atlas results
+These supersede the figures of the entries below, which were measured on one
+split per dataset. No operating range changed.
+- **Significant differences**: 221 of 900 encoding pairs on VQC accuracy (684
+  before) and 112 of 900 on kernel accuracy (378 before).
+- **Intervals**: per-dataset 95% intervals are 3.6 times as wide on average.
+  Accuracies move by at most 0.8 points (VQC) and 0.3 points (kernel).
+- **Hypotheses**: H2 inconclusive (was refuted): equivariant encodings are
+  significantly better on `xor`, but also on two of six datasets without a
+  matching symmetry (and worse on a third). H1 refuted (ρ = −0.69, p = 0.013).
+  The other verdicts are unchanged.
+- **Pareto front**: `hardware_efficient` and `data_reuploading` join `angle`,
+  `higher_order_angle` and `qaoa`; their VQC accuracies now lie between those
+  of `angle` and `qaoa`.
+- **Composite ranking**: the top four are unchanged; `hardware_efficient` 5
+  (from 6), `symmetry_inspired` 6 (from 5), `data_reuploading` 7 (from 8),
+  `cyclic_equivariant` 8 (from 7).
+- **Quantum against classical**: no encoding beats every baseline on any
+  dataset, as before. At least one baseline is significantly better than the
+  best encoding on `breast_cancer` and `moons`; on `circles`, where all three
+  comparisons were called significant, none is.
+- **Statistical comparison** (kernel, eight datasets): Friedman χ² = 41.1
+  (33.0 before); still only `basis` separates from `cyclic_equivariant`.
+- **Guide**: 6 of 160 `recommend_encoding` queries change: accuracy-first
+  queries for real hardware with up to 8 features return `hardware_efficient`
+  instead of `angle`. Their measured accuracies differ by 0.0003, far inside
+  either interval.
+- **Stage 6a.5** (hyperparameter sensitivity) is regenerated the same way. It
+  trains the folds of a grid cell together (`train_vqc_batch`), which gives the
+  classifier's results to rounding and takes 3 minutes instead of 8 hours.
+
+#### API
+- `compare_encodings_corrected` takes `n_folds`. Pass it for cross-validation
+  scores; without it the scores are taken as independent and compared with the
+  Wilcoxon test, as before. It accepts NaN for failed evaluations and reports
+  the `test` used and each pair's `n_scores`.
+
+### Added
+
+- `encoding_atlas.benchmark.corrected_resampled_ttest`,
+  `corrected_resampled_ci` and `corrected_standard_error`.
+- [Statistical Comparison](docs/concepts/statistical-comparison.md#within-one-dataset-cross-validation-scores-are-not-independent)
+  explains the correction and its calibration.
+- `experiments/cv_calibration.py`: measures false-positive rates and interval
+  coverage for tests on cross-validation scores.
+- `verify_stage7_results.py` recomputes the 4.9 and 7.4 tests from the raw
+  folds, independently of the pipeline.
+
 ### Changed
 
 #### The benchmark selects each encoding's feature range

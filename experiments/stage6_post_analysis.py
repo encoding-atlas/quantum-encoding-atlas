@@ -9,18 +9,18 @@ Analyses Performed
 1. **Per-encoding aggregation**: Collects per-fold accuracies across all runs
    and datasets, computes mean/std/CI for each encoding-dataset pair.
 
-2. **Pairwise statistical tests** (6a.6, 6b.6): Wilcoxon signed-rank tests
+2. **Pairwise statistical tests** (6a.6, 6b.6): corrected resampled t-tests
    between all encoding pairs on each dataset, with Holm-Bonferroni correction
    for family-wise error control.
 
 3. **Effect sizes** (6a.7): Cliff's delta for every significant pair, with
    Vargha-Delaney interpretation (negligible/small/medium/large).
 
-4. **Bootstrap confidence intervals** (6a.7): 95% bootstrap CI for each
-   encoding's mean accuracy on each dataset.
+4. **Confidence intervals** (6a.7): 95% CI for each encoding's mean accuracy
+   on each dataset, corrected for overlapping training sets.
 
 5. **VQC vs kernel comparison** (6b.7): Paired accuracy differences per
-   encoding per dataset, with Wilcoxon tests and Cliff's delta.
+   encoding per dataset, with corrected resampled t-tests and Cliff's delta.
 
 6. **Quantum vs classical comparison**: Per-dataset comparison between every
    quantum encoding and every classical baseline (SVM-RBF, Random Forest, MLP).
@@ -66,14 +66,14 @@ import numpy as np
 from numpy.typing import NDArray
 
 from experiments.statistical import (
-    bootstrap_ci,
-    cliffs_delta,
+    compare_cv_scores,
+    compare_to_baselines,
     compute_ci_metrics,
+    cv_score_matrix,
+    finite_scores,
     holm_bonferroni_correction,
-    interpret_cliffs_delta,
     kendall_tau,
     pairwise_comparisons,
-    wilcoxon_test,
 )
 from experiments.tradeoff import (
     ENTANGLING_ENCODINGS,
@@ -91,9 +91,7 @@ logger = logging.getLogger(__name__)
 # Constants
 # ---------------------------------------------------------------------------
 
-#: Minimum number of paired fold-level observations required to run a
-#: Wilcoxon signed-rank test.  With fewer observations the test has no
-#: statistical power and may raise errors.
+#: Minimum number of paired fold-level observations required to run a test.
 _MIN_PAIRED_SAMPLES: int = 5
 
 #: Significance level for hypothesis tests (before Holm-Bonferroni).
@@ -107,7 +105,7 @@ _SCHEMA_VERSION: str = "1.0"
 # Data structures
 # ---------------------------------------------------------------------------
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class EncodingDatasetProfile:
     """Aggregated metrics for one encoding on one dataset.
 
@@ -122,25 +120,24 @@ class EncodingDatasetProfile:
         Name of the dataset.
     paradigm : str
         Either ``"vqc"`` or ``"kernel"``.
-    fold_accuracies : tuple[float, ...]
-        Per-fold test accuracies across all runs.  For 10 runs × 5 folds
-        this is a length-50 tuple.
+    fold_accuracies : np.ndarray, shape (n_runs, n_folds)
+        Test accuracy of every run and fold, NaN where the fold failed.
     mean_accuracy : float
-        Mean of *fold_accuracies*.
+        Mean of the scored folds.
     std_accuracy : float
-        Sample standard deviation (ddof=1) of *fold_accuracies*.
+        Sample standard deviation (ddof=1) of the scored folds.
     ci_lower : float
-        Lower bound of the 95% bootstrap confidence interval.
+        Lower bound of the corrected 95% confidence interval.
     ci_upper : float
-        Upper bound of the 95% bootstrap confidence interval.
+        Upper bound of the corrected 95% confidence interval.
     n_observations : int
-        Length of *fold_accuracies*.
+        Number of scored folds.
     """
 
     encoding_name: str
     dataset: str
     paradigm: str
-    fold_accuracies: tuple[float, ...]
+    fold_accuracies: NDArray[np.float64]
     mean_accuracy: float
     std_accuracy: float
     ci_lower: float
@@ -161,7 +158,7 @@ class PairwiseResult:
     dataset : str
         Dataset on which the comparison was performed.
     p_value : float
-        Raw Wilcoxon signed-rank p-value.
+        Raw p-value of the corrected resampled t-test.
     significant : bool
         Whether the pair is significant after Holm-Bonferroni correction.
     cliffs_delta : float
@@ -240,7 +237,6 @@ class Stage6Report:
 def aggregate_profiles(
     results: list[dict[str, Any]],
     paradigm: str,
-    seed: int = 42,
 ) -> dict[str, dict[str, EncodingDatasetProfile]]:
     """Aggregate raw stage results into per-encoding, per-dataset profiles.
 
@@ -254,8 +250,6 @@ def aggregate_profiles(
         Successful result entries from :func:`load_stage_results`.
     paradigm : str
         ``"vqc"`` or ``"kernel"``.
-    seed : int
-        Seed passed to :func:`~experiments.statistical.bootstrap_ci`.
 
     Returns
     -------
@@ -282,23 +276,23 @@ def aggregate_profiles(
             if reg_name in profiles and ds_name in profiles[reg_name]:
                 continue
 
-            fold_accs = _extract_fold_accuracies(ds_result)
-            if not fold_accs:
+            fold_accs = cv_score_matrix(ds_result)
+            n_scored = finite_scores(fold_accs).size
+            if n_scored == 0:
                 continue
 
-            arr = np.array(fold_accs)
-            ci_metrics = compute_ci_metrics(arr, confidence=0.95, seed=seed)
+            ci_metrics = compute_ci_metrics(fold_accs)
 
             profile = EncodingDatasetProfile(
                 encoding_name=reg_name,
                 dataset=ds_name,
                 paradigm=paradigm,
-                fold_accuracies=tuple(fold_accs),
+                fold_accuracies=fold_accs,
                 mean_accuracy=ci_metrics["mean"],
                 std_accuracy=ci_metrics["std"],
                 ci_lower=ci_metrics["ci_lower"],
                 ci_upper=ci_metrics["ci_upper"],
-                n_observations=len(fold_accs),
+                n_observations=n_scored,
             )
 
             profiles.setdefault(reg_name, {})[ds_name] = profile
@@ -317,14 +311,13 @@ def run_pairwise_tests(
 ) -> dict[str, list[PairwiseResult]]:
     """Run pairwise statistical tests for all encoding pairs per dataset.
 
-    For each dataset, performs Wilcoxon signed-rank tests on all
+    For each dataset, performs corrected resampled t-tests on all
     ``C(n, 2)`` encoding pairs, applies Holm-Bonferroni correction, and
     computes Cliff's delta effect sizes.
 
-    Only encoding pairs that share the same dataset and have at least
-    :data:`_MIN_PAIRED_SAMPLES` observations each are compared.  The
-    comparison uses the minimum-length overlap of fold accuracies (all
-    encodings use the same CV folds, so this is typically all folds).
+    Only encodings with at least :data:`_MIN_PAIRED_SAMPLES` scored folds on
+    the dataset are compared. All encodings use the same splits; a fold that
+    failed for either encoding of a pair is left out of that pair.
 
     Parameters
     ----------
@@ -347,13 +340,13 @@ def run_pairwise_tests(
 
     for ds_name in sorted(datasets):
         # Gather encoding fold-accuracy arrays for this dataset.
-        scores: dict[str, NDArray[np.floating]] = {}
+        scores: dict[str, NDArray[np.float64]] = {}
         for enc_name, enc_profiles in profiles.items():
             if ds_name not in enc_profiles:
                 continue
             profile = enc_profiles[ds_name]
             if profile.n_observations >= _MIN_PAIRED_SAMPLES:
-                scores[enc_name] = np.array(profile.fold_accuracies)
+                scores[enc_name] = profile.fold_accuracies
 
         if len(scores) < 2:
             logger.debug(
@@ -395,9 +388,10 @@ def compare_vqc_vs_kernel(
     """Compare VQC and kernel accuracy for each encoding per dataset.
 
     For each encoding-dataset pair where both VQC and kernel data exist,
-    performs a Wilcoxon signed-rank test on the paired fold accuracies and
-    computes Cliff's delta.  Also computes per-dataset ranking agreement
-    via Kendall's tau.
+    performs a corrected resampled t-test on the paired fold accuracies
+    (both stages use the same splits) and computes Cliff's delta.
+    ``significant`` is after Holm-Bonferroni correction over the encodings of
+    a dataset.  Also computes per-dataset ranking agreement via Kendall's tau.
 
     Parameters
     ----------
@@ -432,25 +426,24 @@ def compare_vqc_vs_kernel(
             vqc_prof = vqc_profiles[enc_name][ds_name]
             ker_prof = kernel_profiles[enc_name][ds_name]
 
-            # Use minimum-length alignment for paired test.
-            n = min(vqc_prof.n_observations, ker_prof.n_observations)
-            if n < _MIN_PAIRED_SAMPLES:
+            # Run r uses the same splits in both stages, so the runs both
+            # stages have are paired even if one stage ran more of them.
+            n_runs = min(len(vqc_prof.fold_accuracies), len(ker_prof.fold_accuracies))
+            comparison = compare_cv_scores(
+                vqc_prof.fold_accuracies[:n_runs], ker_prof.fold_accuracies[:n_runs],
+            )
+            if comparison["n_pairs"] < _MIN_PAIRED_SAMPLES:
                 continue
-
-            vqc_folds = np.array(vqc_prof.fold_accuracies[:n])
-            ker_folds = np.array(ker_prof.fold_accuracies[:n])
-
-            _, p_val = wilcoxon_test(vqc_folds, ker_folds)
-            delta = cliffs_delta(vqc_folds, ker_folds)
+            delta = comparison["cliffs_delta"]
 
             enc_results[ds_name] = {
                 "vqc_mean": vqc_prof.mean_accuracy,
                 "kernel_mean": ker_prof.mean_accuracy,
                 "difference": vqc_prof.mean_accuracy - ker_prof.mean_accuracy,
-                "p_value": p_val,
-                "significant": p_val < alpha,
+                "p_value": comparison["p_value"],
+                "significant": False,  # updated after correction
                 "cliffs_delta": delta,
-                "effect_size": interpret_cliffs_delta(delta),
+                "effect_size": comparison["effect_size"],
                 "better_paradigm": (
                     "vqc" if delta > 0 else "kernel" if delta < 0 else "tie"
                 ),
@@ -459,6 +452,13 @@ def compare_vqc_vs_kernel(
 
         if enc_results:
             per_encoding[enc_name] = enc_results
+
+    # Holm-Bonferroni over the encodings compared on each dataset.
+    for ds_name in datasets_with_data:
+        tested = [res[ds_name] for res in per_encoding.values() if ds_name in res]
+        rejected = holm_bonferroni_correction([t["p_value"] for t in tested], alpha=alpha)
+        for entry, is_significant in zip(tested, rejected):
+            entry["significant"] = is_significant
 
     # Per-dataset ranking agreement (Kendall's tau).
     per_dataset: dict[str, Any] = {}
@@ -544,8 +544,10 @@ def compare_quantum_vs_classical(
     """Compare quantum VQC encodings against classical baselines.
 
     For each dataset, finds the best quantum encoding and compares it
-    against each classical baseline.  Also performs pairwise Wilcoxon
-    tests between every quantum encoding and every baseline.
+    against each classical baseline.  Every quantum encoding is tested against
+    every baseline and Holm-Bonferroni runs over that whole family, so the
+    reported comparisons of the best encoding account for having picked it on
+    the same scores.
 
     Parameters
     ----------
@@ -585,16 +587,26 @@ def compare_quantum_vs_classical(
                 best_enc_acc = prof.mean_accuracy
                 best_enc_name = enc_name
 
+        comparisons = compare_to_baselines(
+            {
+                enc_name: enc_ds[ds_name].fold_accuracies
+                for enc_name, enc_ds in vqc_profiles.items()
+                if ds_name in enc_ds
+            },
+            {
+                bl_name: bl_data["folds"][ds_name]
+                for bl_name, bl_data in baselines.items()
+                if ds_name in bl_data.get("folds", {})
+            },
+            alpha=alpha,
+        )
+
         # Comparison with each baseline.
         baseline_results: dict[str, Any] = {}
 
         for bl_name, bl_data in baselines.items():
             bl_acc_dict = bl_data.get("accuracy", {})
-            bl_folds_dict = bl_data.get("folds", {})
-
             bl_mean = bl_acc_dict.get(ds_name)
-            bl_folds = bl_folds_dict.get(ds_name, [])
-
             if bl_mean is None:
                 continue
 
@@ -605,20 +617,11 @@ def compare_quantum_vs_classical(
                 "difference": best_enc_acc - bl_mean,
             }
 
-            # Paired test (if best quantum has folds and baseline has folds).
-            if best_enc_name is not None and bl_folds:
-                best_prof = vqc_profiles[best_enc_name].get(ds_name)
-                if best_prof is not None:
-                    n = min(best_prof.n_observations, len(bl_folds))
-                    if n >= _MIN_PAIRED_SAMPLES:
-                        q_arr = np.array(best_prof.fold_accuracies[:n])
-                        bl_arr = np.array(bl_folds[:n])
-                        _, p_val = wilcoxon_test(q_arr, bl_arr)
-                        delta = cliffs_delta(q_arr, bl_arr)
-                        comparison["p_value"] = p_val
-                        comparison["significant"] = p_val < alpha
-                        comparison["cliffs_delta"] = delta
-                        comparison["effect_size"] = interpret_cliffs_delta(delta)
+            paired = comparisons.get((best_enc_name or "", bl_name))
+            if paired is not None and paired["n_pairs"] >= _MIN_PAIRED_SAMPLES:
+                comparison.update(
+                    {k: paired[k] for k in ("p_value", "significant", "cliffs_delta", "effect_size")}
+                )
 
             winner = (
                 "quantum" if comparison["difference"] > 0
@@ -835,7 +838,6 @@ def run_stage6_post_analysis(
     output_dir: str,
     *,
     alpha: float = _ALPHA,
-    seed: int = 42,
 ) -> Stage6Report:
     """Execute the complete Stage 6 post-analysis pipeline.
 
@@ -853,8 +855,6 @@ def run_stage6_post_analysis(
         Directory for writing analysis outputs.
     alpha : float
         Significance level for hypothesis tests (default 0.05).
-    seed : int
-        Random seed for bootstrap CI computation (default 42).
 
     Returns
     -------
@@ -886,12 +886,12 @@ def run_stage6_post_analysis(
     # 1. Aggregate profiles.
     logger.info("Aggregating VQC profiles...")
     report.vqc_profiles = aggregate_profiles(
-        vqc_results, paradigm="vqc", seed=seed,
+        vqc_results, paradigm="vqc",
     )
 
     logger.info("Aggregating kernel profiles...")
     report.kernel_profiles = aggregate_profiles(
-        kernel_results, paradigm="kernel", seed=seed,
+        kernel_results, paradigm="kernel",
     )
 
     # 2. Pairwise statistical tests (6a.6, 6b.6).
@@ -988,12 +988,6 @@ def main(argv: list[str] | None = None) -> int:
         help="Significance level (default: 0.05).",
     )
     parser.add_argument(
-        "--seed",
-        type=int,
-        default=42,
-        help="Random seed for bootstrap CI (default: 42).",
-    )
-    parser.add_argument(
         "--log-level",
         default="INFO",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -1014,7 +1008,6 @@ def main(argv: list[str] | None = None) -> int:
             kernel_dir=args.kernel_dir,
             output_dir=args.output_dir,
             alpha=args.alpha,
-            seed=args.seed,
         )
 
         # Print a short summary to stdout.
@@ -1061,31 +1054,6 @@ def main(argv: list[str] | None = None) -> int:
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
-
-def _extract_fold_accuracies(dataset_result: dict[str, Any]) -> list[float]:
-    """Extract a flat list of per-fold test accuracies from a dataset result.
-
-    Iterates over all runs and folds, collecting ``test_accuracy`` values
-    from non-failed folds.
-
-    Parameters
-    ----------
-    dataset_result : dict[str, Any]
-        A single dataset entry from a VQC or kernel result dict.
-
-    Returns
-    -------
-    list[float]
-        Per-fold test accuracies.  Empty if no valid folds found.
-    """
-    accuracies: list[float] = []
-    for run in dataset_result.get("runs", []):
-        for fold in run.get("folds", []):
-            acc = fold.get("test_accuracy")
-            if acc is not None and fold.get("status") != "failed":
-                accuracies.append(float(acc))
-    return accuracies
-
 
 def _rank_values(values: list[float], *, descending: bool = True) -> list[int]:
     """Assign integer ranks to a list of values.

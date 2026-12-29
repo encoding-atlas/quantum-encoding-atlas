@@ -12,13 +12,14 @@ your own ``(X, y)``, and train only the ones that score well.
 Read the ranking as a shortlist, not an oracle
 ----------------------------------------------
 On the benchmark's eight datasets at ``[0, 2*pi]``, taking the single
-highest-alignment encoding scores 0.957 mean kernel accuracy against an
+highest-alignment encoding scores 0.959 mean kernel accuracy against an
 oracle's 0.971 — but simply always choosing ``angle`` scores 0.956, so the
 *top-1* pick is not meaningfully better than that default. Taking the **top
-three** reaches 0.970, cutting the regret against the oracle about thirty-fold
-while training three encodings instead of sixteen. With each encoding at the
-range the benchmark selected for it, accuracies bunch together (a random pick
-scores 0.953) and the shortlist still reaches 0.973 against an oracle's 0.979.
+three** also reaches 0.971, cutting the regret against the oracle from 0.012 to
+0.0002 while training three encodings instead of sixteen. With each encoding at
+the range the benchmark selected for it, accuracies bunch together (a random
+pick scores 0.954) and the shortlist still reaches 0.972 against an oracle's
+0.980.
 
 Screening is therefore worth it for the shortlist and for adapting to data the
 defaults do not suit, not as a way to skip the search entirely. That is also

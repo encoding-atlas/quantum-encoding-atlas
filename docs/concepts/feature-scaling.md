@@ -82,7 +82,7 @@ from encoding_atlas.atlas import scaling_sensitive_encodings
 
 The empirical pipeline used to scale every dataset into $[0, 2\pi]$ before any split, so its accuracy columns ranked encodings partly by how well that one range happened to suit them. Stages 6a (VQC) and 6b (quantum kernel) now treat the range as a hyperparameter and select it by **nested cross-validation**, as a classical model's bandwidth would be selected:
 
-1. The outer folds are the stage's five stratified folds. Inside each outer training set, three stratified inner folds score each candidate range in `DEFAULT_FEATURE_RANGES` — $[0, \pi/4]$, $[0, \pi/2]$, $[0, \pi]$, $[0, 2\pi]$.
+1. The outer folds are the stage's five stratified folds, repeated ten times with a new split each time. Inside each outer training set, three stratified inner folds score each candidate range in `DEFAULT_FEATURE_RANGES` — $[0, \pi/4]$, $[0, \pi/2]$, $[0, \pi]$, $[0, 2\pi]$.
 2. The range with the best mean inner validation accuracy is selected (ties go to the wider range, so selection leaves $[0, 2\pi]$ only on evidence), and the model refitted on the outer training set at that range is scored on the outer test fold — which plays no part in the choice.
 3. Every transform — the PCA projection of the real-world datasets and the min-max scaling — is fitted on the training rows of the split it serves.
 
@@ -92,11 +92,11 @@ What selection changed, on the atlas's 16 encodings:
 
 | | VQC | Quantum kernel |
 |:---|---:|---:|
-| Mean accuracy gain over $[0, 2\pi]$ | +18.6 points | +13.8 points |
-| Kendall τ, selected vs $[0, 2\pi]$ ranking | 0.18 (p = 0.35) | 0.12 (p = 0.53) |
+| Mean accuracy gain over $[0, 2\pi]$ | +18.6 points | +13.9 points |
+| Kendall τ, selected vs $[0, 2\pi]$ ranking | 0.20 (p = 0.31) | 0.07 (p = 0.72) |
 | Encodings whose most-selected range is not $[0, 2\pi]$ | 14 | 15 |
 
-The largest gains are exactly where the scan below predicts them: `iqp` rises from 0.540 to 0.918 VQC accuracy, `higher_order_angle` from 0.502 to 0.858, `basis` from 0.578 to 0.864. With the range selected, the ranking that $[0, 2\pi]$ produced barely survives.
+The largest gains are exactly where the scan below predicts them: `iqp` rises from 0.536 to 0.917 VQC accuracy, `higher_order_angle` from 0.509 to 0.856, `basis` from 0.577 to 0.859. With the range selected, the ranking that $[0, 2\pi]$ produced barely survives.
 
 The atlas records, for every encoding, the range its headline circuit selected most often — its *operating range* — and measures expressibility, entanglement and trainability **at that range**, so each property describes the regime its accuracy came from. Noise resilience is the exception: it is a ratio of capped expressibilities, which degenerates at narrow ranges, so it is compared at $[0, 2\pi]$ for every encoding. Every input-dependent quantity is also published at $[0, 2\pi]$ under a `_reference` name:
 
@@ -105,8 +105,8 @@ from encoding_atlas.atlas import atlas_metadata, get_encoding_profile
 
 iqp = get_encoding_profile("iqp")
 iqp.feature_range                          # (0.0, 0.785...) — [0, π/4]
-iqp.metric("vqc_accuracy")                 # selected range: 0.918
-iqp.metric("vqc_accuracy_reference")       # [0, 2π]: 0.540
+iqp.metric("vqc_accuracy")                 # selected range: 0.917
+iqp.metric("vqc_accuracy_reference")       # [0, 2π]: 0.536
 atlas_metadata()["feature_range_protocol"]["candidate_ranges"]
 ```
 
@@ -127,7 +127,7 @@ The scan answers it by recomputing the correlation at each range, with expressib
 
 **The sign reverses.** At the reference range the association is negative and significant, reproducing the direction the study reports. At $[0, \pi/2]$ it is positive and more significant.
 
-The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.76 (p = 0.005, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.
+The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.69 (p = 0.013, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.
 
 ```python
 from encoding_atlas.atlas import expressibility_accuracy_correlation

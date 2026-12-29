@@ -118,7 +118,7 @@ The ranking key is the centered kernel-target alignment, which the benchmark
 found tracks kernel accuracy closely at a fixed feature range (Spearman ρ = 0.91
 across encodings and datasets at `[0, 2π]`). **Treat the result as a shortlist,
 not an oracle**: on the benchmark's eight datasets the top-3 shortlist lands
-within 0.001 of the best achievable accuracy, while the single top pick (0.957)
+within 0.001 of the best achievable accuracy, while the single top pick (0.959)
 is no better than simply always choosing `angle` (0.956). Screening buys you a
 3-encoding shortlist instead of 16, and adapts when your data doesn't resemble
 the benchmark's.
@@ -176,7 +176,7 @@ from encoding_atlas.atlas import get_encoding_profile, rank_encodings, pareto_fr
 
 # Measured profile of a single encoding
 angle = get_encoding_profile("angle")
-print(angle.rank, round(angle.metric("kernel_accuracy"), 3))   # 1 0.962
+print(angle.rank, round(angle.metric("kernel_accuracy"), 3))   # 1 0.963
 print(angle.feature_range)   # (0.0, 3.14159...): the range it was benchmarked at
 
 # Rank encodings by any measured metric
@@ -189,17 +189,20 @@ print([p.name for p in rank_encodings(by="kernel_accuracy_reference", limit=3)])
 
 # The Pareto-optimal set across accuracy, depth, trainability, and noise
 print(sorted(p.name for p in pareto_front()))
-# ['angle', 'higher_order_angle', 'qaoa']
+# ['angle', 'data_reuploading', 'hardware_efficient', 'higher_order_angle', 'qaoa']
 ```
 
 Accuracies come from nested cross-validation in which each encoding's feature
 range is selected on inner folds, and the input-dependent properties are
 measured at the range selected. Selecting the range reorders the encodings
 almost completely: the entangling feature maps the full period ranked last
-(IQP, ZZ, Pauli, Hamiltonian) reach 0.963–0.969 kernel accuracy once their
+(IQP, ZZ, Pauli, Hamiltonian) reach 0.964–0.972 kernel accuracy once their
 features are scaled into `[0, π/4]` or `[0, π/2]`. On the four objectives,
-`angle` (depth 1), `higher_order_angle` and `qaoa` are Pareto-optimal; `angle`
-tops the composite ranking. See
+`angle` and `higher_order_angle` (depth 1), `hardware_efficient`,
+`data_reuploading` and `qaoa` are Pareto-optimal; `angle` tops the composite
+ranking. The cross-validation is repeated ten times with independent splits, and
+the 95% intervals in `profile.metrics["vqc_ci"]` and `["kernel_ci"]` are
+[corrected for the overlap between folds](https://encoding-atlas.github.io/quantum-encoding-atlas/concepts/statistical-comparison/#within-one-dataset-cross-validation-scores-are-not-independent). See
 [Feature Scaling](https://encoding-atlas.github.io/quantum-encoding-atlas/concepts/feature-scaling/#how-the-benchmark-selects-the-range).
 
 ### Benchmark encodings on your own data
@@ -222,7 +225,7 @@ bench = EncodingBenchmark(
     seed=0,
 )
 results = bench.run()
-stats = bench.statistical_tests()   # Wilcoxon + Holm–Bonferroni + Cliff's delta
+stats = bench.statistical_tests()   # corrected resampled t + Holm–Bonferroni + Cliff's delta
 
 # ...or evaluate a single encoding on your own (X, y)
 report = evaluate_encoding(AngleEncoding(n_features=2), X, y, method="kernel")

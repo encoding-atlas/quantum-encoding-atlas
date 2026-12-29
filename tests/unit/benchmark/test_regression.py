@@ -311,12 +311,12 @@ class TestEvaluateEncodingRegression:
         from encoding_atlas.benchmark.runner import _summarize
 
         negative = [-0.8, -0.5, -1.2, -0.3]
-        unbounded = _summarize(negative, bounded=False)
+        unbounded = _summarize(negative, n_folds=4, bounded=False)
         assert unbounded["mean"] < 0.0
         assert unbounded["ci_low"] < 0.0  # not clamped to 0.0
 
         # The bounded (accuracy) summary still clips into [0, 1].
-        bounded = _summarize([0.98, 0.99, 1.0], bounded=True)
+        bounded = _summarize([0.98, 0.99, 1.0], n_folds=3, bounded=True)
         assert bounded["ci_high"] <= 1.0
         assert bounded["ci_low"] >= 0.0
 

@@ -429,7 +429,12 @@ def _feature_range_protocol(
     params = (effective or {}).get("analysis_params", {})
     if "feature_ranges" not in params:
         return None
-    from experiments.classification import PREPROCESSING_RULE, SELECTION_RULE
+    from experiments.classification import (
+        INTERVAL_RULE,
+        PREPROCESSING_RULE,
+        REPETITION_RULE,
+        SELECTION_RULE,
+    )
     from experiments.nested_cv import (
         DEFAULT_INNER_FOLDS,
         REFERENCE_RANGE,
@@ -440,14 +445,21 @@ def _feature_range_protocol(
     return {
         "candidate_ranges": [list(r) for r in normalize_feature_ranges(params["feature_ranges"])],
         "reference_range": list(REFERENCE_RANGE),
+        "n_runs": params.get("n_runs"),
         "n_outer_folds": params.get("n_folds"),
         "n_inner_folds": params.get("n_inner_folds", DEFAULT_INNER_FOLDS),
         "selection": SELECTION_RULE,
         "preprocessing": PREPROCESSING_RULE,
+        "repetition": REPETITION_RULE,
+        "interval": INTERVAL_RULE,
+        "accuracy_intervals": (
+            "vqc_ci and kernel_ci are 95% intervals of the accuracy averaged over "
+            "the encoding's benchmark datasets, treated as a fixed set"
+        ),
         "operating_range": (
             "the range Stage 6a selected most often for the encoding's headline "
-            "circuit; expressibility, entanglement, trainability and noise "
-            "resilience are measured at it"
+            "circuit; expressibility, entanglement and trainability are measured "
+            "at it, noise resilience at the reference range"
         ),
         "kendall_tau_selected_vs_reference": {
             stage: info.get("kendall_tau_selected_vs_reference")

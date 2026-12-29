@@ -235,13 +235,17 @@ dataset — the training-free predictor of kernel accuracy. See
 
 Evaluate encodings on classification tasks with variational quantum classifiers
 and quantum-kernel SVMs, paired stratified cross-validation, classical
-baselines, and statistical comparison (Wilcoxon + Holm–Bonferroni + Cliff's
-delta for a single dataset; Friedman + Nemenyi across a suite of them).
+baselines, and statistical comparison (corrected resampled *t*-test +
+Holm–Bonferroni + Cliff's delta for a single dataset; Friedman + Nemenyi across
+a suite of them).
 
 For comparing many encodings over many datasets, see
 [Statistical Comparison](../concepts/statistical-comparison.md): all-pairs
 Wilcoxon has *zero* power at that scale, and `compare_over_datasets` implements
-the Demšar (2006) procedure that replaces it.
+the Demšar (2006) procedure that replaces it. Within one dataset, the scores of
+repeated cross-validation overlap, and
+[treating them as independent](../concepts/statistical-comparison.md#within-one-dataset-cross-validation-scores-are-not-independent)
+reports differences that are not there.
 
 All four estimators follow scikit-learn's estimator contract, so they compose
 with `cross_val_score`, `GridSearchCV`, `Pipeline`, `VotingClassifier` and
@@ -375,6 +379,18 @@ and an unmeasured value must not share a substitute.
       show_root_heading: true
 
 ::: encoding_atlas.benchmark.compare_encodings_corrected
+    options:
+      show_root_heading: true
+
+::: encoding_atlas.benchmark.corrected_resampled_ttest
+    options:
+      show_root_heading: true
+
+::: encoding_atlas.benchmark.corrected_resampled_ci
+    options:
+      show_root_heading: true
+
+::: encoding_atlas.benchmark.corrected_standard_error
     options:
       show_root_heading: true
 

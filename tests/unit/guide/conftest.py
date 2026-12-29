@@ -27,8 +27,9 @@ ALL_ENCODING_NAMES: list[str] = sorted(ENCODING_RULES.keys())
 # primary-reachable for general-purpose queries: ``iqp``, ``zz_feature_map``,
 # and ``hardware_efficient``. For every priority, another general-purpose
 # encoding scores higher on the measured axis or on the rule base, so the guide
-# does not return them as the single best pick (the one exception, trainability
-# with a single feature, is documented in ``decision_tree``). They remain
+# does not return them as the single best pick on a simulator (trainability with
+# a single feature is the exception). On real hardware ``hardware_efficient``
+# leads for accuracy; ``decision_tree`` documents both cases. They remain
 # discoverable via ``get_matching_encodings`` and surface as alternatives — see
 # ``DOMINATED_ENCODINGS`` and the dedicated tests.
 
@@ -48,8 +49,9 @@ ENCODING_TRIGGER_PARAMS: dict[str, dict] = {
     "swap_equivariant": dict(n_features=4, symmetry="permutation_pairs"),
 }
 
-# Benchmark-dominated encodings: never a primary recommendation, but still
-# present in the rule base and reachable via ``get_matching_encodings``.
+# Benchmark-dominated encodings: not a primary recommendation in the
+# recommender's default context, but still present in the rule base and
+# reachable via ``get_matching_encodings``.
 DOMINATED_ENCODINGS: frozenset[str] = frozenset(
     {"iqp", "zz_feature_map", "hardware_efficient"}
 )

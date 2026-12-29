@@ -170,6 +170,22 @@ class TestSeeds:
         assert len(seeds) == 40
         assert config.inner_cv_seed(3, 0) == config.cv_fold_seed(3) + 1000
 
+    def test_every_run_has_its_own_outer_and_inner_splits(self, config) -> None:
+        outer = {config.cv_fold_seed(d, r) for d in range(8) for r in range(20)}
+        inner = {
+            config.inner_cv_seed(d, o, r)
+            for d in range(8)
+            for o in range(10)
+            for r in range(20)
+        }
+        assert len(outer) == 8 * 20
+        assert len(inner) == 8 * 10 * 20
+        assert not outer & inner
+
+    def test_run_zero_keeps_the_seeds_of_earlier_results(self, config) -> None:
+        assert config.cv_fold_seed(3) == config.cv_fold_seed(3, 0) == 45
+        assert config.inner_cv_seed(3, 1) == config.inner_cv_seed(3, 1, 0) == 2045
+
     def test_inner_init_seeds_never_collide_with_outer_seeds(self, config) -> None:
         outer = {
             config.fold_init_seed(config.vqc_run_seed(e, d, r), f)

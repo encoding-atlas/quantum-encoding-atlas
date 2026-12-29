@@ -8,7 +8,8 @@ against saved Stage 7 outputs to verify correctness.
 Verifications performed:
   - Spearman correlations (7.1, 7.2, 7.3, 4.4)
   - Partial Spearman via rank residuals (7.2)
-  - Mann-Whitney U test (7.4, 4.3/H5)
+  - Mann-Whitney U test (4.3/H5)
+  - Corrected resampled t-tests and Holm-Bonferroni (4.9, 7.4/H2)
   - Kendall tau (7.6)
   - Pareto front dominance (7.7)
   - Weighted ranking scores (7.9)
@@ -703,6 +704,88 @@ def verify_cliffs_delta_4_9(saved: dict, suite: VerificationSuite) -> None:
         suite.check_bool("no pairs found", True, "all datasets empty")
 
 
+def _corrected_t_pvalue(difference: np.ndarray) -> float:
+    """Nadeau-Bengio corrected t-test of a (runs, folds) difference matrix.
+
+    Written out from the formula, independently of the library: variance
+    factor 1/J + n_test/n_train with n_test/n_train = 1/(folds - 1).
+    """
+    d = difference[~np.isnan(difference)]
+    if d.size < 2 or np.all(d == 0):
+        return 1.0
+    variance = float(((d - d.mean()) ** 2).sum() / (d.size - 1))
+    if np.all(d == d[0]):
+        return 0.0
+    t = d.mean() / np.sqrt(variance * (1 / d.size + 1 / (difference.shape[1] - 1)))
+    return float(2 * (1 - sp_stats.t.cdf(abs(t), d.size - 1)))
+
+
+def _holm_rejections(p_values: list[float], alpha: float = 0.05) -> int:
+    """Number of hypotheses Holm-Bonferroni rejects."""
+    rejected = 0
+    for k, p in enumerate(sorted(p_values)):
+        if p >= alpha / (len(p_values) - k):
+            break
+        rejected += 1
+    return rejected
+
+
+def verify_pairwise_4_9(profiles: dict, saved: dict, suite: VerificationSuite) -> None:
+    """Verify 4.9: every pairwise p-value and the Holm-Bonferroni counts."""
+    suite.section("4.9 Pairwise tests (corrected resampled t)")
+    for paradigm in ("vqc", "kernel"):
+        per_dataset = saved.get("4.9", {}).get(paradigm, {}).get("per_dataset", {})
+        for ds, data in per_dataset.items():
+            recomputed = [
+                _corrected_t_pvalue(
+                    profiles[pair["method_a"]][f"{paradigm}_folds"][ds]
+                    - profiles[pair["method_b"]][f"{paradigm}_folds"][ds]
+                )
+                for pair in data["pairs"]
+            ]
+            deviation = max(
+                abs(pair["p_value"] - p) for pair, p in zip(data["pairs"], recomputed)
+            )
+            suite.check_bool(
+                f"{paradigm}/{ds}: {len(recomputed)} p-values",
+                deviation <= ABS_TOL,
+                f"largest deviation {deviation:.2e}",
+            )
+            suite.check_equal(
+                f"{paradigm}/{ds}: significant pairs",
+                data["n_significant"],
+                _holm_rejections(recomputed),
+            )
+
+
+def verify_groups_7_4(profiles: dict, saved: dict, suite: VerificationSuite) -> None:
+    """Verify 7.4/H2: per-fold group means compared with the corrected t-test."""
+    suite.section("7.4 Equivariant vs General [H2] (corrected resampled t)")
+    matching = {
+        "circles": {"so2_equivariant"},
+        "xor": {"swap_equivariant", "cyclic_equivariant"},
+    }
+    every_equivariant = {"so2_equivariant", "swap_equivariant", "cyclic_equivariant"}
+    result = saved.get("7.4", {})
+    for section in ("symmetric_datasets", "non_symmetric_datasets"):
+        for ds, data in result.get(section, {}).items():
+            if data.get("p_value") is None:
+                continue
+            scores = {
+                name: p["vqc_folds"][ds]
+                for name, p in profiles.items()
+                if ds in (p.get("vqc_folds") or {})
+            }
+            chosen = matching.get(ds, every_equivariant)
+            group = [m for name, m in scores.items() if name in chosen]
+            rest = [m for name, m in scores.items() if name not in chosen]
+            difference = sum(group) / len(group) - sum(rest) / len(rest)
+            suite.check_close(f"{ds}: p_value", data["p_value"], _corrected_t_pvalue(difference))
+            suite.check_close(
+                f"{ds}: mean difference", data["mean_difference"], float(np.nanmean(difference))
+            )
+
+
 def verify_hypothesis_verdicts(
     saved: dict, outputs: dict, suite: VerificationSuite,
 ) -> None:
@@ -781,7 +864,8 @@ def verify_hypothesis_verdicts(
     n_pairs = h3_test.get("total_pairs") or len(r_4_2.get("matched_pairs", []))
 
     if positive_pairs is not None and n_pairs is not None and n_pairs >= 4:
-        if positive_pairs >= 3 and (wilcoxon_p or 1.0) < 0.05:
+        mean_diff = float(np.mean([mp["diff"] for mp in r_4_2["matched_pairs"]]))
+        if positive_pairs >= 3 and wilcoxon_p < 0.05 and mean_diff > 0:
             h3_expected = "supported"
         elif positive_pairs <= 1:
             h3_expected = "refuted"
@@ -923,6 +1007,8 @@ def main() -> int:
     verify_7_9(profiles, saved, suite)
     verify_kta_4_4(profiles, saved, suite)
     verify_cliffs_delta_4_9(saved, suite)
+    verify_pairwise_4_9(profiles, saved, suite)
+    verify_groups_7_4(profiles, saved, suite)
     verify_hypothesis_verdicts(saved, outputs, suite)
 
     # ── 3. Report ─────────────────────────────────────────────

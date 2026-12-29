@@ -1084,6 +1084,26 @@ class TestEvidenceBasedBehaviour:
             rec = recommend_encoding(n_features=n_features, priority="accuracy")
             assert rec.encoding_name != dominated
 
+    @pytest.mark.parametrize("n_features", [2, 4, 8])
+    def test_hardware_accuracy_pick_is_level_with_its_alternative(
+        self, n_features: int
+    ) -> None:
+        """On real hardware two shallow encodings lead for accuracy, and the
+        benchmark cannot tell them apart: each one's measured accuracy lies in
+        the other's interval. Whichever ranks first, the other must be offered
+        as the first alternative."""
+        from encoding_atlas.atlas import get_encoding_profile
+
+        rec = recommend_encoding(
+            n_features=n_features, priority="accuracy", hardware="ibm"
+        )
+        pair = (rec.encoding_name, rec.alternatives[0])
+        assert set(pair) == {"angle", "hardware_efficient"}
+        first, second = (get_encoding_profile(name) for name in pair)
+        for one, other in ((first, second), (second, first)):
+            low, high = other.metrics["kernel_ci"]
+            assert low < one.metric("kernel_accuracy") < high
+
     @pytest.mark.parametrize("dominated", sorted(DOMINATED_ENCODINGS))
     def test_dominated_still_discoverable_via_matching(self, dominated: str) -> None:
         """Dominated encodings remain reachable through get_matching_encodings."""

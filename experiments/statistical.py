@@ -3,31 +3,51 @@
 This module provides statistical tools for rigorous analysis of experiment
 results, including:
 
-- Hypothesis testing (Wilcoxon signed-rank test)
+- Inference from repeated cross-validation (corrected resampled t-test and
+  confidence interval)
+- Hypothesis tests for independent samples (Wilcoxon signed-rank, Mann-Whitney)
 - Multiple comparison correction (Holm-Bonferroni)
 - Effect size estimation (Cliff's delta)
-- Confidence intervals (bootstrap)
 
 These tools implement the Statistical Analysis Protocol specified in
 the Phase 4 experiment plan.
 
 Statistical Analysis Protocol
 -----------------------------
-1. Cross-validation: 5-fold stratified CV (not single train/test split)
-2. Paired tests: Wilcoxon signed-rank for paired fold comparisons
+1. Cross-validation: repeated stratified 5-fold CV, every run with its own split
+2. Paired tests: corrected resampled t-test (Nadeau and Bengio, 2003) on the
+   scores of the shared (run, fold) splits
 3. Correction: Holm-Bonferroni for multiple comparisons
 4. Effect sizes: Cliff's delta with standard thresholds
-5. Uncertainty: 95% bootstrap confidence intervals
+5. Uncertainty: 95% confidence intervals with the same variance correction
+
+Scores of a repeated cross-validation are not independent: they come from one
+dataset, and any two folds share most of their training rows. Functions that
+take them therefore require a ``(n_runs, n_folds)`` score matrix, which carries
+the fold count the correction needs and keeps the scores of two methods paired
+when a fold failed (its entry is NaN). The correction itself is the library's
+(:mod:`encoding_atlas.benchmark.statistical`), so the published atlas and
+:class:`encoding_atlas.benchmark.EncodingBenchmark` report the same statistics.
+:func:`wilcoxon_test` and :func:`mann_whitney_test` are for independent
+samples, such as one value per encoding.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Tuple, List
+import math
+from collections.abc import Mapping, Sequence
+from typing import Any, List, Tuple
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy import stats
+
+from encoding_atlas.benchmark.statistical import (
+    corrected_resampled_ci,
+    corrected_resampled_ttest,
+    corrected_standard_error,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,15 +64,16 @@ def wilcoxon_test(
     """Perform paired Wilcoxon signed-rank test.
 
     Tests whether there is a significant difference between two sets of
-    paired scores (e.g., accuracies across folds).
+    paired scores. The pairs must be independent (e.g., one per
+    configuration); compare cross-validation folds with
+    :func:`compare_cv_scores`.
 
     Parameters
     ----------
     scores_a : array-like
-        Scores from method A (e.g., encoding 1 accuracies per fold).
+        Scores from method A.
     scores_b : array-like
-        Scores from method B (e.g., encoding 2 accuracies per fold).
-        Must have the same length as scores_a.
+        Scores from method B. Must have the same length as scores_a.
 
     Returns
     -------
@@ -63,7 +84,7 @@ def wilcoxon_test(
 
     Notes
     -----
-    - Requires paired samples (same folds for both methods)
+    - Requires independent pairs
     - Non-parametric: doesn't assume normal distribution
     - Use Holm-Bonferroni correction when doing multiple comparisons
 
@@ -315,136 +336,211 @@ def interpret_cliffs_delta(delta: float) -> str:
 
 
 # =============================================================================
-# Confidence Intervals
+# Inference From Repeated Cross-Validation
 # =============================================================================
 
 
-def bootstrap_ci(
-    scores: NDArray[np.floating],
-    confidence: float = 0.95,
-    n_bootstrap: int = 10000,
-    seed: int = 42,
-) -> Tuple[float, float]:
-    """Compute bootstrap confidence interval for the mean.
-
-    Uses the percentile method to estimate the confidence interval
-    for the population mean from a sample.
+def cv_score_matrix(dataset_result: Mapping[str, Any]) -> NDArray[np.float64]:
+    """Per-fold test accuracies of a Stage 6 dataset result.
 
     Parameters
     ----------
-    scores : array-like
-        Sample of scores.
-    confidence : float, default=0.95
-        Confidence level (e.g., 0.95 for 95% CI).
-    n_bootstrap : int, default=10000
-        Number of bootstrap resamples.
-    seed : int, default=42
-        Random seed for reproducibility.
+    dataset_result : mapping
+        One dataset's entry of a Stage 6a or 6b result.
 
     Returns
     -------
-    lower : float
-        Lower bound of the confidence interval.
-    upper : float
-        Upper bound of the confidence interval.
+    np.ndarray, shape (n_runs, n_folds)
+        Accuracy of every (run, fold), NaN where the fold failed.
 
-    Notes
-    -----
-    The percentile method:
-    1. Resample with replacement n_bootstrap times
-    2. Compute mean of each resample
-    3. Take α/2 and 1-α/2 percentiles as CI bounds
-
-    For 95% CI: lower = 2.5th percentile, upper = 97.5th percentile
-
-    Examples
-    --------
-    >>> scores = np.array([0.85, 0.87, 0.84, 0.86, 0.88])
-    >>> lower, upper = bootstrap_ci(scores, confidence=0.95)
+    Raises
+    ------
+    ValueError
+        If two runs record the same ``cv_fold_seed``. Such results repeat one
+        split, so their runs are not repetitions of the cross-validation and
+        no interval or test computed from them is valid.
     """
-    scores = np.asarray(scores)
-    n = len(scores)
-
-    if n == 0:
-        return np.nan, np.nan
-
-    if n == 1:
-        return float(scores[0]), float(scores[0])
-
-    rng = np.random.default_rng(seed)
-
-    # Bootstrap resampling
-    bootstrap_means = []
-    for _ in range(n_bootstrap):
-        sample = rng.choice(scores, size=n, replace=True)
-        bootstrap_means.append(np.mean(sample))
-
-    bootstrap_means = np.array(bootstrap_means)
-
-    # Percentile confidence interval
-    lower_percentile = (1 - confidence) / 2 * 100
-    upper_percentile = (1 + confidence) / 2 * 100
-
-    lower = float(np.percentile(bootstrap_means, lower_percentile))
-    upper = float(np.percentile(bootstrap_means, upper_percentile))
-
-    return lower, upper
+    runs = dataset_result.get("runs", [])
+    seeds = [run["cv_fold_seed"] for run in runs if run.get("cv_fold_seed") is not None]
+    if len(set(seeds)) < len(seeds):
+        raise ValueError(
+            "Runs share a cross-validation split (repeated cv_fold_seed). These "
+            "results predate independent splits per run; regenerate Stage 6."
+        )
+    n_folds = max((len(run.get("folds", [])) for run in runs), default=0)
+    matrix = np.full((len(runs), n_folds), np.nan)
+    for i, run in enumerate(runs):
+        for j, fold in enumerate(run.get("folds", [])):
+            accuracy = fold.get("test_accuracy")
+            if accuracy is not None and fold.get("status") != "failed":
+                matrix[i, j] = float(accuracy)
+    return matrix
 
 
-def compute_ci_metrics(
-    scores: NDArray[np.floating],
-    confidence: float = 0.95,
-    n_bootstrap: int = 10000,
-    seed: int = 42,
-) -> dict[str, float]:
-    """Compute mean, std, and confidence interval for a set of scores.
+def _as_score_matrix(scores: Any) -> NDArray[np.float64]:
+    matrix = np.asarray(scores, dtype=np.float64)
+    if matrix.ndim != 2:
+        raise ValueError(
+            f"Cross-validation scores must have shape (n_runs, n_folds), got {matrix.shape}"
+        )
+    return matrix
 
-    Convenience function that computes all relevant statistics.
+
+def finite_scores(scores: Any) -> NDArray[np.float64]:
+    """The scores of a ``(n_runs, n_folds)`` matrix without failed folds."""
+    matrix = _as_score_matrix(scores)
+    return matrix[np.isfinite(matrix)]
+
+
+def compute_ci_metrics(scores: Any, confidence: float = 0.95) -> dict[str, float]:
+    """Mean, standard deviation and confidence interval of an accuracy.
 
     Parameters
     ----------
-    scores : array-like
-        Sample of scores.
+    scores : array-like, shape (n_runs, n_folds)
+        Cross-validation accuracies; NaN marks a failed fold.
     confidence : float, default=0.95
-        Confidence level.
-    n_bootstrap : int, default=10000
-        Number of bootstrap resamples for CI.
-    seed : int, default=42
-        Random seed.
+        Nominal coverage of the interval.
 
     Returns
     -------
     dict
-        Dictionary with keys:
-        - 'mean': float
-        - 'std': float
-        - 'ci_lower': float
-        - 'ci_upper': float
+        ``mean``, ``std`` (over scores, ddof=1), ``ci_lower`` and ``ci_upper``
+        (:func:`encoding_atlas.benchmark.statistical.corrected_resampled_ci`,
+        clipped to ``[0, 1]``). Entries that need more scores than there are
+        are NaN.
     """
-    scores = np.asarray(scores)
+    matrix = _as_score_matrix(scores)
+    values = finite_scores(matrix)
+    result = {"mean": np.nan, "std": np.nan, "ci_lower": np.nan, "ci_upper": np.nan}
+    if values.size >= 1:
+        result["mean"] = float(np.mean(values))
+    if values.size >= 2:
+        low, high = corrected_resampled_ci(
+            values.tolist(), n_folds=matrix.shape[1], confidence=confidence
+        )
+        result["std"] = float(np.std(values, ddof=1))
+        result["ci_lower"] = max(0.0, low)
+        result["ci_upper"] = min(1.0, high)
+    return result
 
-    if len(scores) == 0:
-        return {
-            "mean": np.nan,
-            "std": np.nan,
-            "ci_lower": np.nan,
-            "ci_upper": np.nan,
-        }
 
-    mean = float(np.mean(scores))
-    std = float(np.std(scores, ddof=1))
-    ci_lower, ci_upper = bootstrap_ci(
-        scores,
-        confidence=confidence,
-        n_bootstrap=n_bootstrap,
-        seed=seed,
+def suite_mean_ci(
+    score_matrices: Sequence[Any], confidence: float = 0.95
+) -> Tuple[float, float]:
+    """Confidence interval of an accuracy averaged over a fixed set of datasets.
+
+    The estimate is the unweighted mean of the per-dataset mean accuracies.
+    Datasets are independent, so its variance is the sum of the squared
+    corrected standard errors over ``D**2``; the degrees of freedom follow
+    Welch and Satterthwaite. The interval is conditional on these datasets: it
+    says nothing about how the accuracy would vary over other datasets.
+
+    Parameters
+    ----------
+    score_matrices : sequence of array-like, each (n_runs, n_folds)
+        One score matrix per dataset.
+    confidence : float, default=0.95
+        Nominal coverage.
+
+    Returns
+    -------
+    tuple of float
+        ``(lower, upper)`` clipped to ``[0, 1]``; NaN if there is no dataset or
+        a dataset has fewer than two scores.
+    """
+    matrices = [_as_score_matrix(m) for m in score_matrices]
+    values = [finite_scores(m) for m in matrices]
+    if not values or any(v.size < 2 for v in values):
+        return np.nan, np.nan
+    variances = np.array(
+        [
+            corrected_standard_error(v.tolist(), n_folds=m.shape[1]) ** 2
+            for v, m in zip(values, matrices)
+        ]
     )
+    mean = float(np.mean([v.mean() for v in values]))
+    total = float(variances.sum())
+    half = 0.0
+    if total > 0.0:
+        dof = total**2 / float(sum(var**2 / (v.size - 1) for var, v in zip(variances, values)))
+        half = float(stats.t.ppf(0.5 + confidence / 2.0, dof)) * math.sqrt(total) / len(values)
+    return max(0.0, mean - half), min(1.0, mean + half)
 
+
+def _paired_finite(
+    scores_a: Any, scores_b: Any
+) -> Tuple[NDArray[np.float64], NDArray[np.float64], int]:
+    """Scores of the folds both methods completed, and the fold count."""
+    a, b = _as_score_matrix(scores_a), _as_score_matrix(scores_b)
+    if a.shape != b.shape:
+        raise ValueError(f"Paired scores need equal shapes, got {a.shape} and {b.shape}")
+    both = np.isfinite(a) & np.isfinite(b)
+    return a[both], b[both], a.shape[1]
+
+
+def compare_cv_scores(scores_a: Any, scores_b: Any) -> dict[str, Any]:
+    """Compare two methods evaluated on the same repeated cross-validation.
+
+    Parameters
+    ----------
+    scores_a, scores_b : array-like, shape (n_runs, n_folds)
+        Scores of the two methods on identical splits. Folds that failed for
+        either method are left out.
+
+    Returns
+    -------
+    dict
+        ``p_value`` of the corrected resampled t-test (1.0 with fewer than two
+        shared folds), ``cliffs_delta`` (positive when A scores higher),
+        ``effect_size`` and ``n_pairs``.
+    """
+    a, b, n_folds = _paired_finite(scores_a, scores_b)
+    p_value = 1.0
+    if a.size >= 2:
+        _, p_value = corrected_resampled_ttest(a.tolist(), b.tolist(), n_folds=n_folds)
+    delta = cliffs_delta(a, b)
     return {
-        "mean": mean,
-        "std": std,
-        "ci_lower": ci_lower,
-        "ci_upper": ci_upper,
+        "p_value": p_value,
+        "cliffs_delta": delta,
+        "effect_size": interpret_cliffs_delta(delta),
+        "n_pairs": int(a.size),
+    }
+
+
+def compare_cv_groups(group_a: Sequence[Any], group_b: Sequence[Any]) -> dict[str, Any]:
+    """Compare the average scores of two groups of methods on shared splits.
+
+    Every (run, fold) contributes one value per group — the mean score of the
+    group's methods on that fold — so the methods of a group add no spurious
+    observations. The two values are compared as in :func:`compare_cv_scores`.
+    The methods are treated as fixed: the result concerns these groups.
+
+    Parameters
+    ----------
+    group_a, group_b : sequence of array-like, each (n_runs, n_folds)
+        Scores of each group's methods, all on identical splits. A fold that
+        failed for any method is left out.
+
+    Returns
+    -------
+    dict
+        ``mean_a``, ``mean_b`` (NaN without a shared fold), ``p_value`` and
+        ``n_pairs``.
+    """
+    if not group_a or not group_b:
+        raise ValueError("Both groups need at least one method")
+    mean_a, mean_b = (
+        np.mean(np.stack([_as_score_matrix(m) for m in group]), axis=0)
+        for group in (group_a, group_b)
+    )
+    a, b, _ = _paired_finite(mean_a, mean_b)
+    comparison = compare_cv_scores(mean_a, mean_b)
+    return {
+        "mean_a": float(a.mean()) if a.size else np.nan,
+        "mean_b": float(b.mean()) if b.size else np.nan,
+        "p_value": comparison["p_value"],
+        "n_pairs": comparison["n_pairs"],
     }
 
 
@@ -532,20 +628,20 @@ def kendall_tau(
 
 
 def pairwise_comparisons(
-    results: dict[str, NDArray[np.floating]],
+    results: Mapping[str, Any],
     alpha: float = 0.05,
-) -> dict[str, dict]:
-    """Perform pairwise statistical comparisons between methods.
+) -> dict[str, Any]:
+    """Compare every pair of methods evaluated on the same cross-validation.
 
-    Runs Wilcoxon tests for all pairs, applies Holm-Bonferroni correction,
-    and computes Cliff's delta effect sizes.
+    Runs the corrected resampled t-test on all pairs, applies Holm-Bonferroni
+    correction, and computes Cliff's delta effect sizes.
 
     Parameters
     ----------
-    results : dict
-        Dictionary mapping method name to array of scores (e.g., per-fold).
+    results : mapping
+        Method name to its scores, each of shape ``(n_runs, n_folds)``.
     alpha : float, default=0.05
-        Significance level for hypothesis testing.
+        Family-wise significance level.
 
     Returns
     -------
@@ -558,43 +654,62 @@ def pairwise_comparisons(
             - 'significant': bool (after Holm-Bonferroni)
             - 'cliffs_delta': float
             - 'effect_size': str ('negligible', 'small', 'medium', 'large')
+            - 'n_pairs': int (folds both methods completed)
         - 'n_significant': int
         - 'n_comparisons': int
     """
-    method_names = list(results.keys())
-    n_methods = len(method_names)
-
-    # Generate all pairs
-    pairs = []
-    p_values = []
-
-    for i in range(n_methods):
-        for j in range(i + 1, n_methods):
-            name_a = method_names[i]
-            name_b = method_names[j]
-            scores_a = results[name_a]
-            scores_b = results[name_b]
-
-            _, p_value = wilcoxon_test(scores_a, scores_b)
-            delta = cliffs_delta(scores_a, scores_b)
-
-            pairs.append({
-                "method_a": name_a,
-                "method_b": name_b,
-                "p_value": p_value,
-                "cliffs_delta": delta,
-                "effect_size": interpret_cliffs_delta(delta),
-            })
-            p_values.append(p_value)
-
-    # Apply Holm-Bonferroni correction
-    significant = holm_bonferroni_correction(p_values, alpha=alpha)
-
-    for pair, is_sig in zip(pairs, significant):
-        pair["significant"] = is_sig
-
+    names = list(results)
+    pairs = [
+        {
+            "method_a": name_a,
+            "method_b": name_b,
+            **compare_cv_scores(results[name_a], results[name_b]),
+        }
+        for i, name_a in enumerate(names)
+        for name_b in names[i + 1 :]
+    ]
+    significant = holm_bonferroni_correction([p["p_value"] for p in pairs], alpha=alpha)
+    for pair, is_significant in zip(pairs, significant):
+        pair["significant"] = is_significant
     return {
         "pairs": pairs,
         "n_significant": sum(significant),
         "n_comparisons": len(pairs),
     }
+
+
+def compare_to_baselines(
+    methods: Mapping[str, Any],
+    baselines: Mapping[str, Any],
+    alpha: float = 0.05,
+) -> dict[Tuple[str, str], dict[str, Any]]:
+    """Compare every method with every baseline on the same cross-validation.
+
+    Holm-Bonferroni runs over the whole family of ``methods x baselines``. A
+    comparison of the best-scoring method is therefore already corrected for
+    having picked that method on these scores.
+
+    Parameters
+    ----------
+    methods, baselines : mapping
+        Name to scores, each of shape ``(n_runs, n_folds)``.
+    alpha : float, default=0.05
+        Family-wise significance level.
+
+    Returns
+    -------
+    dict
+        ``(method, baseline)`` to the record of :func:`compare_cv_scores` plus
+        ``significant``.
+    """
+    records = {
+        (method, baseline): compare_cv_scores(scores, baseline_scores)
+        for method, scores in methods.items()
+        for baseline, baseline_scores in baselines.items()
+    }
+    significant = holm_bonferroni_correction(
+        [r["p_value"] for r in records.values()], alpha=alpha
+    )
+    for record, is_significant in zip(records.values(), significant):
+        record["significant"] = is_significant
+    return records

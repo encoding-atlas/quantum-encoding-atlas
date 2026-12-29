@@ -61,7 +61,9 @@ EXPECTED_CANONICAL_NAMES = frozenset(
 # benchmarked ones, and from a trainability column that was not a derivative.
 # With every objective taken from the benchmarked circuit, angle is at least as
 # good as every other encoding on all four objectives.
-EXPECTED_PARETO = frozenset({"angle", "higher_order_angle", "qaoa"})
+EXPECTED_PARETO = frozenset(
+    {"angle", "data_reuploading", "hardware_efficient", "higher_order_angle", "qaoa"}
+)
 
 
 # =========================================================================
@@ -96,7 +98,7 @@ class TestEncodingProfile:
 
     def test_metric_returns_value(self) -> None:
         angle = get_encoding_profile("angle")
-        assert angle.metric("kernel_accuracy") == pytest.approx(0.961823899719801)
+        assert angle.metric("kernel_accuracy") == pytest.approx(0.9626109835798937)
         # The benchmarked AngleEncoding(rotation="Y") has reps=1: one layer of
         # rotations. The atlas used to report 2, the depth of reps=2.
         assert angle.metric("depth") == 1

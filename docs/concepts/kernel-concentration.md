@@ -123,21 +123,21 @@ Every built-in encoding has been scanned and the results ship with the package. 
 | Encoding | Rank | Expressibility | Kernel acc. | Ratio @8q | Variance decay/qubit | Horizon | Shots/entry @8q |
 |:---|---:|---:|---:|---:|---:|:---:|---:|
 | `angle` | 1 | 0.933 | 0.956 | 28.8 | 2.38 | — | 37 |
-| `basis` | 2 | — | 0.634 | 13525.3 | 0.97 | — | 4 |
-| `higher_order_angle` | 3 | 0.934 | 0.769 | 29.8 | 2.37 | — | 37 |
-| `swap_equivariant` | 4 | 0.858 | 0.839 | 230.0 | 1.74 | — | 26 |
-| `symmetry_inspired` | 5 | 0.919 | 0.851 | 117.1 | 1.82 | — | 51 |
-| `hardware_efficient` | 6 | 0.947 | 0.865 | 26.3 | 2.55 | — | 70 |
-| `cyclic_equivariant` | 7 | 0.989 | 0.945 | 12.0 | 2.58 | — | 127 |
-| `data_reuploading` | 8 | 0.948 | 0.865 | 26.3 | 2.55 | — | 70 |
-| `trainable` | 9 | 0.946 | 0.868 | 26.0 | 2.55 | — | 69 |
-| `qaoa` | 10 | 0.984 | 0.917 | 15.5 | 2.48 | — | 99 |
-| `so2_equivariant` | 11 | 0.570 | 0.895 | 9.9 | — | — | 8 |
-| **`iqp`** | 12 | **0.999** | 0.625 | **1.1** | **3.86** | **2** | 980 |
-| `amplitude` | 13 | — | 0.911 | 2.4 | 1.46 | — | 34 |
-| **`pauli_feature_map`** | 14 | **0.999** | 0.680 | **1.8** | **3.53** | **2** | 770 |
-| **`zz_feature_map`** | 15 | **0.999** | 0.680 | **1.8** | **3.53** | **2** | 770 |
-| **`hamiltonian`** | 16 | **0.999** | 0.734 | **1.9** | **3.48** | **2** | 745 |
+| `basis` | 2 | — | 0.633 | 13525.3 | 0.97 | — | 4 |
+| `higher_order_angle` | 3 | 0.934 | 0.765 | 29.8 | 2.37 | — | 37 |
+| `swap_equivariant` | 4 | 0.858 | 0.836 | 230.0 | 1.74 | — | 26 |
+| `hardware_efficient` | 5 | 0.947 | 0.861 | 26.3 | 2.55 | — | 70 |
+| `symmetry_inspired` | 6 | 0.919 | 0.849 | 117.1 | 1.82 | — | 51 |
+| `data_reuploading` | 7 | 0.948 | 0.861 | 26.3 | 2.55 | — | 70 |
+| `cyclic_equivariant` | 8 | 0.989 | 0.950 | 12.0 | 2.58 | — | 127 |
+| `trainable` | 9 | 0.946 | 0.876 | 26.0 | 2.55 | — | 69 |
+| `qaoa` | 10 | 0.984 | 0.916 | 15.5 | 2.48 | — | 99 |
+| `so2_equivariant` | 11 | 0.570 | 0.900 | 9.9 | — | — | 8 |
+| **`iqp`** | 12 | **0.999** | 0.637 | **1.1** | **3.86** | **2** | 980 |
+| `amplitude` | 13 | — | 0.912 | 2.4 | 1.46 | — | 34 |
+| **`pauli_feature_map`** | 14 | **0.999** | 0.679 | **1.8** | **3.53** | **2** | 770 |
+| **`zz_feature_map`** | 15 | **0.999** | 0.679 | **1.8** | **3.53** | **2** | 770 |
+| **`hamiltonian`** | 16 | **0.999** | 0.725 | **1.9** | **3.48** | **2** | 745 |
 
 Read the bold rows. The four encodings whose kernels reach the Haar floor are:
 
@@ -146,9 +146,9 @@ Read the bold rows. The four encodings whose kernels reach the Haar floor are:
 
 That is the mechanism. High expressibility *means* Haar-likeness; Haar-likeness *implies* a kernel variance at the $\sim d^{-2}$ floor; a kernel at the floor cannot generalise. At a full-period range the encodings that score best on expressibility are the ones whose kernels are least usable — which is why the atlas's pre-registered hypothesis H1 ("expressibility predicts accuracy") came back *refuted*.
 
-The remedy is the range. Scaled into the narrower range the benchmark [selects for them](feature-scaling.md#how-the-benchmark-selects-the-range) — $[0, \pi/4]$ for three of the four — the same circuits reach 0.963–0.969 kernel accuracy, among the best in the atlas. Concentration is a property of an encoding *and* the range its features sweep.
+The remedy is the range. Scaled into the narrower range the benchmark [selects for them](feature-scaling.md#how-the-benchmark-selects-the-range) — $[0, \pi/4]$ or $[0, \pi/2]$ — the same circuits reach 0.964–0.972 kernel accuracy, among the best in the atlas. Concentration is a property of an encoding *and* the range its features sweep.
 
-`basis` is the instructive exception: its kernel is among the least accurate at this range (0.634) but nowhere near the floor. It is a 0/1 matrix with enormous spread — it fails for a different reason (it discretises away information), not through concentration. Concentration explains four of the five least accurate kernels, not all of them.
+`basis` is the instructive exception: its kernel is among the least accurate at this range (0.633) but nowhere near the floor. It is a 0/1 matrix with enormous spread — it fails for a different reason (it discretises away information), not through concentration. Concentration explains four of the five least accurate kernels, not all of them.
 
 ```python
 from encoding_atlas.atlas import concentrated_encodings, get_concentration_profile

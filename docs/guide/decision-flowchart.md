@@ -1,6 +1,6 @@
 # Decision Flowchart
 
-A visual guide to selecting a quantum encoding. Start at the top and follow the arrows. Thirteen of the 16 encodings are leaves; `iqp`, `zz_feature_map` and `hardware_efficient` are not, because for no general-purpose query does the evidence-based recommender rank them first (they remain available through `get_matching_encodings` and as alternatives).
+A visual guide to selecting a quantum encoding. Start at the top and follow the arrows. Thirteen of the 16 encodings are leaves; `iqp`, `zz_feature_map` and `hardware_efficient` are not, because with its default settings (a simulator) the evidence-based recommender ranks none of them first for a general-purpose query. They remain available through `get_matching_encodings` and as alternatives. The tree does not ask about hardware: on a real device, tell the recommender (`hardware="ibm"`), which then picks `hardware_efficient` for accuracy up to 8 features, level with `angle` to within the benchmark's uncertainty.
 
 !!! info "This flowchart mirrors `EncodingDecisionTree.decide()`"
     The flowchart below is a 1:1 representation of the deterministic decision tree implemented in `encoding_atlas.guide.decision_tree`. For the scored recommendation engine (which returns alternatives and confidence), see [Recommendation Architecture](recommendation-architecture.md).

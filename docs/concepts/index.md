@@ -24,7 +24,7 @@ Understanding quantum data encoding requires bridging classical machine learning
 
     ---
 
-    Why all-pairs testing has zero power across a handful of datasets, and the Friedman/Nemenyi procedure that replaces it — including what a missing result must *not* be imputed as.
+    Why all-pairs testing has zero power across a handful of datasets, and the Friedman/Nemenyi procedure that replaces it — including what a missing result must *not* be imputed as, and why cross-validation scores need a corrected test.
 
 -   **[Missing Metrics](missing-metrics.md)**
 

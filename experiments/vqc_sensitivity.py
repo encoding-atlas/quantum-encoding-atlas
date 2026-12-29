@@ -15,8 +15,9 @@ Hyperparameter grid
 Seed strategy
 -------------
 - **base_seed** = 42
-- **CV fold seed**: ``base_seed + dataset_index`` (encoding-independent,
-  identical folds for all encodings — required for valid paired tests)
+- **CV fold seed**: ``base_seed + dataset_index + 100000 * run_index``
+  (encoding-independent: every grid cell sees the same folds, and every run
+  repeats the cross-validation with its own split, as in Stage 6a)
 - **VQC init seed**: ``base_seed + 9000 + grid_cell_index * 10000 + run_index``
   (9000 offset to avoid collision with Stage 6a seeds; 10000 cell spacing
   prevents intra-grid collision since max per-fold offset is 8002)
@@ -41,8 +42,9 @@ Programmatically::
 
 Dependencies
 ------------
-This module reuses :class:`experiments.vqc.VQCClassifier` for training,
-:func:`experiments.datasets.load_dataset` and
+This module reuses :func:`experiments.vqc.train_vqc_batch`, which trains
+exactly the model :class:`experiments.vqc.VQCClassifier` trains, one per fold
+of a grid cell in lock-step; :func:`experiments.datasets.load_dataset` and
 :func:`experiments.datasets.get_cv_folds` for data,
 :class:`experiments.checkpoint.CheckpointManager` for crash-safe resume,
 and :func:`experiments.statistical.compute_ci_metrics` for statistics.
@@ -177,11 +179,12 @@ def _cell_id(cell: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _cv_fold_seed(base_seed: int, dataset_name: str) -> int:
-    """Compute the CV fold seed for a dataset.
+def _cv_fold_seed(base_seed: int, dataset_name: str, run_index: int = 0) -> int:
+    """Compute the CV fold seed for one run on a dataset.
 
     This must be encoding-independent so all encodings see the same
-    train/test splits, enabling valid paired statistical tests.
+    train/test splits, enabling paired statistical tests. Same formula as
+    ``ExperimentConfig.cv_fold_seed``.
 
     Parameters
     ----------
@@ -189,6 +192,8 @@ def _cv_fold_seed(base_seed: int, dataset_name: str) -> int:
         Base seed (default 42).
     dataset_name : str
         Dataset name.
+    run_index : int, default=0
+        Repetition of the cross-validation (0-based).
 
     Returns
     -------
@@ -196,7 +201,7 @@ def _cv_fold_seed(base_seed: int, dataset_name: str) -> int:
         Deterministic fold seed.
     """
     dataset_idx = _DATASET_INDEX.get(dataset_name, 0)
-    return base_seed + dataset_idx
+    return base_seed + dataset_idx + 100_000 * run_index
 
 
 def _vqc_run_seed(base_seed: int, cell_index: int, run_index: int) -> int:
@@ -283,9 +288,14 @@ def _evaluate_cell(
     from sklearn.metrics import f1_score, precision_score, recall_score
 
     from encoding_atlas import get_encoding
+    from encoding_atlas.analysis import simulate_encoding_statevectors_batch
     from experiments.datasets import get_cv_folds, load_dataset
-    from experiments.statistical import compute_ci_metrics
-    from experiments.vqc import VQCClassifier
+    from experiments.statistical import compute_ci_metrics, cv_score_matrix
+    from experiments.vqc import (
+        VQCTrainingJob,
+        predict_from_states,
+        train_vqc_batch,
+    )
 
     encoding = get_encoding(cell["encoding_name"], **cell["encoding_params"])
     dataset_name = cell["dataset"]
@@ -293,12 +303,33 @@ def _evaluate_cell(
     n_var_layers = cell["n_var_layers"]
     cell_index = cell["cell_index"]
 
-    cv_seed = _cv_fold_seed(base_seed, dataset_name)
-
-    # Load dataset with encoding-independent seed.
-    X, y = load_dataset(dataset_name, seed=cv_seed)
+    # Load dataset with encoding-independent seed; the data are the same for
+    # every run.
+    X, y = load_dataset(dataset_name, seed=_cv_fold_seed(base_seed, dataset_name))
 
     t_cell_start = time.monotonic()
+
+    # One job per (run, fold), in that order.
+    jobs: list[VQCTrainingJob] = []
+    held_out: list[tuple[Any, Any]] = []
+    for run_idx in range(n_runs):
+        cv_seed = _cv_fold_seed(base_seed, dataset_name, run_idx)
+        run_seed = _vqc_run_seed(base_seed, cell_index, run_idx)
+        folds = get_cv_folds(X, y, n_folds=n_folds, seed=cv_seed)
+        for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(folds):
+            states = simulate_encoding_statevectors_batch(
+                encoding, np.concatenate([X_train, X_test])
+            )
+            jobs.append(
+                VQCTrainingJob(
+                    states=states[: len(X_train)],
+                    labels=y_train,
+                    seed=_fold_init_seed(run_seed, fold_idx),
+                )
+            )
+            held_out.append((states[len(X_train) :], y_test))
+
+    fits = train_vqc_batch(jobs, n_var_layers=n_var_layers, lr=lr, epochs=epochs)
 
     all_test_acc: list[float] = []
     all_train_acc: list[float] = []
@@ -310,69 +341,15 @@ def _evaluate_cell(
     runs: list[dict[str, Any]] = []
 
     for run_idx in range(n_runs):
-        folds = get_cv_folds(X, y, n_folds=n_folds, seed=cv_seed)
-        run_seed = _vqc_run_seed(base_seed, cell_index, run_idx)
         fold_results: list[dict[str, Any]] = []
 
-        for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(folds):
-            vqc_seed = _fold_init_seed(run_seed, fold_idx)
-            t_fold = time.monotonic()
+        for fold_idx in range(n_folds):
+            index = run_idx * n_folds + fold_idx
+            job, fit = jobs[index], fits[index]
 
-            try:
-                vqc = VQCClassifier(
-                    encoding=encoding,
-                    n_var_layers=n_var_layers,
-                    lr=lr,
-                    epochs=epochs,
-                    seed=vqc_seed,
-                )
-                vqc.fit(X_train, y_train)
-                y_pred = vqc.predict(X_test)
-                y_pred_train = vqc.predict(X_train)
-
-                fold_wall = round(time.monotonic() - t_fold, 3)
-
-                acc = float(np.mean(y_pred == y_test))
-                train_acc = float(np.mean(y_pred_train == y_train))
-                prec = float(precision_score(y_test, y_pred, zero_division=0))
-                rec = float(recall_score(y_test, y_pred, zero_division=0))
-                f1 = float(f1_score(y_test, y_pred, zero_division=0))
-                final_loss = vqc.get_final_loss()
-                n_epochs_trained = len(vqc.loss_history_)
-
+            if fit.status == "failed":
                 fold_results.append(
-                    {
-                        "fold": fold_idx,
-                        "test_accuracy": acc,
-                        "train_accuracy": train_acc,
-                        "precision": prec,
-                        "recall": rec,
-                        "f1": f1,
-                        "final_loss": final_loss,
-                        "n_epochs_trained": n_epochs_trained,
-                        "wall_time_seconds": fold_wall,
-                        "status": vqc.status_,
-                    }
-                )
-
-                all_test_acc.append(acc)
-                all_train_acc.append(train_acc)
-                all_precisions.append(prec)
-                all_recalls.append(rec)
-                all_f1s.append(f1)
-                if final_loss is not None:
-                    all_final_loss.append(final_loss)
-                all_epochs_to_converge.append(n_epochs_trained)
-
-            except Exception as exc:
-                fold_wall = round(time.monotonic() - t_fold, 3)
-                fold_results.append(
-                    {
-                        "fold": fold_idx,
-                        "status": "failed",
-                        "error": str(exc),
-                        "wall_time_seconds": fold_wall,
-                    }
+                    {"fold": fold_idx, "status": "failed", "error": fit.error}
                 )
                 logger.error(
                     "Fold %d failed for %s/%s/lr%s_layers%d run%d: %s",
@@ -382,8 +359,43 @@ def _evaluate_cell(
                     lr,
                     n_var_layers,
                     run_idx,
-                    exc,
+                    fit.error,
                 )
+                continue
+
+            test_states, y_test = held_out[index]
+            y_pred = predict_from_states(test_states, fit.params)
+            y_pred_train = predict_from_states(job.states, fit.params)
+
+            acc = float(np.mean(y_pred == y_test))
+            train_acc = float(np.mean(y_pred_train == job.labels))
+            prec = float(precision_score(y_test, y_pred, zero_division=0))
+            rec = float(recall_score(y_test, y_pred, zero_division=0))
+            f1 = float(f1_score(y_test, y_pred, zero_division=0))
+            n_epochs_trained = len(fit.loss_history)
+
+            fold_results.append(
+                {
+                    "fold": fold_idx,
+                    "test_accuracy": acc,
+                    "train_accuracy": train_acc,
+                    "precision": prec,
+                    "recall": rec,
+                    "f1": f1,
+                    "final_loss": fit.final_loss,
+                    "n_epochs_trained": n_epochs_trained,
+                    "status": fit.status,
+                }
+            )
+
+            all_test_acc.append(acc)
+            all_train_acc.append(train_acc)
+            all_precisions.append(prec)
+            all_recalls.append(rec)
+            all_f1s.append(f1)
+            if fit.final_loss is not None:
+                all_final_loss.append(fit.final_loss)
+            all_epochs_to_converge.append(n_epochs_trained)
 
         run_accs = [
             f["test_accuracy"]
@@ -393,7 +405,8 @@ def _evaluate_cell(
         runs.append(
             {
                 "run": run_idx,
-                "vqc_run_seed": run_seed,
+                "cv_fold_seed": _cv_fold_seed(base_seed, dataset_name, run_idx),
+                "vqc_run_seed": _vqc_run_seed(base_seed, cell_index, run_idx),
                 "folds": fold_results,
                 "mean_accuracy": float(np.mean(run_accs)) if run_accs else None,
             }
@@ -413,12 +426,15 @@ def _evaluate_cell(
     }
 
     if all_test_acc:
-        acc_array = np.array(all_test_acc)
-        ci_metrics = compute_ci_metrics(acc_array, seed=base_seed)
-        result["mean_accuracy"] = ci_metrics["mean"]
-        result["std_accuracy"] = ci_metrics["std"]
-        result["ci_lower"] = ci_metrics["ci_lower"]
-        result["ci_upper"] = ci_metrics["ci_upper"]
+        ci_metrics = compute_ci_metrics(cv_score_matrix({"runs": runs}))
+        for name, key in (
+            ("mean", "mean_accuracy"),
+            ("std", "std_accuracy"),
+            ("ci_lower", "ci_lower"),
+            ("ci_upper", "ci_upper"),
+        ):
+            value = ci_metrics[name]
+            result[key] = None if np.isnan(value) else value
         result["mean_train_accuracy"] = float(np.mean(all_train_acc))
         result["mean_precision"] = float(np.mean(all_precisions))
         result["mean_recall"] = float(np.mean(all_recalls))

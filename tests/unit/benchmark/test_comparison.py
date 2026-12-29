@@ -639,8 +639,8 @@ class TestAgainstTheRealAtlas:
         result = compare_over_datasets(self._kernel_scores())
         assert result.friedman.n_methods == 15
         assert result.friedman.n_datasets == 8
-        assert result.friedman.chi_square == pytest.approx(33.024, abs=5e-3)
-        assert result.friedman.f_statistic == pytest.approx(2.927, abs=5e-3)
+        assert result.friedman.chi_square == pytest.approx(41.058, abs=5e-3)
+        assert result.friedman.f_statistic == pytest.approx(4.051, abs=5e-3)
         assert result.friedman.rejected
 
     def test_so2_is_excluded_for_the_documented_reason(self) -> None:
@@ -650,14 +650,14 @@ class TestAgainstTheRealAtlas:
         }
 
     def test_so2_descriptive_rank_is_not_the_imputed_one(self) -> None:
-        """Imputing its four missing cells as zeros would cost SO(2) about
-        three ranks (13.38) for being inapplicable rather than for losing."""
+        """Imputing its four missing cells as zeros would cost SO(2) more
+        than two ranks (13.62) for being inapplicable rather than for losing."""
         scores = self._kernel_scores()
         ranks = average_ranks(scores, missing="available")
-        assert ranks["so2_equivariant"] == pytest.approx(10.75, abs=0.01)
+        assert ranks["so2_equivariant"] == pytest.approx(11.25, abs=0.01)
         datasets = sorted({d for row in scores.values() for d in row})
         zeros = {n: {d: row.get(d, 0.0) for d in datasets} for n, row in scores.items()}
-        assert average_ranks(zeros)["so2_equivariant"] == pytest.approx(13.38, abs=0.01)
+        assert average_ranks(zeros)["so2_equivariant"] == pytest.approx(13.62, abs=0.01)
 
     def test_only_basis_separates_from_the_best(self) -> None:
         """The honest headline: 8 datasets buy very little resolution, and with

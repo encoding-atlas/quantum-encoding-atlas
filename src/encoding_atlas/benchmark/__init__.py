@@ -67,6 +67,9 @@ from encoding_atlas.benchmark.statistical import (
     cliffs_delta,
     compare_encodings,
     compare_encodings_corrected,
+    corrected_resampled_ci,
+    corrected_resampled_ttest,
+    corrected_standard_error,
     holm_bonferroni,
     wilcoxon_test,
 )
@@ -115,6 +118,9 @@ __all__ = [
     "wilcoxon_test",
     "compare_encodings",
     "compare_encodings_corrected",
+    "corrected_standard_error",
+    "corrected_resampled_ci",
+    "corrected_resampled_ttest",
     "cliffs_delta",
     "holm_bonferroni",
     # Multi-dataset comparison (Demsar 2006)

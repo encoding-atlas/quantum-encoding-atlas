@@ -271,7 +271,9 @@ def test_gradient_vanishes_where_the_probability_clip_is_active() -> None:
     seed = _clipped_seed()
     initial = np.random.default_rng(seed).uniform(-np.pi, np.pi, size=(1, 1))
 
-    fit = train_vqc_batch([VQCTrainingJob(states, y, seed)], n_var_layers=1, lr=0.05, epochs=3)[0]
+    fit = train_vqc_batch(
+        [VQCTrainingJob(states, y, seed)], n_var_layers=1, lr=0.05, epochs=3
+    )[0]
     assert_allclose(fit.params, initial, atol=0.0)  # exactly unmoved
 
     reference = VQCClassifier(encoding, n_var_layers=1, lr=0.05, epochs=3, seed=seed)

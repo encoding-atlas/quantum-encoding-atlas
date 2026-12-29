@@ -43,12 +43,13 @@ from experiments.statistical import (
     kendall_tau,
     wilcoxon_test,
     mann_whitney_test,
-    cliffs_delta,
-    interpret_cliffs_delta,
     holm_bonferroni_correction,
-    bootstrap_ci,
+    compare_cv_groups,
+    compare_to_baselines,
+    cv_score_matrix,
+    finite_scores,
     pairwise_comparisons,
-    compute_ci_metrics,
+    suite_mean_ci,
 )
 
 logger = logging.getLogger(__name__)
@@ -508,17 +509,6 @@ def build_trainability_records(
     return records
 
 
-def _extract_fold_accuracies(dataset_result: dict[str, Any]) -> list[float]:
-    """Extract a flat list of per-fold test accuracies from VQC/kernel dataset result."""
-    accuracies: list[float] = []
-    for run in dataset_result.get("runs", []):
-        for fold in run.get("folds", []):
-            acc = fold.get("test_accuracy")
-            if acc is not None and fold.get("status") != "failed":
-                accuracies.append(float(acc))
-    return accuracies
-
-
 def build_encoding_profiles(
     stage_dirs: dict[str, str],
 ) -> dict[str, dict[str, Any]]:
@@ -587,10 +577,12 @@ def build_encoding_profiles(
             "noisy_medium_fidelity_decay": None,
             "vqc_accuracy": None,
             "vqc_ci": None,
+            "vqc_mean_ci": None,
             "vqc_folds": None,
             "vqc_train_accuracy": None,
             "kernel_accuracy": None,
             "kernel_ci": None,
+            "kernel_mean_ci": None,
             "kernel_folds": None,
             "kernel_kta": None,
             "expressibility_scaling": None,
@@ -791,7 +783,7 @@ def build_encoding_profiles(
         for reg in profiles:
             vqc_acc: dict[str, float] = {}
             vqc_ci: dict[str, tuple[float, float]] = {}
-            vqc_folds: dict[str, list[float]] = {}
+            vqc_folds: dict[str, NDArray[np.float64]] = {}
             vqc_train: dict[str, float] = {}
             vqc_reference: dict[str, float] = {}
             for r in results:
@@ -813,8 +805,8 @@ def build_encoding_profiles(
                     ci_hi = ds_result.get("ci_95_upper")
                     if ci_lo is not None and ci_hi is not None:
                         vqc_ci[ds_name] = (float(ci_lo), float(ci_hi))
-                    folds = _extract_fold_accuracies(ds_result)
-                    if folds:
+                    folds = cv_score_matrix(ds_result)
+                    if finite_scores(folds).size:
                         vqc_folds[ds_name] = folds
                     train_acc = ds_result.get("mean_train_accuracy")
                     if train_acc is not None:
@@ -828,6 +820,7 @@ def build_encoding_profiles(
                 profiles[reg]["vqc_ci"] = vqc_ci
             if vqc_folds:
                 profiles[reg]["vqc_folds"] = vqc_folds
+                profiles[reg]["vqc_mean_ci"] = _mean_accuracy_ci(vqc_acc, vqc_folds)
             if vqc_train:
                 profiles[reg]["vqc_train_accuracy"] = vqc_train
             if vqc_reference:
@@ -840,7 +833,7 @@ def build_encoding_profiles(
         for reg in profiles:
             ker_acc: dict[str, float] = {}
             ker_ci: dict[str, tuple[float, float]] = {}
-            ker_folds: dict[str, list[float]] = {}
+            ker_folds: dict[str, NDArray[np.float64]] = {}
             ker_kta: dict[str, float] = {}
             ker_reference: dict[str, float] = {}
             ker_kta_reference: dict[str, float] = {}
@@ -863,8 +856,8 @@ def build_encoding_profiles(
                     ci_hi = ds_result.get("ci_95_upper")
                     if ci_lo is not None and ci_hi is not None:
                         ker_ci[ds_name] = (float(ci_lo), float(ci_hi))
-                    folds = _extract_fold_accuracies(ds_result)
-                    if folds:
+                    folds = cv_score_matrix(ds_result)
+                    if finite_scores(folds).size:
                         ker_folds[ds_name] = folds
                     ckta = ds_result.get("centered_kernel_target_alignment")
                     if ckta is not None:
@@ -885,6 +878,7 @@ def build_encoding_profiles(
                 profiles[reg]["kernel_ci"] = ker_ci
             if ker_folds:
                 profiles[reg]["kernel_folds"] = ker_folds
+                profiles[reg]["kernel_mean_ci"] = _mean_accuracy_ci(ker_acc, ker_folds)
             if ker_kta:
                 profiles[reg]["kernel_kta"] = ker_kta
             if ker_reference:
@@ -927,7 +921,7 @@ def extract_classical_baselines(
         if not datasets_data:
             continue
         bl_acc: dict[str, float] = {}
-        bl_folds: dict[str, list[float]] = {}
+        bl_folds: dict[str, NDArray[np.float64]] = {}
         bl_ci: dict[str, tuple[float, float]] = {}
         for ds_name, ds_result in datasets_data.items():
             if ds_result.get("status") != "success":
@@ -939,14 +933,28 @@ def extract_classical_baselines(
             ci_hi = ds_result.get("ci_95_upper")
             if ci_lo is not None and ci_hi is not None:
                 bl_ci[ds_name] = (float(ci_lo), float(ci_hi))
-            folds = _extract_fold_accuracies(ds_result)
-            if folds:
+            folds = cv_score_matrix(ds_result)
+            if finite_scores(folds).size:
                 bl_folds[ds_name] = folds
         baselines[enc_name] = {"accuracy": bl_acc, "folds": bl_folds, "ci": bl_ci}
     return baselines
 
 
 # ── Private Helpers ────────────────────────────────────────────────
+
+def _mean_accuracy_ci(
+    accuracy: dict[str, float],
+    folds: dict[str, NDArray[np.float64]],
+) -> list[float] | None:
+    """95% interval of an encoding's accuracy averaged over its datasets.
+
+    ``None`` when a dataset that enters the average has too few scores.
+    """
+    if not accuracy or any(ds not in folds for ds in accuracy):
+        return None
+    low, high = suite_mean_ci([folds[ds] for ds in accuracy])
+    return None if np.isnan(low) else [low, high]
+
 
 def _partial_spearman(
     x: NDArray[np.floating],
@@ -1270,81 +1278,66 @@ def analyze_expressibility_vs_accuracy(
     return {"per_dataset": per_dataset, "overall": overall, "h1_verdict": h1_verdict}
 
 
+def _compare_groups_on_dataset(
+    profiles: dict[str, dict[str, Any]],
+    dataset: str,
+    is_equivariant: Any,
+) -> dict[str, Any]:
+    """Equivariant against general encodings on one dataset (7.4)."""
+    equivariant: list[NDArray[np.float64]] = []
+    general: list[NDArray[np.float64]] = []
+    for name, p in profiles.items():
+        folds = (p.get("vqc_folds") or {}).get(dataset)
+        if folds is not None:
+            (equivariant if is_equivariant(name, p) else general).append(folds)
+
+    counts = {"n_equivariant": len(equivariant), "n_general": len(general)}
+    if not equivariant or not general:
+        return {"status": "insufficient_data", **counts}
+    comparison = compare_cv_groups(equivariant, general)
+    if comparison["n_pairs"] < MIN_SAMPLES_FOR_TEST:
+        return {"status": "insufficient_data", **counts}
+    return {
+        "equivariant_mean_acc": comparison["mean_a"],
+        "general_mean_acc": comparison["mean_b"],
+        "mean_difference": comparison["mean_a"] - comparison["mean_b"],
+        "p_value": comparison["p_value"],
+        "n_pairs": comparison["n_pairs"],
+        **counts,
+        "significant": False,  # updated after correction
+    }
+
+
 def analyze_equivariant_vs_general(
     profiles: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
-    """7.4 / H2: Mann-Whitney comparing equivariant vs general on symmetric datasets."""
+    """7.4 / H2: equivariant vs general encodings on symmetric datasets.
+
+    Every fold contributes one value per group, the mean accuracy of the
+    group's encodings on that fold; the two are compared with the corrected
+    resampled t-test (:func:`experiments.statistical.compare_cv_groups`).
+    Holm-Bonferroni runs over the datasets.
+    """
     symmetric_results: dict[str, Any] = {}
     non_symmetric_results: dict[str, Any] = {}
     all_p_values: list[float] = []
     all_p_indices: list[tuple[str, str]] = []  # (type, dataset)
 
-    all_datasets = _get_available_datasets(profiles)
-    symmetric_datasets = [ds for ds in all_datasets if ds in SYMMETRY_MATCHING]
-    non_symmetric_datasets = [ds for ds in all_datasets if ds not in SYMMETRY_MATCHING]
-
-    for ds in symmetric_datasets:
-        matching_equivariants = SYMMETRY_MATCHING.get(ds, [])
-        equi_folds: list[float] = []
-        general_folds: list[float] = []
-        for name, p in profiles.items():
-            folds = (p.get("vqc_folds") or {}).get(ds, [])
-            if not folds:
-                continue
-            if name in matching_equivariants:
-                equi_folds.extend(folds)
-            else:
-                general_folds.extend(folds)
-
-        if len(equi_folds) < 3 or len(general_folds) < 3:
-            symmetric_results[ds] = {
-                "status": "insufficient_data",
-                "n_equivariant": len(equi_folds),
-                "n_general": len(general_folds),
-            }
-            continue
-        u_stat, p_val, rank_bis = mann_whitney_test(
-            np.array(equi_folds), np.array(general_folds),
-        )
-        symmetric_results[ds] = {
-            "equivariant_mean_acc": float(np.mean(equi_folds)),
-            "general_mean_acc": float(np.mean(general_folds)),
-            "u_stat": u_stat, "p_value": p_val, "rank_biserial": rank_bis,
-            "significant": False,  # will be updated after correction
-        }
-        all_p_values.append(p_val)
-        all_p_indices.append(("symmetric", ds))
-
-    for ds in non_symmetric_datasets:
-        equi_folds: list[float] = []
-        general_folds: list[float] = []
-        for name, p in profiles.items():
-            folds = (p.get("vqc_folds") or {}).get(ds, [])
-            if not folds:
-                continue
-            if p.get("is_equivariant"):
-                equi_folds.extend(folds)
-            else:
-                general_folds.extend(folds)
-
-        if len(equi_folds) < 3 or len(general_folds) < 3:
-            non_symmetric_results[ds] = {
-                "status": "insufficient_data",
-                "n_equivariant": len(equi_folds),
-                "n_general": len(general_folds),
-            }
-            continue
-        u_stat, p_val, rank_bis = mann_whitney_test(
-            np.array(equi_folds), np.array(general_folds),
-        )
-        non_symmetric_results[ds] = {
-            "equivariant_mean_acc": float(np.mean(equi_folds)),
-            "general_mean_acc": float(np.mean(general_folds)),
-            "u_stat": u_stat, "p_value": p_val, "rank_biserial": rank_bis,
-            "significant": False,
-        }
-        all_p_values.append(p_val)
-        all_p_indices.append(("non_symmetric", ds))
+    for ds in _get_available_datasets(profiles):
+        if ds in SYMMETRY_MATCHING:
+            matching = SYMMETRY_MATCHING[ds]
+            kind, target = "symmetric", symmetric_results
+            target[ds] = _compare_groups_on_dataset(
+                profiles, ds, lambda name, _p, m=matching: name in m
+            )
+        else:
+            kind, target = "non_symmetric", non_symmetric_results
+            target[ds] = _compare_groups_on_dataset(
+                profiles, ds, lambda _name, p: bool(p.get("is_equivariant"))
+            )
+        if "p_value" in target[ds]:
+            all_p_values.append(target[ds]["p_value"])
+            all_p_indices.append((kind, ds))
 
     # Apply Holm-Bonferroni correction
     if all_p_values:
@@ -1861,24 +1854,10 @@ def compute_final_ranking(
         score = scoring.scores.get(name, 0.0)
 
         vqc_acc = p.get("vqc_accuracy", {})
-        vqc_ci_data = p.get("vqc_ci", {})
         kernel_acc = p.get("kernel_accuracy", {})
-        kernel_ci_data = p.get("kernel_ci", {})
 
         mean_vqc = float(np.mean(list(vqc_acc.values()))) if vqc_acc else None
         mean_kernel = float(np.mean(list(kernel_acc.values()))) if kernel_acc else None
-
-        # CI: average across datasets
-        vqc_ci_avg = None
-        if vqc_ci_data:
-            lows = [c[0] for c in vqc_ci_data.values()]
-            highs = [c[1] for c in vqc_ci_data.values()]
-            vqc_ci_avg = [float(np.mean(lows)), float(np.mean(highs))]
-        kernel_ci_avg = None
-        if kernel_ci_data:
-            lows = [c[0] for c in kernel_ci_data.values()]
-            highs = [c[1] for c in kernel_ci_data.values()]
-            kernel_ci_avg = [float(np.mean(lows)), float(np.mean(highs))]
 
         is_pareto = pareto_encodings.get(name, {}).get("is_pareto", False)
         footnotes: list[str] = []
@@ -1898,9 +1877,9 @@ def compute_final_ranking(
             "trainability_estimate": p.get("trainability_estimate"),
             "noise_resilience": p.get("noise_resilience"),
             "vqc_accuracy": mean_vqc,
-            "vqc_ci": vqc_ci_avg,
+            "vqc_ci": p.get("vqc_mean_ci"),
             "kernel_accuracy": mean_kernel,
-            "kernel_ci": kernel_ci_avg,
+            "kernel_ci": p.get("kernel_mean_ci"),
             "is_pareto": is_pareto,
             "score": round(score, 4),
             "n_features_used": p.get("n_features_used", DEFAULT_N_FEATURES),
@@ -1929,7 +1908,14 @@ def analyze_quantum_vs_classical(
     baselines: dict[str, dict[str, Any]],
     datasets: list[str] | None = None,
 ) -> dict[str, Any]:
-    """7.10: Compare best quantum encoding accuracy against classical baselines."""
+    """7.10: Compare best quantum encoding accuracy against classical baselines.
+
+    On each dataset every encoding is tested against every baseline and
+    Holm-Bonferroni runs over that whole family, so the reported comparisons
+    of the best encoding account for having picked it on the same scores. The
+    encoding wins a dataset when it is significantly better than *every*
+    baseline.
+    """
     if datasets is None:
         datasets = _get_available_datasets(profiles)
 
@@ -1937,67 +1923,46 @@ def analyze_quantum_vs_classical(
     n_quantum_wins = 0
 
     for ds in datasets:
-        # Find best quantum encoding for this dataset
-        best_q_name = None
-        best_q_acc = -1.0
-        best_q_folds: list[float] = []
-        for name, p in profiles.items():
-            acc = (p.get("vqc_accuracy") or {}).get(ds)
-            if acc is not None and acc > best_q_acc:
-                best_q_acc = acc
-                best_q_name = name
-                best_q_folds = (p.get("vqc_folds") or {}).get(ds, [])
-
-        if best_q_name is None:
+        accuracies = {
+            name: p["vqc_accuracy"][ds]
+            for name, p in profiles.items()
+            if (p.get("vqc_accuracy") or {}).get(ds) is not None
+        }
+        if not accuracies:
             per_dataset[ds] = {"status": "no_quantum_data"}
             continue
+        best = max(accuracies, key=lambda name: accuracies[name])
+
+        comparisons = compare_to_baselines(
+            {
+                name: profiles[name]["vqc_folds"][ds]
+                for name in accuracies
+                if (profiles[name].get("vqc_folds") or {}).get(ds) is not None
+            },
+            {
+                name: baseline["folds"][ds]
+                for name, baseline in baselines.items()
+                if baseline.get("folds", {}).get(ds) is not None
+            },
+        )
 
         bl_results: dict[str, Any] = {}
-        all_bl_p_values: list[float] = []
-        all_bl_keys: list[str] = []
+        for bl_name, baseline in baselines.items():
+            bl_acc = baseline.get("accuracy", {}).get(ds)
+            bl_results[bl_name] = {"acc": bl_acc}
+            comparison = comparisons.get((best, bl_name))
+            if comparison is not None and comparison["n_pairs"] >= MIN_SAMPLES_FOR_TEST:
+                bl_results[bl_name].update(comparison)
 
-        for bl_name, bl_data in baselines.items():
-            bl_acc = bl_data.get("accuracy", {}).get(ds)
-            bl_folds_data = bl_data.get("folds", {}).get(ds, [])
-            bl_result: dict[str, Any] = {"acc": bl_acc}
-
-            if bl_acc is not None and best_q_folds and bl_folds_data:
-                # Truncate to same length for paired test
-                min_len = min(len(best_q_folds), len(bl_folds_data))
-                if min_len >= MIN_SAMPLES_FOR_TEST:
-                    q_arr = np.array(best_q_folds[:min_len])
-                    b_arr = np.array(bl_folds_data[:min_len])
-                    stat, p_val = wilcoxon_test(q_arr, b_arr)
-                    delta = cliffs_delta(q_arr, b_arr)
-                    bl_result["wilcoxon_p"] = p_val
-                    bl_result["cliffs_delta"] = delta
-                    bl_result["effect_size"] = interpret_cliffs_delta(delta)
-                    all_bl_p_values.append(p_val)
-                    all_bl_keys.append(bl_name)
-
-            bl_results[bl_name] = bl_result
-
-        # Apply Holm-Bonferroni across baselines
-        if all_bl_p_values:
-            rejected = holm_bonferroni_correction(all_bl_p_values)
-            for idx, bl_key in enumerate(all_bl_keys):
-                bl_results[bl_key]["significant"] = rejected[idx]
-
-        # Determine if quantum wins
-        quantum_wins = best_q_acc > max(
-            (bl_data.get("accuracy", {}).get(ds, 0) or 0)
-            for bl_data in baselines.values()
-        ) if baselines else False
-        has_significant = any(
-            bl_results.get(k, {}).get("significant", False) for k in all_bl_keys
+        quantum_wins = bool(bl_results) and all(
+            r["acc"] is not None and accuracies[best] > r["acc"] and r.get("significant", False)
+            for r in bl_results.values()
         )
-        quantum_wins = quantum_wins and has_significant
-        if quantum_wins:
-            n_quantum_wins += 1
+        n_quantum_wins += quantum_wins
 
         per_dataset[ds] = {
-            "best_quantum": best_q_name,
-            "best_quantum_acc": best_q_acc,
+            "best_quantum": best,
+            "best_quantum_acc": accuracies[best],
             "baselines": bl_results,
             "quantum_wins": quantum_wins,
         }
@@ -2130,7 +2095,12 @@ def analyze_data_reuploading_advantage(
         match_vals = np.array([mp["matched_expr"] for mp in matched_pairs])
         _, wilcoxon_p = wilcoxon_test(dr_vals, match_vals)
 
-    if positive_pairs >= 3 and wilcoxon_p < 0.05:
+    # The test is two-sided, so a small p supports H3 only when the
+    # differences favour DataReuploading.
+    significant = wilcoxon_p < 0.05
+    favours_reuploading = float(np.mean(diffs)) > 0
+
+    if positive_pairs >= 3 and significant and favours_reuploading:
         h3_verdict = {
             "verdict": "supported", "confidence": "moderate",
             "evidence": (
@@ -2149,11 +2119,17 @@ def analyze_data_reuploading_advantage(
             "test_statistic": {"wilcoxon_p": wilcoxon_p, "positive_pairs": positive_pairs},
         }
     else:
+        if not significant:
+            finding = "the difference is not statistically significant"
+        elif favours_reuploading:
+            finding = "it is significantly more expressible overall"
+        else:
+            finding = "the single-pass encodings are significantly more expressible overall"
         h3_verdict = {
             "verdict": "inconclusive", "confidence": "low",
             "evidence": (
-                f"Mixed results: DataReuploading wins {positive_pairs}/{n_pairs} pairs "
-                f"but not statistically significant (p={wilcoxon_p:.4f})."
+                f"Mixed results: DataReuploading wins {positive_pairs}/{n_pairs} pairs; "
+                f"{finding} (Wilcoxon p={wilcoxon_p:.4f})."
             ),
             "test_statistic": {"wilcoxon_p": wilcoxon_p, "positive_pairs": positive_pairs},
         }
@@ -2477,37 +2453,24 @@ def analyze_pairwise_comparisons_analysis(
     profiles: dict[str, dict[str, Any]],
     datasets: list[str] | None = None,
 ) -> dict[str, Any]:
-    """4.9: Full pairwise Wilcoxon tests with Holm-Bonferroni correction."""
+    """4.9: Pairwise corrected resampled t-tests, Holm-Bonferroni per dataset."""
     if datasets is None:
         datasets = _get_available_datasets(profiles)
 
-    vqc_results: dict[str, Any] = {"per_dataset": {}}
-    kernel_results: dict[str, Any] = {"per_dataset": {}}
-
-    for ds in datasets:
-        # VQC pairwise
-        vqc_folds_dict: dict[str, NDArray[np.floating]] = {}
-        for name, p in profiles.items():
-            folds = (p.get("vqc_folds") or {}).get(ds, [])
-            if len(folds) >= MIN_SAMPLES_FOR_TEST:
-                vqc_folds_dict[name] = np.array(folds)
-
-        if len(vqc_folds_dict) >= 2:
-            pw = pairwise_comparisons(vqc_folds_dict)
-            vqc_results["per_dataset"][ds] = pw
-
-        # Kernel pairwise
-        ker_folds_dict: dict[str, NDArray[np.floating]] = {}
-        for name, p in profiles.items():
-            folds = (p.get("kernel_folds") or {}).get(ds, [])
-            if len(folds) >= MIN_SAMPLES_FOR_TEST:
-                ker_folds_dict[name] = np.array(folds)
-
-        if len(ker_folds_dict) >= 2:
-            pw = pairwise_comparisons(ker_folds_dict)
-            kernel_results["per_dataset"][ds] = pw
-
-    return {"vqc": vqc_results, "kernel": kernel_results}
+    results: dict[str, Any] = {}
+    for paradigm in ("vqc", "kernel"):
+        per_dataset: dict[str, Any] = {}
+        for ds in datasets:
+            scores = {
+                name: p[f"{paradigm}_folds"][ds]
+                for name, p in profiles.items()
+                if (p.get(f"{paradigm}_folds") or {}).get(ds) is not None
+                and finite_scores(p[f"{paradigm}_folds"][ds]).size >= MIN_SAMPLES_FOR_TEST
+            }
+            if len(scores) >= 2:
+                per_dataset[ds] = pairwise_comparisons(scores)
+        results[paradigm] = {"per_dataset": per_dataset}
+    return results
 
 
 def analyze_convergence(

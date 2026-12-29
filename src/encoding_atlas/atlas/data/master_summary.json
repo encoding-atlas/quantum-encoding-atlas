@@ -7,7 +7,7 @@
       "display_name": "AngleEncoding",
       "family": "Non-Entangling",
       "rank": 1,
-      "score": 0.8901,
+      "score": 0.8852,
       "is_pareto": true,
       "is_simulable": true,
       "feature_range": [
@@ -24,20 +24,20 @@
         "entanglement_capability": null,
         "trainability_estimate": 0.7193347740733262,
         "noise_resilience": 1.0091865307925916,
-        "vqc_accuracy": 0.9211074288782428,
+        "vqc_accuracy": 0.9194481668773704,
         "vqc_ci": [
-          0.9126114031391162,
-          0.92921011766141
+          0.9066728548354616,
+          0.9322234789192793
         ],
-        "kernel_accuracy": 0.961823899719801,
+        "kernel_accuracy": 0.9626109835798937,
         "kernel_ci": [
-          0.9562189359830254,
-          0.9671668421145045
+          0.9546871103958545,
+          0.9705348567639329
         ],
-        "kernel_target_alignment": 0.5528812605260917,
-        "kernel_target_alignment_reference": 0.47627656624326403,
-        "vqc_accuracy_reference": 0.8434824288782429,
-        "kernel_accuracy_reference": 0.9559796014741869,
+        "kernel_target_alignment": 0.539041366958567,
+        "kernel_target_alignment_reference": 0.47648689331646793,
+        "vqc_accuracy_reference": 0.8439884621213802,
+        "kernel_accuracy_reference": 0.9559134733034651,
         "expressibility_reference": 0.9327276531606429,
         "entanglement_capability_reference": null,
         "trainability_estimate_reference": 0.72224923226427,
@@ -49,7 +49,7 @@
       "display_name": "BasisEncoding",
       "family": "Non-Entangling",
       "rank": 2,
-      "score": 0.7665,
+      "score": 0.7472,
       "is_pareto": false,
       "is_simulable": true,
       "feature_range": [
@@ -66,20 +66,20 @@
         "entanglement_capability": null,
         "trainability_estimate": 0.7090663499725451,
         "noise_resilience": null,
-        "vqc_accuracy": 0.8635583566216426,
+        "vqc_accuracy": 0.8591003148542448,
         "vqc_ci": [
-          0.8555389908214489,
-          0.8716039105068165
+          0.8427447403441424,
+          0.8754558893643472
         ],
-        "kernel_accuracy": 0.8986109447660449,
+        "kernel_accuracy": 0.8999712648139523,
         "kernel_ci": [
-          0.8906090297877807,
-          0.9066254683075684
+          0.8872079470626345,
+          0.9127345825652701
         ],
-        "kernel_target_alignment": 0.4707914870453027,
-        "kernel_target_alignment_reference": 0.13390742906306372,
-        "vqc_accuracy_reference": 0.5780234065990937,
-        "kernel_accuracy_reference": 0.6344153063336808,
+        "kernel_target_alignment": 0.46984807332315054,
+        "kernel_target_alignment_reference": 0.13411286395015198,
+        "vqc_accuracy_reference": 0.5765228456465648,
+        "kernel_accuracy_reference": 0.6330973358913508,
         "expressibility_reference": null,
         "entanglement_capability_reference": null,
         "trainability_estimate_reference": 0.7119556967174642,
@@ -91,7 +91,7 @@
       "display_name": "HigherOrderAngleEncoding",
       "family": "Non-Entangling",
       "rank": 3,
-      "score": 0.726,
+      "score": 0.7161,
       "is_pareto": true,
       "is_simulable": true,
       "feature_range": [
@@ -108,20 +108,20 @@
         "entanglement_capability": null,
         "trainability_estimate": 0.7190173026086192,
         "noise_resilience": 1.0168713662433468,
-        "vqc_accuracy": 0.8584621213801465,
+        "vqc_accuracy": 0.8561739742978389,
         "vqc_ci": [
-          0.8431475572804614,
-          0.8729593315654549
+          0.8358644301016893,
+          0.8764835184939885
         ],
-        "kernel_accuracy": 0.9443357610471608,
+        "kernel_accuracy": 0.9412261142347018,
         "kernel_ci": [
-          0.9364898312105855,
-          0.9517785867230761
+          0.9291662632562004,
+          0.9532859652132032
         ],
-        "kernel_target_alignment": 0.42547606289157663,
-        "kernel_target_alignment_reference": 0.18552372309156528,
-        "vqc_accuracy_reference": 0.5018448781429976,
-        "kernel_accuracy_reference": 0.7688722312787869,
+        "kernel_target_alignment": 0.4255260656301908,
+        "kernel_target_alignment_reference": 0.186783569045686,
+        "vqc_accuracy_reference": 0.5091534634891062,
+        "kernel_accuracy_reference": 0.7654657666474445,
         "expressibility_reference": 0.9343546222116227,
         "entanglement_capability_reference": null,
         "trainability_estimate_reference": 0.7143820136894578,
@@ -133,7 +133,7 @@
       "display_name": "SwapEquivariantFeatureMap",
       "family": "Equivariant",
       "rank": 4,
-      "score": 0.6349,
+      "score": 0.6276,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -150,20 +150,20 @@
         "entanglement_capability": 0.14087860914813596,
         "trainability_estimate": 0.7173260993349925,
         "noise_resilience": 0.6689541887951584,
-        "vqc_accuracy": 0.8614357030112153,
+        "vqc_accuracy": 0.8603750425104059,
         "vqc_ci": [
-          0.8472754289161326,
-          0.8752394501879699
+          0.8405239357889461,
+          0.8802261492318656
         ],
-        "kernel_accuracy": 0.9292405053932767,
+        "kernel_accuracy": 0.9320804001153327,
         "kernel_ci": [
-          0.9219087038207614,
-          0.9365909715753247
+          0.9197961360635077,
+          0.9443646641671576
         ],
-        "kernel_target_alignment": 0.5652638810958233,
-        "kernel_target_alignment_reference": 0.3056862365608612,
-        "vqc_accuracy_reference": 0.7665101077731201,
-        "kernel_accuracy_reference": 0.8385559815837529,
+        "kernel_target_alignment": 0.5639979264868045,
+        "kernel_target_alignment_reference": 0.31014251812282423,
+        "vqc_accuracy_reference": 0.7710010345738979,
+        "kernel_accuracy_reference": 0.8358780191629516,
         "expressibility_reference": 0.8581644580461523,
         "entanglement_capability_reference": 0.14087860914813596,
         "trainability_estimate_reference": 0.7173260993349925,
@@ -171,11 +171,53 @@
       }
     },
     {
+      "encoding": "hardware_efficient",
+      "display_name": "HardwareEfficientEncoding",
+      "family": "Hardware-Efficient",
+      "rank": 5,
+      "score": 0.6256,
+      "is_pareto": true,
+      "is_simulable": false,
+      "feature_range": [
+        0.0,
+        1.5707963267948966
+      ],
+      "kernel_feature_range": [
+        0.0,
+        3.141592653589793
+      ],
+      "metrics": {
+        "depth": 4,
+        "expressibility": 0.537509801790413,
+        "entanglement_capability": 0.5323951086725921,
+        "trainability_estimate": 0.6193216521294906,
+        "noise_resilience": 0.4501042471012876,
+        "vqc_accuracy": 0.9205813505925582,
+        "vqc_ci": [
+          0.9076259601339909,
+          0.9335367410511255
+        ],
+        "kernel_accuracy": 0.9629396019547394,
+        "kernel_ci": [
+          0.9545399755206363,
+          0.9713392283888425
+        ],
+        "kernel_target_alignment": 0.5366321903226202,
+        "kernel_target_alignment_reference": 0.28047144567742593,
+        "vqc_accuracy_reference": 0.7142864725419744,
+        "kernel_accuracy_reference": 0.860783855841669,
+        "expressibility_reference": 0.9468683537042235,
+        "entanglement_capability_reference": 0.5464711163086062,
+        "trainability_estimate_reference": 0.6400375346117072,
+        "noise_resilience_reference": 0.4501042471012876
+      }
+    },
+    {
       "encoding": "symmetry_inspired",
       "display_name": "SymmetryInspiredFeatureMap",
       "family": "Symmetry-Based",
-      "rank": 5,
-      "score": 0.6249,
+      "rank": 6,
+      "score": 0.6143,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -192,20 +234,20 @@
         "entanglement_capability": 0.14917745530864004,
         "trainability_estimate": 0.6271230667152653,
         "noise_resilience": 0.6901697941005447,
-        "vqc_accuracy": 0.8808738448259291,
+        "vqc_accuracy": 0.8774325456894448,
         "vqc_ci": [
-          0.8665993699911653,
-          0.8945183635018594
+          0.861299695183026,
+          0.8935653961958637
         ],
-        "kernel_accuracy": 0.9542325254507951,
+        "kernel_accuracy": 0.9555948642809088,
         "kernel_ci": [
-          0.9486307335909834,
-          0.959747629120737
+          0.9458665688920628,
+          0.9653231596697548
         ],
-        "kernel_target_alignment": 0.5448959077214215,
-        "kernel_target_alignment_reference": 0.26794346384515927,
-        "vqc_accuracy_reference": 0.6868451433709644,
-        "kernel_accuracy_reference": 0.8514886866872196,
+        "kernel_target_alignment": 0.5224250931276929,
+        "kernel_target_alignment_reference": 0.2655510280160574,
+        "vqc_accuracy_reference": 0.6908099258101006,
+        "kernel_accuracy_reference": 0.8487357372967819,
         "expressibility_reference": 0.9187155259335641,
         "entanglement_capability_reference": 0.13164841805897531,
         "trainability_estimate_reference": 0.6619611185934917,
@@ -213,12 +255,12 @@
       }
     },
     {
-      "encoding": "hardware_efficient",
-      "display_name": "HardwareEfficientEncoding",
-      "family": "Hardware-Efficient",
-      "rank": 6,
-      "score": 0.6138,
-      "is_pareto": false,
+      "encoding": "data_reuploading",
+      "display_name": "DataReuploading",
+      "family": "Data Re-uploading",
+      "rank": 7,
+      "score": 0.6128,
+      "is_pareto": true,
       "is_simulable": false,
       "feature_range": [
         0.0,
@@ -226,40 +268,40 @@
       ],
       "kernel_feature_range": [
         0.0,
-        1.5707963267948966
+        3.141592653589793
       ],
       "metrics": {
-        "depth": 4,
-        "expressibility": 0.537509801790413,
-        "entanglement_capability": 0.5323951086725921,
-        "trainability_estimate": 0.6193216521294906,
-        "noise_resilience": 0.4501042471012876,
-        "vqc_accuracy": 0.9129325110342227,
+        "depth": 8,
+        "expressibility": 0.556013985039351,
+        "entanglement_capability": 0.5179523322983149,
+        "trainability_estimate": 0.6252033297274,
+        "noise_resilience": 0.46649970230474913,
+        "vqc_accuracy": 0.9197385221904318,
         "vqc_ci": [
-          0.9017689226754202,
-          0.9238153315626825
+          0.907357845966267,
+          0.9321191984145967
         ],
-        "kernel_accuracy": 0.9612196374047213,
+        "kernel_accuracy": 0.9629396019547394,
         "kernel_ci": [
-          0.9562453148450034,
-          0.9659856120759125
+          0.9545399755206363,
+          0.9713392283888425
         ],
-        "kernel_target_alignment": 0.5367438851593145,
-        "kernel_target_alignment_reference": 0.2786665609504734,
-        "vqc_accuracy_reference": 0.7136892424645686,
-        "kernel_accuracy_reference": 0.8653445329769852,
-        "expressibility_reference": 0.9468683537042235,
-        "entanglement_capability_reference": 0.5464711163086062,
-        "trainability_estimate_reference": 0.6400375346117072,
-        "noise_resilience_reference": 0.4501042471012876
+        "kernel_target_alignment": 0.5366321903226202,
+        "kernel_target_alignment_reference": 0.28047144567742593,
+        "vqc_accuracy_reference": 0.714248379983883,
+        "kernel_accuracy_reference": 0.860783855841669,
+        "expressibility_reference": 0.9476067649623745,
+        "entanglement_capability_reference": 0.5526045247908091,
+        "trainability_estimate_reference": 0.6264188767652212,
+        "noise_resilience_reference": 0.46649970230474913
       }
     },
     {
       "encoding": "cyclic_equivariant",
       "display_name": "CyclicEquivariantFeatureMap",
       "family": "Equivariant",
-      "rank": 7,
-      "score": 0.6076,
+      "rank": 8,
+      "score": 0.6021,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -276,20 +318,20 @@
         "entanglement_capability": 0.40924267366028994,
         "trainability_estimate": 0.5400848024678649,
         "noise_resilience": 0.4115111201559235,
-        "vqc_accuracy": 0.8959284572973732,
+        "vqc_accuracy": 0.8947642192686731,
         "vqc_ci": [
-          0.8844210410798383,
-          0.9068592122359733
+          0.878406090646944,
+          0.9111223478904023
         ],
-        "kernel_accuracy": 0.9759012806721818,
+        "kernel_accuracy": 0.9760959164134525,
         "kernel_ci": [
-          0.9709421502687396,
-          0.9807268967034104
+          0.9686057060443557,
+          0.9835861267825493
         ],
-        "kernel_target_alignment": 0.526642617666911,
-        "kernel_target_alignment_reference": 0.37344668249774693,
-        "vqc_accuracy_reference": 0.7807205218059898,
-        "kernel_accuracy_reference": 0.94540420464879,
+        "kernel_target_alignment": 0.5200048827767405,
+        "kernel_target_alignment_reference": 0.37168300676855703,
+        "vqc_accuracy_reference": 0.7771366298304759,
+        "kernel_accuracy_reference": 0.9495173719697474,
         "expressibility_reference": 0.9893913544906421,
         "entanglement_capability_reference": 0.44582827432617794,
         "trainability_estimate_reference": 0.5263027338214965,
@@ -297,53 +339,11 @@
       }
     },
     {
-      "encoding": "data_reuploading",
-      "display_name": "DataReuploading",
-      "family": "Data Re-uploading",
-      "rank": 8,
-      "score": 0.6022,
-      "is_pareto": false,
-      "is_simulable": false,
-      "feature_range": [
-        0.0,
-        1.5707963267948966
-      ],
-      "kernel_feature_range": [
-        0.0,
-        1.5707963267948966
-      ],
-      "metrics": {
-        "depth": 8,
-        "expressibility": 0.556013985039351,
-        "entanglement_capability": 0.5179523322983149,
-        "trainability_estimate": 0.6252033297274,
-        "noise_resilience": 0.46649970230474913,
-        "vqc_accuracy": 0.912761592402836,
-        "vqc_ci": [
-          0.9017913896559244,
-          0.9233940053165732
-        ],
-        "kernel_accuracy": 0.9612196374047213,
-        "kernel_ci": [
-          0.956276835155736,
-          0.9659553699421859
-        ],
-        "kernel_target_alignment": 0.5367438851593145,
-        "kernel_target_alignment_reference": 0.2786665609504734,
-        "vqc_accuracy_reference": 0.7128293401276051,
-        "kernel_accuracy_reference": 0.8653445329769852,
-        "expressibility_reference": 0.9476067649623745,
-        "entanglement_capability_reference": 0.5526045247908091,
-        "trainability_estimate_reference": 0.6264188767652212,
-        "noise_resilience_reference": 0.46649970230474913
-      }
-    },
-    {
       "encoding": "trainable_encoding",
       "display_name": "TrainableEncoding",
       "family": "Trainable",
       "rank": 9,
-      "score": 0.5823,
+      "score": 0.5829,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -360,20 +360,20 @@
         "entanglement_capability": 0.4185666241887624,
         "trainability_estimate": 0.6479275752684648,
         "noise_resilience": 0.398708044846934,
-        "vqc_accuracy": 0.9117489418605511,
+        "vqc_accuracy": 0.9133558319656072,
         "vqc_ci": [
-          0.8993744662171653,
-          0.9236663416006832
+          0.8974081415848919,
+          0.9293035223463225
         ],
-        "kernel_accuracy": 0.9612573792519647,
+        "kernel_accuracy": 0.961532184997893,
         "kernel_ci": [
-          0.9551474357908045,
-          0.9671190716466682
+          0.9526821296435091,
+          0.9703822403522768
         ],
-        "kernel_target_alignment": 0.5428877763929393,
-        "kernel_target_alignment_reference": 0.2749035947524061,
-        "vqc_accuracy_reference": 0.7179003620777608,
-        "kernel_accuracy_reference": 0.8678006733278625,
+        "kernel_target_alignment": 0.5323098823743083,
+        "kernel_target_alignment_reference": 0.27448288860318365,
+        "vqc_accuracy_reference": 0.7136680196065386,
+        "kernel_accuracy_reference": 0.8761579090610006,
         "expressibility_reference": 0.9462225487543069,
         "entanglement_capability_reference": 0.64249911547148,
         "trainability_estimate_reference": 0.5940094831129537,
@@ -402,20 +402,20 @@
         "entanglement_capability": 0.5949663570047071,
         "trainability_estimate": 0.5504601536722923,
         "noise_resilience": 0.44916160387182225,
-        "vqc_accuracy": 0.9243646394747932,
+        "vqc_accuracy": 0.9252567351269029,
         "vqc_ci": [
-          0.9151117244161289,
-          0.9332450618849855
+          0.9121001727759982,
+          0.9384132974778076
         ],
-        "kernel_accuracy": 0.9742305847583561,
+        "kernel_accuracy": 0.9739364090536075,
         "kernel_ci": [
-          0.969499144478083,
-          0.9789938025835236
+          0.9653711614253376,
+          0.9825016566818773
         ],
-        "kernel_target_alignment": 0.5085985360673085,
-        "kernel_target_alignment_reference": 0.33869641908937104,
-        "vqc_accuracy_reference": 0.7411766057843725,
-        "kernel_accuracy_reference": 0.9166392104893502,
+        "kernel_target_alignment": 0.5063577160063522,
+        "kernel_target_alignment_reference": 0.3393499433362057,
+        "vqc_accuracy_reference": 0.7513209909914906,
+        "kernel_accuracy_reference": 0.915553733615011,
         "expressibility_reference": 0.9841787777989676,
         "entanglement_capability_reference": 0.6708348615211684,
         "trainability_estimate_reference": 0.48377348431556905,
@@ -427,7 +427,7 @@
       "display_name": "SO2EquivariantFeatureMap",
       "family": "Equivariant",
       "rank": 11,
-      "score": 0.5436,
+      "score": 0.5396,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -444,20 +444,20 @@
         "entanglement_capability": 0.36287086241077987,
         "trainability_estimate": 0.5788335783038335,
         "noise_resilience": 0.8299763622228945,
-        "vqc_accuracy": 0.8771249999999999,
+        "vqc_accuracy": 0.877375,
         "vqc_ci": [
-          0.8665,
-          0.8874999999999998
+          0.8545298490454839,
+          0.9002201509545161
         ],
-        "kernel_accuracy": 0.9387500000000002,
+        "kernel_accuracy": 0.938375,
         "kernel_ci": [
-          0.9315000000000001,
-          0.945628125
+          0.9205570502714652,
+          0.9561929497285347
         ],
-        "kernel_target_alignment": 0.45937972423318807,
-        "kernel_target_alignment_reference": 0.449375521334522,
-        "vqc_accuracy_reference": 0.763125,
-        "kernel_accuracy_reference": 0.895,
+        "kernel_target_alignment": 0.46160501422925215,
+        "kernel_target_alignment_reference": 0.4484573093491891,
+        "vqc_accuracy_reference": 0.7617499999999999,
+        "kernel_accuracy_reference": 0.8996249999999999,
         "expressibility_reference": 0.5704651032893501,
         "entanglement_capability_reference": 0.05921195712686709,
         "trainability_estimate_reference": 0.5875380683669991,
@@ -469,7 +469,7 @@
       "display_name": "IQPEncoding",
       "family": "IQP-Based",
       "rank": 12,
-      "score": 0.4897,
+      "score": 0.4846,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -478,7 +478,7 @@
       ],
       "kernel_feature_range": [
         0.0,
-        0.7853981633974483
+        1.5707963267948966
       ],
       "metrics": {
         "depth": 6,
@@ -486,20 +486,20 @@
         "entanglement_capability": 0.1968658692777387,
         "trainability_estimate": 0.6559917080148862,
         "noise_resilience": 0.0,
-        "vqc_accuracy": 0.9182806393749863,
+        "vqc_accuracy": 0.916618608190831,
         "vqc_ci": [
-          0.9082832551511523,
-          0.927767569966583
+          0.9025068233307219,
+          0.9307303930509401
         ],
-        "kernel_accuracy": 0.9629171102535099,
+        "kernel_accuracy": 0.9644263179149939,
         "kernel_ci": [
-          0.9575334114693075,
-          0.9679895465987979
+          0.9568519196420521,
+          0.9720007161879357
         ],
-        "kernel_target_alignment": 0.5925264214214472,
-        "kernel_target_alignment_reference": 0.059071666864272024,
-        "vqc_accuracy_reference": 0.5404280673106069,
-        "kernel_accuracy_reference": 0.6252278603958273,
+        "kernel_target_alignment": 0.5845440602622394,
+        "kernel_target_alignment_reference": 0.05879639371560993,
+        "vqc_accuracy_reference": 0.5355309332512697,
+        "kernel_accuracy_reference": 0.6366474903150205,
         "expressibility_reference": 0.9989684575065579,
         "entanglement_capability_reference": 0.7722851761334265,
         "trainability_estimate_reference": 0.39478779200951297,
@@ -528,20 +528,20 @@
         "entanglement_capability": 0.2042299760459521,
         "trainability_estimate": 0.711531122048295,
         "noise_resilience": 0.9506162190741255,
-        "vqc_accuracy": 0.7563769319131162,
+        "vqc_accuracy": 0.7627218756700009,
         "vqc_ci": [
-          0.7291950562823911,
-          0.7816166311566157
+          0.716542776141952,
+          0.8089009751980498
         ],
-        "kernel_accuracy": 0.9109528245392241,
+        "kernel_accuracy": 0.9120259863338287,
         "kernel_ci": [
-          0.9031930695562653,
-          0.9185674182691241
+          0.8996543274084984,
+          0.924397645259159
         ],
-        "kernel_target_alignment": 0.5204951692741603,
-        "kernel_target_alignment_reference": 0.5204951692741603,
-        "vqc_accuracy_reference": 0.7563769319131162,
-        "kernel_accuracy_reference": 0.9109528245392242,
+        "kernel_target_alignment": 0.519911582884765,
+        "kernel_target_alignment_reference": 0.519911582884765,
+        "vqc_accuracy_reference": 0.7627218756700009,
+        "kernel_accuracy_reference": 0.9120259863338287,
         "expressibility_reference": null,
         "entanglement_capability_reference": 0.2042299760459521,
         "trainability_estimate_reference": 0.711531122048295,
@@ -553,7 +553,7 @@
       "display_name": "PauliFeatureMap",
       "family": "Pauli-Based",
       "rank": 14,
-      "score": 0.3169,
+      "score": 0.2938,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -570,20 +570,20 @@
         "entanglement_capability": 0.7670056391400103,
         "trainability_estimate": 0.38116793522670267,
         "noise_resilience": 0.0,
-        "vqc_accuracy": 0.797449454203355,
+        "vqc_accuracy": 0.7899311664116042,
         "vqc_ci": [
-          0.7839012588624955,
-          0.8108530221201973
+          0.7683427088057554,
+          0.811519624017453
         ],
-        "kernel_accuracy": 0.9685201804289485,
+        "kernel_accuracy": 0.967706796951819,
         "kernel_ci": [
-          0.9621035008012288,
-          0.974784447752863
+          0.9580753411007413,
+          0.9773382528028968
         ],
-        "kernel_target_alignment": 0.41687439545385485,
-        "kernel_target_alignment_reference": 0.07853743597739614,
-        "vqc_accuracy_reference": 0.5884023152460798,
-        "kernel_accuracy_reference": 0.6798533298585698,
+        "kernel_target_alignment": 0.42008813720414945,
+        "kernel_target_alignment_reference": 0.07658052807681126,
+        "vqc_accuracy_reference": 0.5834123592535913,
+        "kernel_accuracy_reference": 0.6791242833300064,
         "expressibility_reference": 0.9985016495889063,
         "entanglement_capability_reference": 0.7547586379847511,
         "trainability_estimate_reference": 0.39911747860272373,
@@ -595,7 +595,7 @@
       "display_name": "ZZFeatureMap",
       "family": "IQP-Based",
       "rank": 15,
-      "score": 0.3068,
+      "score": 0.2882,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -612,20 +612,20 @@
         "entanglement_capability": 0.7696929407803059,
         "trainability_estimate": 0.39092470715490835,
         "noise_resilience": 0.0,
-        "vqc_accuracy": 0.794203445098735,
+        "vqc_accuracy": 0.78924276398962,
         "vqc_ci": [
-          0.7802784461614952,
-          0.8080689204574859
+          0.7675270410806192,
+          0.8109584868986208
         ],
-        "kernel_accuracy": 0.9685201804289485,
+        "kernel_accuracy": 0.967706796951819,
         "kernel_ci": [
-          0.9620262686583716,
-          0.9747093408068475
+          0.9580753411007413,
+          0.9773382528028968
         ],
-        "kernel_target_alignment": 0.4168743954538549,
-        "kernel_target_alignment_reference": 0.07853743597739614,
-        "vqc_accuracy_reference": 0.5883807874220951,
-        "kernel_accuracy_reference": 0.6798533298585698,
+        "kernel_target_alignment": 0.42008813720414945,
+        "kernel_target_alignment_reference": 0.07658052807681127,
+        "vqc_accuracy_reference": 0.5838386924168829,
+        "kernel_accuracy_reference": 0.6791242833300064,
         "expressibility_reference": 0.9987074675009202,
         "entanglement_capability_reference": 0.7492244848432977,
         "trainability_estimate_reference": 0.41565932232616026,
@@ -637,7 +637,7 @@
       "display_name": "HamiltonianEncoding",
       "family": "QAOA/Hamiltonian",
       "rank": 16,
-      "score": 0.235,
+      "score": 0.2269,
       "is_pareto": false,
       "is_simulable": false,
       "feature_range": [
@@ -654,20 +654,20 @@
         "entanglement_capability": 0.8630075852387504,
         "trainability_estimate": 0.2951951166127287,
         "noise_resilience": 0.0,
-        "vqc_accuracy": 0.7826677945786293,
+        "vqc_accuracy": 0.7837734389439677,
         "vqc_ci": [
-          0.7646674718923046,
-          0.8000110109806227
+          0.7594158635794319,
+          0.8081310143085034
         ],
-        "kernel_accuracy": 0.968887391783293,
+        "kernel_accuracy": 0.9716623472397808,
         "kernel_ci": [
-          0.9633527809198512,
-          0.9742176375673697
+          0.9636397595755818,
+          0.9796849349039799
         ],
-        "kernel_target_alignment": 0.4142176783965696,
-        "kernel_target_alignment_reference": 0.09687374484178016,
-        "vqc_accuracy_reference": 0.61657305551859,
-        "kernel_accuracy_reference": 0.7340439548354663,
+        "kernel_target_alignment": 0.41672851445447834,
+        "kernel_target_alignment_reference": 0.0959590015120812,
+        "vqc_accuracy_reference": 0.6028425534706974,
+        "kernel_accuracy_reference": 0.724802676861771,
         "expressibility_reference": 0.9992151059314472,
         "entanglement_capability_reference": 0.8337356696396857,
         "trainability_estimate_reference": 0.29534881780604016,
@@ -721,25 +721,25 @@
     "H1": {
       "verdict": "refuted",
       "confidence": "moderate",
-      "evidence": "No positive correlation between expressibility and accuracy (rho=-0.76).",
+      "evidence": "No positive correlation between expressibility and accuracy (rho=-0.69).",
       "test_statistic": {
-        "spearman_rho": -0.7552447552447553,
-        "p_value": 0.004508435484294224
+        "spearman_rho": -0.6923076923076924,
+        "p_value": 0.012593030496094112
       }
     },
     "H2": {
-      "verdict": "refuted",
-      "confidence": "moderate",
-      "evidence": "General encodings match or exceed equivariant on all 2 symmetric datasets.",
+      "verdict": "inconclusive",
+      "confidence": "low",
+      "evidence": "Equivariant encodings outperform on both symmetric (1) and non-symmetric (2) datasets \u2014 advantage is not symmetry-specific.",
       "test_statistic": {
-        "sym_wins": 0,
-        "non_sym_wins": 3
+        "sym_wins": 1,
+        "non_sym_wins": 2
       }
     },
     "H3": {
       "verdict": "inconclusive",
       "confidence": "low",
-      "evidence": "Mixed results: DataReuploading wins 2/8 pairs but not statistically significant (p=0.0391).",
+      "evidence": "Mixed results: DataReuploading wins 2/8 pairs; the single-pass encodings are significantly more expressible overall (Wilcoxon p=0.0391).",
       "test_statistic": {
         "wilcoxon_p": 0.0390625,
         "positive_pairs": 2
@@ -769,25 +769,27 @@
     "H6": {
       "verdict": "supported",
       "confidence": "high",
-      "evidence": "Rankings differ substantially (mean tau=0.249, significantly different on 3/8 datasets).",
+      "evidence": "Rankings differ substantially (mean tau=0.326, significantly different on 3/8 datasets).",
       "test_statistic": {
-        "mean_tau": 0.24852330796482075,
+        "mean_tau": 0.3263249029531129,
         "n_significant": 3
       }
     },
     "H7": {
       "verdict": "supported",
-      "confidence": "moderate",
-      "evidence": "Pareto front contains 3 encodings (angle, higher_order_angle, qaoa_encoding), confirming no single encoding dominates all objectives.",
+      "confidence": "high",
+      "evidence": "Pareto front contains 5 encodings (angle, data_reuploading, hardware_efficient, higher_order_angle, qaoa_encoding), confirming no single encoding dominates all objectives.",
       "test_statistic": {
-        "n_pareto": 3
+        "n_pareto": 5
       }
     }
   },
   "pareto_front": {
-    "n_pareto_optimal": 3,
+    "n_pareto_optimal": 5,
     "pareto_optimal": [
       "angle",
+      "data_reuploading",
+      "hardware_efficient",
       "higher_order_angle",
       "qaoa_encoding"
     ],
@@ -821,14 +823,18 @@
       0.0,
       6.283185307179586
     ],
+    "n_runs": 10,
     "n_outer_folds": 5,
     "n_inner_folds": 3,
     "selection": "highest mean inner-fold validation accuracy; ties (equal to 12 decimals) go to the wider range",
     "preprocessing": "PCA projection (wine, breast_cancer, digits_01) and min-max scaling fitted on each split's training rows and applied to its evaluation rows",
-    "operating_range": "the range Stage 6a selected most often for the encoding's headline circuit; expressibility, entanglement, trainability and noise resilience are measured at it",
+    "repetition": "every run repeats the cross-validation with its own outer and inner splits, shared by all encodings and classical baselines",
+    "interval": "95% Student-t interval with the Nadeau-Bengio variance factor 1/(n_runs * n_folds) + 1/(n_folds - 1)",
+    "accuracy_intervals": "vqc_ci and kernel_ci are 95% intervals of the accuracy averaged over the encoding's benchmark datasets, treated as a fixed set",
+    "operating_range": "the range Stage 6a selected most often for the encoding's headline circuit; expressibility, entanglement and trainability are measured at it, noise resilience at the reference range",
     "kendall_tau_selected_vs_reference": {
-      "vqc": 0.18333333333333335,
-      "kernel": 0.11864406779661017
+      "vqc": 0.19999999999999998,
+      "kernel": 0.06779661016949154
     }
   },
   "sensitivity_analysis": {
@@ -860,96 +866,96 @@
         "angle/moons": {
           "lr": 0.01,
           "n_var_layers": 3,
-          "mean_accuracy": 0.8483333333333333,
-          "ci_lower": 0.8366666666666664,
-          "ci_upper": 0.86
+          "mean_accuracy": 0.8483333333333334,
+          "ci_lower": 0.8006703430647477,
+          "ci_upper": 0.895996323601919
         },
         "angle/circles": {
           "lr": 0.001,
-          "n_var_layers": 2,
-          "mean_accuracy": 0.7633333333333333,
-          "ci_lower": 0.7133333333333334,
-          "ci_upper": 0.8099999999999999
+          "n_var_layers": 3,
+          "mean_accuracy": 0.8066666666666668,
+          "ci_lower": 0.7187212791176985,
+          "ci_upper": 0.894612054215635
         },
         "iqp/moons": {
           "lr": 0.05,
           "n_var_layers": 3,
-          "mean_accuracy": 0.5316666666666666,
-          "ci_lower": 0.51,
-          "ci_upper": 0.5533333333333332
+          "mean_accuracy": 0.5466666666666666,
+          "ci_lower": 0.48228761305347556,
+          "ci_upper": 0.6110457202798577
         },
         "iqp/circles": {
           "lr": 0.01,
           "n_var_layers": 2,
-          "mean_accuracy": 0.6683333333333333,
-          "ci_lower": 0.6383333333333334,
-          "ci_upper": 0.6983333333333335
+          "mean_accuracy": 0.6766666666666666,
+          "ci_lower": 0.6126929416596378,
+          "ci_upper": 0.7406403916736954
         }
       },
       "lr_sensitivity": {
         "angle/moons": {
-          "0.001": 0.663333,
-          "0.01": 0.697222,
-          "0.05": 0.707222
+          "0.001": 0.662222,
+          "0.01": 0.693889,
+          "0.05": 0.719444
         },
         "angle/circles": {
-          "0.001": 0.683889,
-          "0.01": 0.733333,
-          "0.05": 0.747222
+          "0.001": 0.717778,
+          "0.01": 0.743889,
+          "0.05": 0.755
         },
         "iqp/moons": {
-          "0.001": 0.501111,
-          "0.01": 0.499444,
-          "0.05": 0.519444
+          "0.001": 0.502222,
+          "0.01": 0.5,
+          "0.05": 0.523889
         },
         "iqp/circles": {
-          "0.001": 0.608333,
-          "0.01": 0.602778,
-          "0.05": 0.591667
+          "0.001": 0.616111,
+          "0.01": 0.612778,
+          "0.05": 0.595
         }
       },
       "layer_sensitivity": {
         "angle/moons": {
-          "1": 0.581667,
-          "2": 0.638889,
-          "3": 0.847222
+          "1": 0.574444,
+          "2": 0.654444,
+          "3": 0.846667
         },
         "angle/circles": {
-          "1": 0.658333,
-          "2": 0.750556,
-          "3": 0.755556
+          "1": 0.662778,
+          "2": 0.76,
+          "3": 0.793889
         },
         "iqp/moons": {
-          "1": 0.504444,
-          "2": 0.498889,
-          "3": 0.516667
+          "1": 0.49,
+          "2": 0.516111,
+          "3": 0.52
         },
         "iqp/circles": {
-          "1": 0.488889,
-          "2": 0.666667,
-          "3": 0.647222
+          "1": 0.496667,
+          "2": 0.669444,
+          "3": 0.657778
         }
       },
       "default_config_rank": {
         "angle/moons": {
-          "rank": 5,
+          "rank": 4,
           "total_configs": 9,
-          "mean_accuracy": 0.6500000000000001
+          "mean_accuracy": 0.6616666666666667
         },
         "angle/circles": {
           "rank": 6,
           "total_configs": 9,
-          "mean_accuracy": 0.7383333333333333
+          "mean_accuracy": 0.7483333333333333
         },
         "iqp/moons": {
-          "rank": 8,
+          "rank": 5,
           "total_configs": 9,
-          "mean_accuracy": 0.4933333333333333
+          "mean_accuracy": 0.505
         },
         "iqp/circles": {
           "rank": 1,
           "total_configs": 9,
-          "mean_accuracy": 0.6683333333333333
+          "mean_accuracy": 0.6766666666666666
         }
       }
     }

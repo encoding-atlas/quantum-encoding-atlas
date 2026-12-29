@@ -546,9 +546,10 @@ class TestAgainstTheRealAtlas:
 
         Without the median imputation angle fell to 80.8%. With the
         trainability column measuring the classifier's own gradients, every
-        metric taken from the benchmarked circuit, and each encoding's feature
-        range selected by nested cross-validation, it is 87.4%: still below
-        the 90% bar, so no encoding is robustly top-3.
+        metric taken from the benchmarked circuit, each encoding's feature
+        range selected by nested cross-validation, and accuracies averaged over
+        independent splits, it is 86.8%: still below the 90% bar, so no
+        encoding is robustly top-3.
         """
         from experiments.tradeoff import analyze_ranking_sensitivity
 
@@ -560,7 +561,7 @@ class TestAgainstTheRealAtlas:
         )
         assert corrected["robustly_top3"] == []
         assert corrected["per_encoding"]["angle"]["pct_top3"] == pytest.approx(
-            87.4, abs=0.1
+            86.8, abs=0.1
         )
 
     def test_legacy_output_schema_is_preserved(self) -> None:
@@ -597,4 +598,4 @@ class TestAgainstTheRealAtlas:
         # Published rank 3; rank 5 after the imputation fix; rank 4 after the
         # trainability fix; rank 3 with feature ranges selected.
         assert order.index("higher_order_angle") == 2
-        assert math.isclose(ranking["rankings"][0]["score"], 0.8901, abs_tol=5e-4)
+        assert math.isclose(ranking["rankings"][0]["score"], 0.8852, abs_tol=5e-4)

@@ -259,28 +259,34 @@ class ExperimentConfig:
     #
     # These implement the seed strategy from PHASE_4_EXPERIMENT_PLAN.md §Seed
     # Strategy.  The key invariant is that **CV fold generation** uses a seed
-    # that depends only on (stage, dataset) — never on encoding — so that all
+    # that depends only on (dataset, run) — never on encoding — so that all
     # encodings and classical baselines are evaluated on identical train/test
-    # splits, enabling valid paired statistical tests (Wilcoxon signed-rank).
+    # splits, enabling paired statistical tests. Every run has its own split:
+    # runs that shared one would be copies of a single cross-validation.
 
-    def cv_fold_seed(self, dataset_index: int) -> int:
+    def cv_fold_seed(self, dataset_index: int, run_index: int = 0) -> int:
         """Seed for CV fold generation — shared across all encodings *and* stages.
 
         .. math::
             \\text{cv\\_fold\\_seed} = \\text{base\\_seed} + \\text{dataset\\_index}
+            + 100000 \\times \\text{run\\_index}
 
         Uses ``base_seed`` (not ``stage_seed``) so that VQC (Stage 6a),
         kernel (Stage 6b), and classical baselines all generate **identical**
         CV folds and synthetic data realisations for the same dataset.
         This is required for:
 
-        - Paired statistical tests (Wilcoxon signed-rank) within each stage.
+        - Paired statistical tests within each stage.
         - Cross-paradigm ranking comparison (H6) between VQC and kernel
           stages, which the experiment plan specifies as "same folds as 6a".
 
-        The seed is also used for ``load_dataset()`` so that synthetic
+        The seed of run 0 is also used to load the dataset, so that synthetic
         datasets (moons, circles, linear, xor) produce the same noise
-        realisation regardless of which stage or encoding is being evaluated.
+        realisation regardless of which stage, encoding or run is being
+        evaluated.
+
+        The run stride exceeds every offset :meth:`inner_cv_seed` adds, so no
+        two splits of a dataset share a seed.
 
         Parameters
         ----------
@@ -288,12 +294,14 @@ class ExperimentConfig:
             Zero-based position of the dataset in the experiment's dataset
             list.  Must be consistent across stages (i.e. the ``datasets``
             list in each stage config should have the same order).
+        run_index : int, default=0
+            Zero-based repetition of the cross-validation.
 
         Returns
         -------
         int
         """
-        return self.base_seed + dataset_index
+        return self.base_seed + dataset_index + 100_000 * run_index
 
     def vqc_run_seed(
         self,
@@ -391,17 +399,19 @@ class ExperimentConfig:
 
     # -- Nested cross-validation seed helpers (Stages 6a / 6b) -------------
 
-    def inner_cv_seed(self, dataset_index: int, outer_fold: int) -> int:
+    def inner_cv_seed(
+        self, dataset_index: int, outer_fold: int, run_index: int = 0
+    ) -> int:
         """Seed of the inner split of one outer training set.
 
         .. math::
             \\text{inner\\_cv\\_seed} = \\text{cv\\_fold\\_seed}
             + 1000 \\times (\\text{outer\\_fold} + 1)
 
-        Like :meth:`cv_fold_seed` it depends only on the dataset and the
-        outer fold — never on the encoding, the model, or the stage — so every
-        encoding and classical baseline selects its feature range on the same
-        inner folds.
+        Like :meth:`cv_fold_seed` it depends only on the dataset, the run and
+        the outer fold — never on the encoding, the model, or the stage — so
+        every encoding and classical baseline selects its feature range on the
+        same inner folds.
 
         Parameters
         ----------
@@ -409,12 +419,14 @@ class ExperimentConfig:
             Zero-based position of the dataset.
         outer_fold : int
             Zero-based outer fold index.
+        run_index : int, default=0
+            Zero-based repetition of the cross-validation.
 
         Returns
         -------
         int
         """
-        return self.cv_fold_seed(dataset_index) + 1000 * (outer_fold + 1)
+        return self.cv_fold_seed(dataset_index, run_index) + 1000 * (outer_fold + 1)
 
     @staticmethod
     def inner_init_seed(fold_seed: int, inner_fold: int) -> int:

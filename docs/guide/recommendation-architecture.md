@@ -394,7 +394,7 @@ flowchart TD
 ```
 
 !!! note
-    Thirteen encodings are leaves; `iqp`, `zz_feature_map` and `hardware_efficient` are not, because the recommender ranks none of them first for a general-purpose query. Levels 6–7 reproduce the recommender's choice for classification on a simulator at every feature count, except trainability with a single feature (the recommender picks `iqp` there; the tree keeps `angle`).
+    Thirteen encodings are leaves; `iqp`, `zz_feature_map` and `hardware_efficient` are not, because on a simulator the recommender ranks none of them first for a general-purpose query. Levels 6–7 reproduce the recommender's choice for classification on a simulator at every feature count, except trainability with a single feature (the recommender picks `iqp` there; the tree keeps `angle`).
 
 ---
 
@@ -458,15 +458,15 @@ Step 3 contributes `0.30 × evidence`, where the evidence is each encoding's bes
 ```
 Encoding            Step 3 (evidence)   Step 6 (task)   Step 7 (hardware)          Total
 ──────────          ─────────────────   ─────────────   ─────────────────          ─────
-angle               +0.245              —               +0.10 (nisq)               0.345
-hardware_efficient  +0.243              —               +0.10 (nisq)               0.343
-zz_feature_map      +0.271              +0.04 (classif) —                          0.311
-pauli_feature_map   +0.271              +0.04 (classif) —                          0.311
-qaoa                +0.294              —               —                          0.294
-iqp                 +0.250              +0.04 (classif) -0.08 (avoid)              0.210
-higher_order_angle  +0.177              —               —                          0.177
-hamiltonian         +0.273              —               -0.15 (deep), -0.08 (avoid) 0.043
-data_reuploading    +0.243              —               -0.15 (deep), -0.08 (avoid) 0.013
+hardware_efficient  +0.248              —               +0.10 (nisq)               0.348
+angle               +0.247              —               +0.10 (nisq)               0.347
+zz_feature_map      +0.267              +0.04 (classif) —                          0.307
+pauli_feature_map   +0.267              +0.04 (classif) —                          0.307
+qaoa                +0.292              —               —                          0.292
+iqp                 +0.254              +0.04 (classif) -0.08 (avoid)              0.214
+higher_order_angle  +0.163              —               —                          0.163
+hamiltonian         +0.283              —               -0.15 (deep), -0.08 (avoid) 0.053
+data_reuploading    +0.248              —               -0.15 (deep), -0.08 (avoid) 0.018
 amplitude           +0.048              —               -0.15 (deep), -0.08 (avoid) 0.000 (clamped)
 ```
 
@@ -474,16 +474,16 @@ amplitude           +0.048              —               -0.15 (deep), -0.08 (a
 
 ```python
 Recommendation(
-    encoding_name  = "angle",
-    explanation    = "Angle encoding provides O(1) depth with simple rotations, ideal for "
-                     "accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum "
-                     "kernel, features min-max scaled into [0, π]]",
-    alternatives   = ["hardware_efficient", "pauli_feature_map", "zz_feature_map"],
+    encoding_name  = "hardware_efficient",
+    explanation    = "Hardware-efficient encoding minimises gate decomposition overhead on "
+                     "real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a "
+                     "quantum kernel, features min-max scaled into [0, π]]",
+    alternatives   = ["angle", "pauli_feature_map", "zz_feature_map"],
     confidence     = 0.70,
     scale_warning  = None,
     feature_range  = (0.0, 3.141592653589793),
 )
 ```
 
-!!! example "Why angle, on hardware?"
-    On a simulator the same query returns `pauli_feature_map`: its kernel accuracy, with features scaled into $[0, \pi/4]$, is the best measured among the general-purpose candidates. On real hardware the NISQ bonus (Step 7) goes to the shallow, native-gate encodings, and `angle` — rank 1 on the benchmark's composite score — edges out `hardware_efficient` by 0.002. Margins this small are what the confidence score reports: no Step 1 bonus fired, because the query states no structural constraint.
+!!! example "Hardware-efficient or angle?"
+    On a simulator the same query returns `pauli_feature_map`: its kernel accuracy with features scaled into $[0, \pi/4]$ and the classification bonus (Step 6) together outscore every other candidate. On real hardware the NISQ bonus (Step 7) goes to the shallow, native-gate encodings, and `hardware_efficient` edges out `angle` by 0.001. That is a tie in all but name: their measured kernel accuracies are 0.9629 and 0.9626, each with a 95% interval of about ±0.008. When two candidates are this close, take the first alternative seriously — `angle` reaches the same accuracy at depth 1 instead of 4 and ranks first on the benchmark's composite score.

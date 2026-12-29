@@ -12,7 +12,7 @@ Examples
 >>> angle.rank
 1
 >>> round(angle.metric("kernel_accuracy"), 3)
-0.962
+0.963
 >>> angle.feature_range == (0.0, math.pi)
 True
 >>> [p.name for p in rank_encodings(by="kernel_accuracy", limit=3)]
@@ -103,17 +103,21 @@ class EncodingProfile:
         The interval ``(low, high)`` features were min-max scaled into for
         this encoding's *operating* regime: the range the benchmark's nested
         cross-validation selected most often for its VQC. Expressibility,
-        entanglement capability, trainability and noise resilience are
-        measured with inputs drawn from it. Scale your own features into this
-        range to use the encoding as it was benchmarked. ``None`` only for an
-        atlas built before the range was selected.
+        entanglement capability and trainability are measured with inputs
+        drawn from it; noise resilience is measured at ``[0, 2π]`` for every
+        encoding. Scale your own features into this range to use the encoding
+        as it was benchmarked. ``None`` only for an atlas built before the
+        range was selected.
     kernel_feature_range : tuple of float or None
         The range most often selected for the quantum-kernel classifier, which
         may differ from ``feature_range``.
     metrics : Mapping[str, Any]
         Read-only mapping of measured metrics. Scalar keys are listed by
         :func:`list_metrics`; ``vqc_ci`` and ``kernel_ci`` hold 95% confidence
-        intervals as ``[low, high]`` pairs. Some entries may be ``None`` when a
+        intervals of ``vqc_accuracy`` and ``kernel_accuracy`` as
+        ``[low, high]`` pairs. They are corrected for the overlap between
+        cross-validation training sets and treat the encoding's benchmark
+        datasets as a fixed set. Some entries may be ``None`` when a
         metric is not defined for that encoding (e.g. expressibility for
         basis/amplitude state-preparation circuits).
 

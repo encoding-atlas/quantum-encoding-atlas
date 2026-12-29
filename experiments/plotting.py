@@ -85,12 +85,8 @@ def plot_accuracy_vs_depth(result_7_1: dict, profiles: dict, figure_dir: str) ->
         if depth is None or not vqc_acc:
             continue
         mean_acc = float(np.mean(list(vqc_acc.values())))
-        ci = p.get("vqc_ci")
-        yerr = None
-        if ci:
-            lows = [c[0] for c in ci.values()]
-            highs = [c[1] for c in ci.values()]
-            yerr = [[mean_acc - np.mean(lows)], [np.mean(highs) - mean_acc]]
+        ci = p.get("vqc_mean_ci")
+        yerr = [[mean_acc - ci[0]], [ci[1] - mean_acc]] if ci else None
         ax.errorbar(depth, mean_acc, yerr=yerr, fmt="o", capsize=3, markersize=6)
         ax.annotate(_abbreviate(name), (depth, mean_acc), fontsize=8,
                      xytext=(4, 4), textcoords="offset points")
