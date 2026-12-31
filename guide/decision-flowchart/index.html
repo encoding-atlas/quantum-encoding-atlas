@@ -3110,13 +3110,17 @@
     L5 -- "custom Pauli strings" --&gt; PFM([Pauli Feature Map])
     L5 -- "none" --&gt; L6{"&lt;b&gt;Level 6&lt;/b&gt;&lt;br/&gt;What is your&lt;br/&gt;optimisation priority?"}
 
-    L6 -- "speed / trainability" --&gt; L6A{"How many features?"}
+    L6 -- "speed" --&gt; L6A{"How many features?"}
+    L6 -- "trainability" --&gt; L6C{"How many features?"}
     L6 -- "noise_resilience" --&gt; L6B{"How many features?"}
     L6 -- "accuracy" --&gt; L7{"&lt;b&gt;Level 7&lt;/b&gt;&lt;br/&gt;How many features?"}
 
     L6A -- "1 or 5 – 8" --&gt; ANGLE([Angle Encoding])
     L6A -- "2 – 4" --&gt; HOA_PR([Higher-Order Angle])
     L6A -- "&gt; 8" --&gt; AMP_PR([Amplitude Encoding])
+    L6C -- "1" --&gt; ANGLE_T([Angle Encoding])
+    L6C -- "2" --&gt; HOA_T([Higher-Order Angle])
+    L6C -- "&gt; 2" --&gt; AMP_T([Amplitude Encoding])
     L6B -- "1" --&gt; ANGLE_N([Angle Encoding])
     L6B -- "2 – 8" --&gt; HOA_N([Higher-Order Angle])
     L6B -- "&gt; 8" --&gt; AMP_N([Amplitude Encoding])
@@ -3132,13 +3136,13 @@
     classDef brown  fill:#5d4037,stroke:#3e2723,color:#fff
     classDef pink   fill:#c2185b,stroke:#880e4f,color:#fff
 
-    class BASIS,ANGLE,ANGLE_N green
+    class BASIS,ANGLE,ANGLE_N,ANGLE_T green
     class SO2,CYCLIC,SWAP,SYMI blue
     class TRAIN purple
     class QAOA,HAM yellow
     class DRU_TS orange
-    class HOA,PFM,HOA_PR,HOA_N,PFM_ACC brown
-    class AMP,AMP_PR,AMP_N pink</code></pre>
+    class HOA,PFM,HOA_PR,HOA_N,HOA_T,PFM_ACC brown
+    class AMP,AMP_PR,AMP_N,AMP_T pink</code></pre>
 <div class="admonition note">
 <p class="admonition-title">Several encodings have more than one path</p>
 <p>Levels 6 and 7 follow the recommender's evidence-based choice for a classification task on a simulator at every feature count. <code>angle</code>, <code>higher_order_angle</code>, <code>amplitude</code> and <code>pauli_feature_map</code> are therefore reachable from more than one level. In that default context the tree and <code>recommend_encoding</code> agree everywhere except trainability with a <em>single</em> feature, where the recommender's rule-base bonus for encodings that declare a feature limit lifts <code>iqp</code> just past <code>angle</code>.</p>
@@ -3275,15 +3279,33 @@
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
-<td style="text-align: left;">Priority = speed or trainability, 2–4 features</td>
+<td style="text-align: left;">Priority = speed, 2–4 features</td>
 <td style="text-align: left;">Higher-Order Angle</td>
 <td style="text-align: left;">Depth 1 with feature products</td>
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
-<td style="text-align: left;">Priority = speed or trainability, 1 or 5–8 features</td>
+<td style="text-align: left;">Priority = speed, 1 or 5–8 features</td>
 <td style="text-align: left;">Angle</td>
 <td style="text-align: left;">Depth 1, no entanglement; benchmark rank 1</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">Priority = trainability, more than 2 features</td>
+<td style="text-align: left;">Amplitude</td>
+<td style="text-align: left;">Fewest qubits, so the largest gradients; normalisation discards the overall scale</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">Priority = trainability, 2 features</td>
+<td style="text-align: left;">Higher-Order Angle</td>
+<td style="text-align: left;">Depth 1 with feature products</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">Priority = trainability, 1 feature</td>
+<td style="text-align: left;">Angle</td>
+<td style="text-align: left;">Single qubit</td>
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
@@ -3299,7 +3321,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
-<td style="text-align: left;">Priority ≠ accuracy, &gt; 8 features</td>
+<td style="text-align: left;">Priority = speed or noise resilience, &gt; 8 features</td>
 <td style="text-align: left;">Amplitude</td>
 <td style="text-align: left;">Exponential compression, logarithmic qubits</td>
 </tr>

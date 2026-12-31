@@ -8821,7 +8821,7 @@ print(f"  Formula: max(0.3, 0.85 - 0.1 * reps) = max(0.3, 0.85 - 0.1 * {enc.reps
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Trainability estimate: 0.530849
+<pre>Trainability estimate: 0.455841
 Theoretical estimate (from properties): 0.6499999999999999
   Formula: max(0.3, 0.85 - 0.1 * reps) = max(0.3, 0.85 - 0.1 * 2) = 0.6499999999999999
 </pre>
@@ -8897,13 +8897,13 @@ print(f"  per_parameter_variance mean: {ppv.mean():.6f}")
 <pre>=== Detailed Trainability ===
   type: dict
   keys: ['trainability_estimate', 'gradient_variance', 'barren_plateau_risk', 'effective_dimension', 'n_samples', 'n_successful_samples', 'per_parameter_variance', 'n_failed_samples', 'trainability_ci_lower', 'trainability_ci_upper', 'gradient_variance_ci_lower', 'gradient_variance_ci_upper', 'confidence_level', 'sampling', 'n_var_layers', 'observable', 'n_live_parameters', 'live_parameter_mask']
-  trainability_estimate: 0.530849
-  gradient_variance: 0.115286
+  trainability_estimate: 0.455841
+  gradient_variance: 0.081555
   barren_plateau_risk: low
-  effective_dimension: 3.0
+  effective_dimension: 6.0
   n_successful_samples: 100
-  per_parameter_variance shape: (6,)
-  per_parameter_variance mean: 0.057643
+  per_parameter_variance shape: (9,)
+  per_parameter_variance mean: 0.054370
 </pre>
 </div>
 </div>
@@ -8986,7 +8986,7 @@ else:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Gradient variance: 0.11528597
+<pre>Gradient variance: 0.08155524
 
 === Barren Plateau Detection ===
   risk level: low
@@ -11047,7 +11047,7 @@ for priority in ['accuracy', 'trainability', 'speed', 'noise_resilience']:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Recommendations by priority ===
   accuracy        : recommended='pauli_feature_map', ZZ mentioned=Yes
-  trainability    : recommended='higher_order_angle', ZZ mentioned=No
+  trainability    : recommended='amplitude', ZZ mentioned=No
   speed           : recommended='higher_order_angle', ZZ mentioned=No
   noise_resilience: recommended='higher_order_angle', ZZ mentioned=No
 </pre>

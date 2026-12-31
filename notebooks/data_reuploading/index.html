@@ -8996,7 +8996,7 @@ print(f"Trainability score: {train:.6f}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Trainability score: 0.587672
+<pre>Trainability score: 0.441558
 </pre>
 </div>
 </div>
@@ -9057,15 +9057,17 @@ print(f"  per_parameter_variance: {result['per_parameter_variance']}")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Trainability Result keys: ['trainability_estimate', 'gradient_variance', 'barren_plateau_risk', 'effective_dimension', 'n_samples', 'n_successful_samples', 'per_parameter_variance', 'n_failed_samples', 'trainability_ci_lower', 'trainability_ci_upper', 'gradient_variance_ci_lower', 'gradient_variance_ci_upper', 'confidence_level', 'sampling', 'n_var_layers', 'observable', 'n_live_parameters', 'live_parameter_mask']
-  trainability_estimate:  0.587672
-  gradient_variance:      0.15037443
+  trainability_estimate:  0.441558
+  gradient_variance:      0.07630948
   barren_plateau_risk:    low
-  effective_dimension:    3.0
+  effective_dimension:    10.0
   n_samples:              100
   n_successful_samples:   100
   n_failed_samples:       0
-  per_parameter_variance: [1.99392180e-01 6.16261014e-02 1.73992994e-33 1.97472101e-33
- 1.90105008e-01 5.52027678e-34 9.09488779e-34 9.23338720e-34]
+  per_parameter_variance: [1.08319417e-01 8.78351546e-02 5.77237216e-02 1.52921275e-02
+ 8.79045752e-02 5.53395436e-02 1.58757873e-02 3.45898082e-33
+ 1.38234379e-01 6.09675849e-02 1.71043255e-33 1.16187408e-33
+ 1.35602558e-01 5.03202674e-34 8.68730810e-34 8.94604186e-34]
 </pre>
 </div>
 </div>
@@ -9121,7 +9123,7 @@ print(f"Barren plateau risk: {risk}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Gradient variance: 0.15037443
+<pre>Gradient variance: 0.07630948
 Barren plateau risk: low
 </pre>
 </div>
@@ -9168,9 +9170,15 @@ for obs in ["computational", "pauli_z", "global_z"]:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  Observable 'computational': trainability = 0.060851
-  Observable 'pauli_z': trainability = 0.587672
-  Observable 'global_z': trainability = 0.497281
+<pre>  Observable 'computational': trainability = 0.051982
+  Observable 'pauli_z': trainability = 0.441558
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>  Observable 'global_z': trainability = 0.422209
 </pre>
 </div>
 </div>

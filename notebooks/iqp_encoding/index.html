@@ -4773,7 +4773,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <li><strong>NOT classically simulable</strong> (provably hard under standard assumptions)</li>
 <li><strong>Entangling</strong> (creates multi-qubit correlations)</li>
 <li><strong>Expressive</strong> (can access a large portion of the Hilbert space)</li>
-<li><strong>Subject to barren plateaus</strong> at high depth (trainability decreases with reps)</li>
+<li><strong>Subject to barren plateaus</strong> at large width (trainability decreases with the number of qubits)</li>
 </ul>
 </div>
 </div>
@@ -9276,7 +9276,13 @@ print(f"  (0 = untrainable / barren plateau, 1 = fully trainable)")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Trainability estimate: 0.5278
+<pre>Trainability estimate: 0.4485</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>
   (0 = untrainable / barren plateau, 1 = fully trainable)
 </pre>
 </div>
@@ -9344,15 +9350,16 @@ print(f"  per_parameter_variance: {train_detailed['per_parameter_variance']}")</
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== TrainabilityResult ===
-  trainability_estimate : 0.5278
-  gradient_variance     : 0.113657
+  trainability_estimate : 0.4485
+  gradient_variance     : 0.078827
   barren_plateau_risk   : 'low'
-  effective_dimension   : 3.00
+  effective_dimension   : 6.00
   n_samples             : 200
   n_successful_samples  : 200
   n_failed_samples      : 0
-  per_parameter_variance: [1.38156160e-01 6.14843050e-02 1.49619596e-33 1.41330401e-01
- 8.28673334e-34 8.10076132e-34]
+  per_parameter_variance: [8.89062459e-02 6.47442603e-02 2.85675279e-02 1.37268408e-01
+ 4.61489845e-02 1.24482418e-33 1.07325918e-01 6.40430910e-34
+ 7.00290569e-34]
 </pre>
 </div>
 </div>
@@ -9386,7 +9393,8 @@ print(f"  per_parameter_variance: {train_detailed['per_parameter_variance']}")</
     <span class="n">theoretical</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.9</span> <span class="o">-</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">reps</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  reps=</span><span class="si">{</span><span class="n">reps</span><span class="si">}</span><span class="s2">: estimated=</span><span class="si">{</span><span class="n">score</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, theoretical=</span><span class="si">{</span><span class="n">theoretical</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  Trainability decreases with depth as expected."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  The theoretical column only counts reps. At this width the measured"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  trainability does not fall with reps; it falls with the number of qubits."</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-60"># Compare trainability across reps
 print("=== Trainability vs reps (n=3, full entanglement) ===")
@@ -9396,7 +9404,8 @@ for reps in [1, 2, 3, 5]:
     theoretical = max(0.3, 0.9 - 0.1 * reps)
     print(f"  reps={reps}: estimated={score:.4f}, theoretical={theoretical:.1f}")
 
-print("\n  Trainability decreases with depth as expected.")</div>
+print("\n  The theoretical column only counts reps. At this width the measured")
+print("  trainability does not fall with reps; it falls with the number of qubits.")</div>
 </div>
 </div>
 </div>
@@ -9409,12 +9418,25 @@ print("\n  Trainability decreases with depth as expected.")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Trainability vs reps (n=3, full entanglement) ===
-  reps=1: estimated=0.4314, theoretical=0.8
-  reps=2: estimated=0.5278, theoretical=0.7
-  reps=3: estimated=0.5345, theoretical=0.6
-  reps=5: estimated=0.5288, theoretical=0.4
+  reps=1: estimated=0.3749, theoretical=0.8
+  reps=2: estimated=0.4485, theoretical=0.7
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>  reps=3: estimated=0.4720, theoretical=0.6</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>
+  reps=5: estimated=0.4628, theoretical=0.4
 
-  Trainability decreases with depth as expected.
+  The theoretical column only counts reps. At this width the measured
+  trainability does not fall with reps; it falls with the number of qubits.
 </pre>
 </div>
 </div>
@@ -9464,7 +9486,7 @@ print(f"Barren plateau risk: {bp_risk!r}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Gradient variance: 0.113657
+<pre>Gradient variance: 0.078827
 Barren plateau risk: 'low'
 </pre>
 </div>
@@ -11281,7 +11303,7 @@ for priority in ["accuracy", "trainability", "speed", "noise_resilience"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Recommendations by priority ===
   accuracy            : pauli_feature_map (confidence: 0.69)
-  trainability        : higher_order_angle (confidence: 0.68)
+  trainability        : amplitude (confidence: 0.65)
   speed               : higher_order_angle (confidence: 0.68)
   noise_resilience    : higher_order_angle (confidence: 0.68)
 </pre>
@@ -11949,7 +11971,7 @@ print("  potentially providing richer decision boundaries than product-state enc
 <li><strong>Simulability</strong>: Always "not_simulable" (provably hard classically)</li>
 <li><strong>Expressibility</strong>: High (entangling circuits access more of the Hilbert space)</li>
 <li><strong>Entanglement</strong>: Non-zero (ZZ interactions create multi-qubit correlations)</li>
-<li><strong>Trainability</strong>: Moderate, decreasing with depth (barren plateau risk)</li>
+<li><strong>Trainability</strong>: Moderate, decreasing with width (barren plateau risk)</li>
 </ul>
 <h3 id="low-level-utilities">Low-Level Utilities<a class="anchor-link" href="#low-level-utilities">¶</a></h3><ul>
 <li>Statevector simulation, fidelity, purity, entropy computation</li>

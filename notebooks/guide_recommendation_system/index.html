@@ -6959,7 +6959,7 @@ print(f"  confidence    : {rec.confidence!r}")</div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Recommendation object type: Recommendation
   encoding_name : 'hardware_efficient'
-  explanation   : 'Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]'
+  explanation   : 'Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 4/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]'
   alternatives  : ['angle', 'pauli_feature_map', 'zz_feature_map']
   confidence    : 0.6981522180439135
 </pre>
@@ -7193,7 +7193,7 @@ for priority in ["accuracy", "speed", "noise_resilience", "trainability"]:
   accuracy             -&gt; pauli_feature_map         (confidence: 0.687)
   speed                -&gt; higher_order_angle        (confidence: 0.680)
   noise_resilience     -&gt; higher_order_angle        (confidence: 0.680)
-  trainability         -&gt; higher_order_angle        (confidence: 0.680)
+  trainability         -&gt; amplitude                 (confidence: 0.650)
 </pre>
 </div>
 </div>
@@ -7226,8 +7226,8 @@ for priority in ["accuracy", "speed", "noise_resilience", "trainability"]:
     <span class="p">(</span><span class="s2">"speed"</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span> <span class="s2">"angle"</span><span class="p">,</span>
     <span class="p">(</span><span class="s2">"speed"</span><span class="p">,</span> <span class="mi">16</span><span class="p">):</span> <span class="s2">"amplitude"</span><span class="p">,</span>
     <span class="p">(</span><span class="s2">"noise_resilience"</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span> <span class="s2">"higher_order_angle"</span><span class="p">,</span>
-    <span class="p">(</span><span class="s2">"trainability"</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span> <span class="s2">"higher_order_angle"</span><span class="p">,</span>
-    <span class="p">(</span><span class="s2">"trainability"</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span> <span class="s2">"angle"</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">"trainability"</span><span class="p">,</span> <span class="mi">2</span><span class="p">):</span> <span class="s2">"higher_order_angle"</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">"trainability"</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span> <span class="s2">"amplitude"</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="k">for</span> <span class="p">(</span><span class="n">priority</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">expected</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
     <span class="n">rec</span> <span class="o">=</span> <span class="n">recommend_encoding</span><span class="p">(</span><span class="n">n_features</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="n">priority</span><span class="p">)</span>
@@ -7242,8 +7242,8 @@ expected = {
     ("speed", 6): "angle",
     ("speed", 16): "amplitude",
     ("noise_resilience", 4): "higher_order_angle",
-    ("trainability", 4): "higher_order_angle",
-    ("trainability", 6): "angle",
+    ("trainability", 2): "higher_order_angle",
+    ("trainability", 6): "amplitude",
 }
 for (priority, n), name in expected.items():
     rec = recommend_encoding(n_features=n, priority=priority)
@@ -8166,40 +8166,40 @@ for name, params in sorted(trigger_params.items()):
 ================================================================================
 
   amplitude:
-    Amplitude encoding provides exponential compression (4 qubits for 16 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+    Amplitude encoding provides exponential compression (4 qubits for 16 features); it normalises each sample, so the overall scale of the features is lost [benchmark: rank 12/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
 
   angle:
     Angle encoding provides O(1) depth with simple rotations, ideal for speed [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
 
   basis:
-    Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
+    Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 3/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   cyclic_equivariant:
     Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 8/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
 
   data_reuploading:
-    Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 7/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+    Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 5/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
 
   hamiltonian:
     Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   higher_order_angle:
-    Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
+    Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 2/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   pauli_feature_map:
     Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 
   qaoa:
-    QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
+    QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 6/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
 
   so2_equivariant:
-    SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
+    SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 7/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
 
   swap_equivariant:
-    Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
+    Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 11/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
 
   symmetry_inspired:
-    Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 6/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+    Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 13/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
 
   trainable:
     Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
@@ -8258,8 +8258,8 @@ assert "5 qubits" in rec_amp32.explanation, "Should mention 5 qubits for 32 feat
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Amplitude explanation: Amplitude encoding provides exponential compression (4 qubits for 16 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
-Amplitude (32 features): Amplitude encoding provides exponential compression (5 qubits for 32 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+<pre>Amplitude explanation: Amplitude encoding provides exponential compression (4 qubits for 16 features); it normalises each sample, so the overall scale of the features is lost [benchmark: rank 12/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+Amplitude (32 features): Amplitude encoding provides exponential compression (5 qubits for 32 features); it normalises each sample, so the overall scale of the features is lost [benchmark: rank 12/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
 </pre>
 </div>
 </div>
@@ -8526,11 +8526,15 @@ What is your data type?
                     polynomial (no entanglement): -&gt; [higher_order_angle]
                     custom Pauli strings: -&gt; [pauli_feature_map]
                     none: What is your optimisation priority?
-                        speed / trainability: How many features?
+                        speed: How many features?
                             one: -&gt; [angle]
                             few (2-4): -&gt; [higher_order_angle]
                             medium (5-8): -&gt; [angle]
                             many (&gt; 8): -&gt; [amplitude]
+                        trainability: How many features?
+                            one: -&gt; [angle]
+                            two: -&gt; [higher_order_angle]
+                            more (&gt; 2): -&gt; [amplitude]
                         noise_resilience: How many features?
                             one: -&gt; [angle]
                             few-to-medium (2-8): -&gt; [higher_order_angle]
@@ -8621,7 +8625,7 @@ print(f"Encodings that are not leaves: {sorted(missing)}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Total leaf nodes: 21
+<pre>Total leaf nodes: 24
 Unique encoding names: 13
 
 All leaves are valid encodings: True
@@ -8914,7 +8918,7 @@ All 16 encodings reachable and consistent between recommender and tree!
 <li><strong>Trainable</strong> — True → trainable encoding</li>
 <li><strong>Problem structure</strong> — combinatorial/physics_simulation → QAOA/Hamiltonian</li>
 <li><strong>Feature interactions</strong> — polynomial/custom_pauli → higher_order_angle/pauli_feature_map</li>
-<li><strong>Priority</strong> — speed/trainability → higher_order_angle (2–4 features) or angle (1, 5–8); noise_resilience → higher_order_angle (2–8) or angle (1); &gt; 8 features → amplitude</li>
+<li><strong>Priority</strong> — speed → higher_order_angle (2–4 features) or angle (1, 5–8); trainability → angle (1), higher_order_angle (2) or amplitude (&gt; 2); noise_resilience → higher_order_angle (2–8) or angle (1); speed and noise_resilience, &gt; 8 features → amplitude</li>
 <li><strong>Accuracy</strong> — ≤ 8 features → pauli_feature_map (measured, features in $[0, \pi/4]$); &gt; 8 → amplitude</li>
 </ol>
 <p>Higher levels <strong>always override</strong> lower levels.</p>
@@ -10199,7 +10203,7 @@ print(f"\nAll cases agree: {all_agree}")</div>
   {'n_features': 4, 'priority': 'speed'}                higher_order_angle   higher_order_angle     Yes
   {'n_features': 4, 'priority': 'accuracy'}             pauli_feature_map    pauli_feature_map      Yes
   {'n_features': 4, 'priority': 'noise_resilience'}     higher_order_angle   higher_order_angle     Yes
-  {'n_features': 4, 'priority': 'trainability'}         higher_order_angle   higher_order_angle     Yes
+  {'n_features': 4, 'priority': 'trainability'}         amplitude            amplitude              Yes
   {'n_features': 4, 'data_type': 'binary'}              basis                basis                  Yes
   {'n_features': 6, 'priority': 'accuracy'}             pauli_feature_map    pauli_feature_map      Yes
   {'n_features': 16, 'priority': 'accuracy'}            amplitude            amplitude              Yes
@@ -10406,7 +10410,7 @@ show_recommendation(
   Parameters: {'n_features': 784, 'n_samples': 60000, 'task': 'classification', 'priority': 'accuracy'}
   Recommended: amplitude
   Confidence:  0.575
-  Explanation: Amplitude encoding provides exponential compression (10 qubits for 784 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+  Explanation: Amplitude encoding provides exponential compression (10 qubits for 784 features); it normalises each sample, so the overall scale of the features is lost [benchmark: rank 12/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
   Alternatives: angle, hamiltonian, hardware_efficient
 
 </pre>
@@ -10470,7 +10474,7 @@ show_recommendation(
   Parameters: {'n_features': 5, 'n_samples': 200, 'task': 'classification', 'hardware': 'ibm', 'priority': 'noise_resilience', 'data_type': 'binary'}
   Recommended: basis
   Confidence:  0.880
-  Explanation: Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
+  Explanation: Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 3/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
   Alternatives: angle, higher_order_angle, hardware_efficient
 
 </pre>
@@ -10590,7 +10594,7 @@ show_recommendation(
   Parameters: {'n_features': 6, 'priority': 'accuracy', 'problem_structure': 'combinatorial'}
   Recommended: qaoa
   Confidence:  0.880
-  Explanation: QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
+  Explanation: QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 6/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
   Alternatives: hamiltonian, pauli_feature_map, zz_feature_map
 
 </pre>
@@ -10650,7 +10654,7 @@ show_recommendation(
   Parameters: {'n_features': 2, 'n_samples': 500, 'task': 'classification', 'symmetry': 'rotation'}
   Recommended: so2_equivariant
   Confidence:  0.896
-  Explanation: SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
+  Explanation: SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 7/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
   Alternatives: pauli_feature_map, zz_feature_map, iqp
 
 </pre>
@@ -10886,7 +10890,7 @@ show_recommendation(
   Parameters: {'n_features': 6, 'n_samples': 500, 'symmetry': 'permutation_pairs'}
   Recommended: swap_equivariant
   Confidence:  0.865
-  Explanation: Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
+  Explanation: Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 11/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
   Alternatives: pauli_feature_map, zz_feature_map, iqp
 
 </pre>
@@ -11584,20 +11588,20 @@ for name in sorted(ENCODING_RULES.keys()):
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Explanation templates:
 ================================================================================
-  amplitude                : Amplitude encoding provides exponential compression (2 qubits for 4 features) [benchmark: rank 13/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
+  amplitude                : Amplitude encoding provides exponential compression (2 qubits for 4 features); it normalises each sample, so the overall scale of the features is lost [benchmark: rank 12/16; best accuracy 0.91 with a quantum kernel, features min-max scaled into [0, 2π]]
   angle                    : Angle encoding provides O(1) depth with simple rotations, ideal for accuracy [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
-  basis                    : Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 2/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
+  basis                    : Basis encoding directly maps binary/discrete features to computational basis states [benchmark: rank 3/16; best accuracy 0.90 with a quantum kernel, features min-max scaled into [0, π/2]]
   cyclic_equivariant       : Cyclic equivariant encoding guarantees rigorous Z_n cyclic shift symmetry with ring-topology circuits [benchmark: rank 8/16; best accuracy 0.98 with a quantum kernel, features min-max scaled into [0, π]]
-  data_reuploading         : Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 7/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  data_reuploading         : Data re-uploading achieves universal approximation capability through repeated data encoding with entanglement layers [benchmark: rank 5/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   hamiltonian              : Hamiltonian encoding applies Trotterised time evolution under a data-dependent Hamiltonian for physics-inspired ML [benchmark: rank 16/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
-  hardware_efficient       : Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
-  higher_order_angle       : Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
-  iqp                      : IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods [benchmark: rank 12/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
+  hardware_efficient       : Hardware-efficient encoding minimises gate decomposition overhead on real quantum devices [benchmark: rank 4/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  higher_order_angle       : Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 2/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
+  iqp                      : IQP encoding creates highly entangled states with provable classical simulation hardness, well-suited for kernel methods [benchmark: rank 10/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π/2]]
   pauli_feature_map        : Pauli Feature Map enables configurable Pauli-string rotation structures for custom feature interactions [benchmark: rank 14/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
-  qaoa                     : QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 10/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
-  so2_equivariant          : SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 11/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
-  swap_equivariant         : Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 4/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
-  symmetry_inspired        : Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 6/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  qaoa                     : QAOA-inspired encoding uses cost-mixer layer structure suited for combinatorial and graph-structured problems [benchmark: rank 6/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/2]]
+  so2_equivariant          : SO(2) equivariant encoding guarantees mathematically rigorous 2D rotational equivariance for the 2-feature input [benchmark: rank 7/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π]]
+  swap_equivariant         : Swap equivariant encoding guarantees rigorous S_2 pair-swap symmetry over feature pairs [benchmark: rank 11/16; best accuracy 0.93 with a quantum kernel, features min-max scaled into [0, π/4]]
+  symmetry_inspired        : Symmetry-inspired encoding provides a heuristic symmetry-aware inductive bias for the given problem [benchmark: rank 13/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   trainable                : Trainable encoding interleaves data rotations with learnable parameter layers for task-specific optimisation [benchmark: rank 9/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
   zz_feature_map           : ZZ Feature Map provides standard pairwise feature interactions via (pi-x_i)(pi-x_j) phase encoding for kernel methods [benchmark: rank 15/16; best accuracy 0.97 with a quantum kernel, features min-max scaled into [0, π/4]]
 </pre>

@@ -3615,7 +3615,7 @@
 <td>--</td>
 <td>--</td>
 <td>--</td>
-<td>--</td>
+<td>3</td>
 <td>--</td>
 <td>--</td>
 <td>--</td>
@@ -3697,7 +3697,11 @@
 <p><strong>"--"</strong> means no constraint (always passes).</p>
 <p><code>min_features</code> and <code>max_features</code> are not symmetric. <code>min_features</code> is a
 <strong>constructor</strong> limit — below it the encoding raises, so recommending it
-would hand back a name the caller cannot build. <code>max_features</code> is usually
+would hand back a name the caller cannot build. The exception is
+<code>amplitude</code>, which builds from one feature but starts at three here: one or
+two features fit on a single qubit, where normalisation leaves at most
+their ratio, and the benchmark's two-feature classifiers are at chance on
+<code>circles</code> and <code>xor</code>. <code>max_features</code> is usually
 <strong>advisory</strong>: the ceiling past which an encoding stops being practical,
 deliberately set well below what the constructor still accepts (it builds
 fine one feature above the stated max for all of <code>higher_order_angle</code>,
@@ -3872,13 +3876,17 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
     L5 -- "custom_pauli" --&gt; PFM([pauli_feature_map])
     L5 -- "none" --&gt; L6{"&lt;b&gt;Level 6&lt;/b&gt;&lt;br/&gt;priority?"}
 
-    L6 -- "speed / trainability" --&gt; L6A{"n_features?"}
+    L6 -- "speed" --&gt; L6A{"n_features?"}
+    L6 -- "trainability" --&gt; L6C{"n_features?"}
     L6 -- "noise_resilience" --&gt; L6B{"n_features?"}
     L6 -- "accuracy" --&gt; L7{"&lt;b&gt;Level 7&lt;/b&gt;&lt;br/&gt;n_features?"}
 
     L6A -- "1 or 5 – 8" --&gt; ANGLE([angle])
     L6A -- "2 – 4" --&gt; HOA2([higher_order_angle])
     L6A -- "&gt; 8" --&gt; AMP2([amplitude])
+    L6C -- "1" --&gt; ANGLE3([angle])
+    L6C -- "2" --&gt; HOA4([higher_order_angle])
+    L6C -- "&gt; 2" --&gt; AMP4([amplitude])
     L6B -- "1" --&gt; ANGLE2([angle])
     L6B -- "2 – 8" --&gt; HOA3([higher_order_angle])
     L6B -- "&gt; 8" --&gt; AMP3([amplitude])
@@ -3898,10 +3906,13 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
     style PFM fill:#4a9,stroke:#333,color:#fff
     style ANGLE fill:#4a9,stroke:#333,color:#fff
     style ANGLE2 fill:#4a9,stroke:#333,color:#fff
+    style ANGLE3 fill:#4a9,stroke:#333,color:#fff
     style HOA2 fill:#4a9,stroke:#333,color:#fff
     style HOA3 fill:#4a9,stroke:#333,color:#fff
+    style HOA4 fill:#4a9,stroke:#333,color:#fff
     style AMP2 fill:#4a9,stroke:#333,color:#fff
     style AMP3 fill:#4a9,stroke:#333,color:#fff
+    style AMP4 fill:#4a9,stroke:#333,color:#fff
     style PFM2 fill:#4a9,stroke:#333,color:#fff
     style DRU2 fill:#4a9,stroke:#333,color:#fff
     style AMP fill:#4a9,stroke:#333,color:#fff</code></pre>
@@ -3983,7 +3994,7 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>pauli_feature_map   — max_features=12          → SURVIVES
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>data_reuploading    — max_features=8           → SURVIVES (6 &lt;= 8)
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>hardware_efficient  — no constraints           → SURVIVES
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>amplitude           — no constraints           → SURVIVES
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>amplitude           — min_features=3           → SURVIVES (6 &gt;= 3)
 </span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>qaoa                — no constraints           → SURVIVES
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>hamiltonian         — no constraints           → SURVIVES
 </span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>trainable           — requires trainable=True  → ELIMINATED (trainable=False)
@@ -4013,7 +4024,7 @@ fine one feature above the stated max for all of <code>higher_order_angle</code>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">Recommendation</span><span class="p">(</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">encoding_name</span>  <span class="o">=</span> <span class="s2">"hardware_efficient"</span><span class="p">,</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">explanation</span>    <span class="o">=</span> <span class="s2">"Hardware-efficient encoding minimises gate decomposition overhead on "</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                     <span class="s2">"real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a "</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                     <span class="s2">"real quantum devices [benchmark: rank 4/16; best accuracy 0.96 with a "</span>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>                     <span class="s2">"quantum kernel, features min-max scaled into [0, π]]"</span><span class="p">,</span>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">alternatives</span>   <span class="o">=</span> <span class="p">[</span><span class="s2">"angle"</span><span class="p">,</span> <span class="s2">"pauli_feature_map"</span><span class="p">,</span> <span class="s2">"zz_feature_map"</span><span class="p">],</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">confidence</span>     <span class="o">=</span> <span class="mf">0.70</span><span class="p">,</span>

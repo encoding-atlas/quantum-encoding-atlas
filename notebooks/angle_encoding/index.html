@@ -8380,7 +8380,7 @@ print(f"  (0 = untrainable / barren plateau, 1 = fully trainable)")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Trainability estimate: 0.7195
+<pre>Trainability estimate: 0.6431
   (0 = untrainable / barren plateau, 1 = fully trainable)
 </pre>
 </div>
@@ -8448,15 +8448,16 @@ print(f"  per_parameter_variance: {train_detailed['per_parameter_variance']}")</
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== TrainabilityResult ===
-  trainability_estimate : 0.7195
-  gradient_variance     : 0.295807
+  trainability_estimate : 0.6431
+  gradient_variance     : 0.196990
   barren_plateau_risk   : 'low'
-  effective_dimension   : 3.00
+  effective_dimension   : 6.00
   n_samples             : 200
   n_successful_samples  : 200
   n_failed_samples      : 0
-  per_parameter_variance: [3.67000260e-01 1.38338312e-01 2.04376522e-33 3.82083041e-01
- 1.08086198e-33 1.72820971e-33]
+  per_parameter_variance: [2.45348445e-01 1.50258859e-01 4.92642809e-02 3.25677691e-01
+ 9.68636131e-02 2.53460297e-33 3.14529339e-01 1.12879255e-33
+ 1.29865118e-33]
 </pre>
 </div>
 </div>
@@ -8505,9 +8506,33 @@ for obs in ["computational", "pauli_z", "global_z"]:
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Trainability with different observables ===
-  computational  : 0.1417
-  pauli_z        : 0.7195
-  global_z       : 0.5503
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>  computational  : 0.1643</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>
+  pauli_z        : 0.6431
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>  global_z       : 0.5541</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>
 </pre>
 </div>
 </div>
@@ -8559,7 +8584,7 @@ print(f"  (AngleEncoding is expected to have 'low' risk)")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Gradient variance: 0.295807
+<pre>Gradient variance: 0.196990
 Barren plateau risk: 'low'
   (AngleEncoding is expected to have 'low' risk)
 </pre>
@@ -10217,7 +10242,7 @@ encoding_atlas.encodings.angle - DEBUG - Sequential batch generation completed: 
     <span class="n">n_features</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
     <span class="n">n_samples</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
     <span class="n">task</span><span class="o">=</span><span class="s2">"classification"</span><span class="p">,</span>
-    <span class="n">hardware</span><span class="o">=</span><span class="s2">"simulator"</span><span class="p">,</span>
+    <span class="n">hardware</span><span class="o">=</span><span class="s2">"ibm"</span><span class="p">,</span>
     <span class="n">priority</span><span class="o">=</span><span class="s2">"trainability"</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -10235,7 +10260,7 @@ rec = recommend_encoding(
     n_features=4,
     n_samples=500,
     task="classification",
-    hardware="simulator",
+    hardware="ibm",
     priority="trainability",
 )
 
@@ -10256,10 +10281,10 @@ print(f"  Alternatives: {rec.alternatives}")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Encoding Recommendation ===
-  Recommended: higher_order_angle
-  Confidence:  0.68
-  Explanation: Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
-  Alternatives: ['iqp', 'angle', 'amplitude']
+  Recommended: angle
+  Confidence:  0.65
+  Explanation: Angle encoding provides O(1) depth with simple rotations, ideal for trainability [benchmark: rank 1/16; best accuracy 0.96 with a quantum kernel, features min-max scaled into [0, π]]
+  Alternatives: ['hardware_efficient', 'higher_order_angle', 'iqp']
 </pre>
 </div>
 </div>
@@ -10321,7 +10346,7 @@ for priority in ["accuracy", "trainability", "speed", "noise_resilience"]:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Recommendations by priority ===
   accuracy            : pauli_feature_map (confidence: 0.69)
-  trainability        : higher_order_angle (confidence: 0.68)
+  trainability        : amplitude (confidence: 0.65)
   speed               : higher_order_angle (confidence: 0.68)
   noise_resilience    : higher_order_angle (confidence: 0.68)
 </pre>

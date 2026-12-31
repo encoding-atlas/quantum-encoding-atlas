@@ -3212,7 +3212,7 @@
 
 <h1 id="kernel-concentration">Kernel Concentration<a class="headerlink" href="#kernel-concentration" title="Anchor link to this section">&para;</a></h1>
 <p>Every other property in this library describes an encoding at a <strong>fixed</strong> circuit width. Kernel concentration describes what happens as that width grows — and it is the property that decides whether a result measured at 2–8 qubits says anything about the same encoding at 20.</p>
-<p>It is also the mechanism behind the atlas's headline negative result. Expressibility does not predict accuracy; concentration explains why not — and why the range features are scaled into matters as much as the encoding.</p>
+<p>It is also the mechanism behind one of the atlas's main results: whether expressibility helps or hurts accuracy depends on the range features are scaled into. Concentration explains why, and why that range matters as much as the encoding.</p>
 <hr />
 <h2 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Anchor link to this section">&para;</a></h2>
 <p>A quantum-kernel method learns from the fidelity kernel</p>
@@ -3379,18 +3379,8 @@ K(x, x') = |\langle \phi(x) | \phi(x') \rangle|^2, \qquad |\phi(x)\rangle = U(x)
 <td style="text-align: right;">37</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>basis</code></td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">—</td>
-<td style="text-align: right;">0.633</td>
-<td style="text-align: right;">13525.3</td>
-<td style="text-align: right;">0.97</td>
-<td style="text-align: center;">—</td>
-<td style="text-align: right;">4</td>
-</tr>
-<tr>
 <td style="text-align: left;"><code>higher_order_angle</code></td>
-<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
 <td style="text-align: right;">0.934</td>
 <td style="text-align: right;">0.765</td>
 <td style="text-align: right;">29.8</td>
@@ -3399,18 +3389,18 @@ K(x, x') = |\langle \phi(x) | \phi(x') \rangle|^2, \qquad |\phi(x)\rangle = U(x)
 <td style="text-align: right;">37</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>swap_equivariant</code></td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">0.858</td>
-<td style="text-align: right;">0.836</td>
-<td style="text-align: right;">230.0</td>
-<td style="text-align: right;">1.74</td>
+<td style="text-align: left;"><code>basis</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.633</td>
+<td style="text-align: right;">13525.3</td>
+<td style="text-align: right;">0.97</td>
 <td style="text-align: center;">—</td>
-<td style="text-align: right;">26</td>
+<td style="text-align: right;">4</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>hardware_efficient</code></td>
-<td style="text-align: right;">5</td>
+<td style="text-align: right;">4</td>
 <td style="text-align: right;">0.947</td>
 <td style="text-align: right;">0.861</td>
 <td style="text-align: right;">26.3</td>
@@ -3419,24 +3409,34 @@ K(x, x') = |\langle \phi(x) | \phi(x') \rangle|^2, \qquad |\phi(x)\rangle = U(x)
 <td style="text-align: right;">70</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>symmetry_inspired</code></td>
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">0.919</td>
-<td style="text-align: right;">0.849</td>
-<td style="text-align: right;">117.1</td>
-<td style="text-align: right;">1.82</td>
-<td style="text-align: center;">—</td>
-<td style="text-align: right;">51</td>
-</tr>
-<tr>
 <td style="text-align: left;"><code>data_reuploading</code></td>
-<td style="text-align: right;">7</td>
+<td style="text-align: right;">5</td>
 <td style="text-align: right;">0.948</td>
 <td style="text-align: right;">0.861</td>
 <td style="text-align: right;">26.3</td>
 <td style="text-align: right;">2.55</td>
 <td style="text-align: center;">—</td>
 <td style="text-align: right;">70</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>qaoa</code></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.984</td>
+<td style="text-align: right;">0.916</td>
+<td style="text-align: right;">15.5</td>
+<td style="text-align: right;">2.48</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: right;">99</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>so2_equivariant</code></td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.570</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">9.9</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: right;">8</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>cyclic_equivariant</code></td>
@@ -3459,28 +3459,8 @@ K(x, x') = |\langle \phi(x) | \phi(x') \rangle|^2, \qquad |\phi(x)\rangle = U(x)
 <td style="text-align: right;">69</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>qaoa</code></td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">0.984</td>
-<td style="text-align: right;">0.916</td>
-<td style="text-align: right;">15.5</td>
-<td style="text-align: right;">2.48</td>
-<td style="text-align: center;">—</td>
-<td style="text-align: right;">99</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>so2_equivariant</code></td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">0.570</td>
-<td style="text-align: right;">0.900</td>
-<td style="text-align: right;">9.9</td>
-<td style="text-align: right;">—</td>
-<td style="text-align: center;">—</td>
-<td style="text-align: right;">8</td>
-</tr>
-<tr>
 <td style="text-align: left;"><strong><code>iqp</code></strong></td>
-<td style="text-align: right;">12</td>
+<td style="text-align: right;">10</td>
 <td style="text-align: right;"><strong>0.999</strong></td>
 <td style="text-align: right;">0.637</td>
 <td style="text-align: right;"><strong>1.1</strong></td>
@@ -3489,14 +3469,34 @@ K(x, x') = |\langle \phi(x) | \phi(x') \rangle|^2, \qquad |\phi(x)\rangle = U(x)
 <td style="text-align: right;">980</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>swap_equivariant</code></td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.836</td>
+<td style="text-align: right;">230.0</td>
+<td style="text-align: right;">1.74</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>amplitude</code></td>
-<td style="text-align: right;">13</td>
+<td style="text-align: right;">12</td>
 <td style="text-align: right;">—</td>
 <td style="text-align: right;">0.912</td>
 <td style="text-align: right;">2.4</td>
 <td style="text-align: right;">1.46</td>
 <td style="text-align: center;">—</td>
 <td style="text-align: right;">34</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>symmetry_inspired</code></td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">117.1</td>
+<td style="text-align: right;">1.82</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: right;">51</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>pauli_feature_map</code></strong></td>
@@ -3535,7 +3535,7 @@ K(x, x') = |\langle \phi(x) | \phi(x') \rangle|^2, \qquad |\phi(x)\rangle = U(x)
 <li>the four with <strong>expressibility <span class="arithmatex">\(\approx 0.999\)</span></strong>, and</li>
 <li>at this range, four of the five <strong>least accurate</strong> kernels in the benchmark.</li>
 </ul>
-<p>That is the mechanism. High expressibility <em>means</em> Haar-likeness; Haar-likeness <em>implies</em> a kernel variance at the <span class="arithmatex">\(\sim d^{-2}\)</span> floor; a kernel at the floor cannot generalise. At a full-period range the encodings that score best on expressibility are the ones whose kernels are least usable — which is why the atlas's pre-registered hypothesis H1 ("expressibility predicts accuracy") came back <em>refuted</em>.</p>
+<p>That is the mechanism. High expressibility <em>means</em> Haar-likeness; Haar-likeness <em>implies</em> a kernel variance at the <span class="arithmatex">\(\sim d^{-2}\)</span> floor; a kernel at the floor cannot generalise. At a full-period range the encodings that score best on expressibility are the ones whose kernels are least usable. This is why the atlas's pre-registered hypothesis H1 ("expressibility predicts accuracy") has no answer independent of the range: see <a href="../feature-scaling/#the-consequence-for-hypothesis-h1">the consequence for H1</a>.</p>
 <p>The remedy is the range. Scaled into the narrower range the benchmark <a href="../feature-scaling/#how-the-benchmark-selects-the-range">selects for them</a> — <span class="arithmatex">\([0, \pi/4]\)</span> or <span class="arithmatex">\([0, \pi/2]\)</span> — the same circuits reach 0.964–0.972 kernel accuracy, among the best in the atlas. Concentration is a property of an encoding <em>and</em> the range its features sweep.</p>
 <p><code>basis</code> is the instructive exception: its kernel is among the least accurate at this range (0.633) but nowhere near the floor. It is a 0/1 matrix with enormous spread — it fails for a different reason (it discretises away information), not through concentration. Concentration explains four of the five least accurate kernels, not all of them.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">concentrated_encodings</span><span class="p">,</span> <span class="n">get_concentration_profile</span>

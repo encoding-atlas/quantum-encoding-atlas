@@ -15128,7 +15128,7 @@ print(f"Trainability score: {train_score:.4f}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Trainability score: 0.6601
+<pre>Trainability score: 0.4457
 </pre>
 </div>
 </div>
@@ -15191,15 +15191,17 @@ print(f"  per_parameter_variance:  {train_detailed['per_parameter_variance']}")<
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Detailed Trainability ===
-  trainability_estimate:   0.6601
-  gradient_variance:       0.214712
+  trainability_estimate:   0.4457
+  gradient_variance:       0.077804
   barren_plateau_risk:     low
-  effective_dimension:     3.0
+  effective_dimension:     10.0
   n_samples:               100
   n_successful_samples:    100
   n_failed_samples:        0
-  per_parameter_variance:  [2.63831326e-01 1.14214656e-01 1.42604191e-33 9.94999573e-34
- 2.66089950e-01 5.34076363e-34 4.82217527e-34 5.20878764e-34]
+  per_parameter_variance:  [8.70816972e-02 9.96855379e-02 5.63910352e-02 5.61578405e-03
+ 1.07180986e-01 6.99058104e-02 1.34857881e-02 2.39117461e-33
+ 1.43933220e-01 4.36033657e-02 9.42858669e-34 8.06724133e-34
+ 1.51160629e-01 4.78291690e-34 4.83613138e-34 5.40328750e-34]
 </pre>
 </div>
 </div>
@@ -18012,7 +18014,7 @@ for priority in ['accuracy', 'trainability', 'speed', 'noise_resilience']:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Recommendations by priority (n=4, classification) ===
   accuracy          : pauli_feature_map              (confidence=0.69)
-  trainability      : higher_order_angle             (confidence=0.68)
+  trainability      : amplitude                      (confidence=0.65)
   speed             : higher_order_angle             (confidence=0.68)
   noise_resilience  : higher_order_angle             (confidence=0.68)
 </pre>
@@ -18294,9 +18296,21 @@ print(f"Resources: {res['gate_count']} gates, {res['two_qubit_gates']} two-qubit
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>=== Pre-use Analysis ===
 Simulability: conditionally_simulable
-Expressibility: 0.9159
-Entanglement: 0.1307
-Trainability: 0.6601
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Expressibility: 0.9159
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Entanglement: 0.1307
+Trainability: 0.4457
 Resources: 40 gates, 8 two-qubit
 </pre>
 </div>

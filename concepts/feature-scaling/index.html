@@ -3408,29 +3408,29 @@
 <tbody>
 <tr>
 <td style="text-align: left;">Mean accuracy gain over <span class="arithmatex">\([0, 2\pi]\)</span></td>
-<td style="text-align: right;">+18.6 points</td>
+<td style="text-align: right;">+17.4 points</td>
 <td style="text-align: right;">+13.9 points</td>
 </tr>
 <tr>
 <td style="text-align: left;">Kendall τ, selected vs <span class="arithmatex">\([0, 2\pi]\)</span> ranking</td>
-<td style="text-align: right;">0.20 (p = 0.31)</td>
+<td style="text-align: right;">0.37 (p = 0.052)</td>
 <td style="text-align: right;">0.07 (p = 0.72)</td>
 </tr>
 <tr>
 <td style="text-align: left;">Encodings whose most-selected range is not <span class="arithmatex">\([0, 2\pi]\)</span></td>
-<td style="text-align: right;">14</td>
+<td style="text-align: right;">15</td>
 <td style="text-align: right;">15</td>
 </tr>
 </tbody>
 </table>
-<p>The largest gains are exactly where the scan below predicts them: <code>iqp</code> rises from 0.536 to 0.917 VQC accuracy, <code>higher_order_angle</code> from 0.509 to 0.856, <code>basis</code> from 0.577 to 0.859. With the range selected, the ranking that <span class="arithmatex">\([0, 2\pi]\)</span> produced barely survives.</p>
+<p>The largest gain is where the scan above predicts it: <code>iqp</code> rises from 0.551 to 0.940 VQC accuracy, followed by <code>higher_order_angle</code> (0.560 to 0.876) and <code>pauli_feature_map</code> (0.594 to 0.839). With the range selected, the VQC ranking that <span class="arithmatex">\([0, 2\pi]\)</span> produced survives only weakly, and the kernel ranking not at all.</p>
 <p>The atlas records, for every encoding, the range its headline circuit selected most often — its <em>operating range</em> — and measures expressibility, entanglement and trainability <strong>at that range</strong>, so each property describes the regime its accuracy came from. Noise resilience is the exception: it is a ratio of capped expressibilities, which degenerates at narrow ranges, so it is compared at <span class="arithmatex">\([0, 2\pi]\)</span> for every encoding. Every input-dependent quantity is also published at <span class="arithmatex">\([0, 2\pi]\)</span> under a <code>_reference</code> name:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">atlas_metadata</span><span class="p">,</span> <span class="n">get_encoding_profile</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">iqp</span> <span class="o">=</span> <span class="n">get_encoding_profile</span><span class="p">(</span><span class="s2">"iqp"</span><span class="p">)</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">iqp</span><span class="o">.</span><span class="n">feature_range</span>                          <span class="c1"># (0.0, 0.785...) — [0, π/4]</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy"</span><span class="p">)</span>                 <span class="c1"># selected range: 0.917</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy_reference"</span><span class="p">)</span>       <span class="c1"># [0, 2π]: 0.536</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy"</span><span class="p">)</span>                 <span class="c1"># selected range: 0.940</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">iqp</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"vqc_accuracy_reference"</span><span class="p">)</span>       <span class="c1"># [0, 2π]: 0.551</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">atlas_metadata</span><span class="p">()[</span><span class="s2">"feature_range_protocol"</span><span class="p">][</span><span class="s2">"candidate_ranges"</span><span class="p">]</span>
 </span></code></pre></div>
 <hr />
@@ -3479,7 +3479,7 @@
 </tbody>
 </table>
 <p><strong>The sign reverses.</strong> At the reference range the association is negative and significant, reproducing the direction the study reports. At <span class="arithmatex">\([0, \pi/2]\)</span> it is positive and more significant.</p>
-<p>The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.69 (p = 0.013, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.</p>
+<p>The benchmark's own test puts each encoding at the range selected for it, measures expressibility there, and compares the 12 entangling encodings with VQC accuracy: ρ = −0.37 (p = 0.24). That is no significant association in either direction, so the atlas records H1 as <em>inconclusive</em>. Against kernel accuracy, across the 14 encodings with a recorded expressibility, ρ = +0.80 (p = 0.0006), in line with the scan's narrow ranges, although expressibility is measured at the VQC's range and the kernel often selects another. Whether expressibility helps depends on the regime in which it is measured.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">encoding_atlas.atlas</span><span class="w"> </span><span class="kn">import</span> <span class="n">expressibility_accuracy_correlation</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">expressibility_accuracy_correlation</span><span class="p">():</span>

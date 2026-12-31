@@ -3250,8 +3250,8 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <tbody>
 <tr>
 <td style="text-align: left;">SO(2), VQC</td>
-<td style="text-align: right;">12.88</td>
-<td style="text-align: right;"><strong>9.75</strong></td>
+<td style="text-align: right;">12.50</td>
+<td style="text-align: right;"><strong>9.00</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">SO(2), kernel-SVM</td>
@@ -3260,7 +3260,7 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 </tr>
 </tbody>
 </table>
-<p>Imputing zeros costs the encoding two to three ranks for being <em>inapplicable</em> rather than for performing badly, and the distortion falls entirely on the method with the missing cells.</p>
+<p>Imputing zeros costs the encoding between two and four ranks for being <em>inapplicable</em> rather than for performing badly, and the distortion falls entirely on the method with the missing cells.</p>
 <p>So nothing is imputed. Incomplete methods are excluded and <strong>named</strong>, so the exclusion is reported rather than silent:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">result</span><span class="o">.</span><span class="n">excluded</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1"># {'so2_equivariant': ('breast_cancer', 'digits_01', 'iris', 'wine')}</span>
@@ -3353,7 +3353,7 @@ p_{\min} = \frac{2}{2^{8}} = 0.0078
 <ul>
 <li><strong>Pass <code>n_folds</code>.</strong> <code>compare_encodings_corrected</code> without it assumes independent scores (one per dataset, or fresh samples) and uses the Wilcoxon test. <a href="../../api/"><code>EncodingBenchmark</code></a> always passes it.</li>
 <li><strong>Pair the scores.</strong> Position <span class="arithmatex">\(i\)</span> must be the same repetition and fold for both encodings. A failed fold is <code>NaN</code>, and the pair is dropped; deleting it from one list would shift every later score against the wrong partner.</li>
-<li><strong>Repeat with new splits.</strong> The benchmark behind the atlas repeats its 5-fold cross-validation ten times, each with its own split, shared by all encodings and baselines. Its ten runs used to share one split and were tested as independent, which flagged 684 of the 900 encoding pairs compared on VQC accuracy, and 378 of 900 on kernel accuracy, as significantly different. With independent splits and the corrected test, 221 and 112 remain.</li>
+<li><strong>Repeat with new splits.</strong> The benchmark behind the atlas repeats its 5-fold cross-validation ten times, each with its own split, shared by all encodings and baselines. Its ten runs used to share one split and were tested as independent, which flagged 684 of the 900 encoding pairs compared on VQC accuracy, and 378 of 900 on kernel accuracy, as significantly different. With independent splits and the corrected test, 221 and 112 remained. In the current atlas, whose VQC reads out every qubit, the counts are 159 and 112.</li>
 </ul>
 <hr />
 <h2 id="critical-values">Critical values<a class="headerlink" href="#critical-values" title="Anchor link to this section">&para;</a></h2>

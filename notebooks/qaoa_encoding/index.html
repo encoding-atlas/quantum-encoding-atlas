@@ -9664,10 +9664,16 @@ for name, kwargs in configs:
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Config                               Trainability  Grad Variance    BP Risk
 ---------------------------------------------------------------------------
-reps=1, linear                           0.635936     0.19005706        low
-reps=2, linear                           0.498169     0.09916045        low
-reps=2, full                             0.471111     0.08753004        low
-reps=5, full                             0.495880     0.09812036        low
+reps=1, linear                           0.545694     0.12349320        low
+reps=2, linear                           0.417768     0.06823844        low
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>reps=2, full                             0.411754     0.06631922        low
+reps=5, full                             0.439115     0.07544371        low
 </pre>
 </div>
 </div>
@@ -11938,7 +11944,7 @@ for scenario in scenarios:
 
 Scenario {'n_features': 4, 'n_samples': 500, 'priority': 'speed'}:
   Recommended: higher_order_angle
-  Reason: Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 3/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
+  Reason: Higher-order angle encoding captures polynomial feature interactions (order-k products) without entanglement [benchmark: rank 2/16; best accuracy 0.94 with a quantum kernel, features min-max scaled into [0, π/2]]
 
 Scenario {'n_features': 8, 'n_samples': 1000, 'priority': 'accuracy'}:
   Recommended: pauli_feature_map
@@ -12358,7 +12364,7 @@ print(f"  {config}")</div>
 Simulability: False (Circular entanglement structure may allow tensor network simulation if entanglement entropy is bounded)
 Expressibility: 0.977832
 Entanglement (MW): 0.662323
-Trainability: 0.413968
+Trainability: 0.306525
 
 Step 8: Configuration saved
   {'class': 'QAOAEncoding', 'n_features': 4, 'reps': 2, 'data_rotation': 'Z', 'mixer_rotation': 'X', 'entanglement': 'circular', 'entangling_gate': 'cz', 'gamma': 1.0, 'beta': 0.7853981633974483, 'include_initial_h': True, 'feature_map': 'linear'}
