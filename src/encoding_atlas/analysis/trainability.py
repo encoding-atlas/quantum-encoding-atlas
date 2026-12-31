@@ -35,13 +35,23 @@ circuit to floating-point precision.
 
 *Live* parameters are those inside the read-out's backward light cone; the
 others have ``∂C/∂θ_k ≡ 0`` for every input. With the default ``Z₀`` read-out,
-``θ[l, q]`` is live exactly when ``q ≤ n_var_layers - 1 - l`` — three
-parameters for the benchmark's two layers, at any width. Averaging over all
-``n_var_layers · n`` parameters instead would dilute the variance by
-``3 / (2n)``: a decay with width that comes from the read-out, not the
-encoding, and would read as a barren plateau. A corollary worth knowing: the
-classifier's output, and so this estimate, depends on the encoded state only
-through its first ``n_var_layers`` qubits.
+``θ[l, q]`` is live exactly when ``q ≤ n_var_layers - 1 - l``. Averaging over
+all ``n_var_layers · n`` parameters instead would dilute the variance by the
+fraction of dead ones, which depends on the read-out and not on the encoding.
+
+Depth of the read-out
+---------------------
+The same light cone means that the classifier's output, and so this estimate,
+depends on the encoded state only through its first ``n_var_layers`` qubits.
+The default therefore uses one layer per qubit (at least two), the shallowest
+read-out that reaches all of them, as the classifier does.
+
+The read-out then grows with the circuit, and the variance falls with width
+even for an encoding that prepares the same state on every qubit. For ``angle``
+and ``basis`` the exact value is 7/24 ≈ 0.292 at two qubits, 31/256 ≈ 0.121 at
+four and 0.027 at eight. That decay belongs to the model being trained, so it
+is reported rather than divided out; compare encodings at equal width, or pass
+the same ``n_var_layers`` to separate the two effects.
 
 This is the barren-plateau quantity of the literature, evaluated with the data
 distribution averaged in. A data-dependent average matters: an encoding can
@@ -144,6 +154,7 @@ from encoding_atlas.analysis._utils import (
 from encoding_atlas.analysis._variational import (
     VARIATIONAL_OBSERVABLES,
     live_parameter_mask,
+    resolve_n_var_layers,
     variational_gradient,
     variational_parameter_count,
 )
@@ -197,10 +208,6 @@ _MIN_SAMPLES_ERROR: int = 10
 # Default data sampling range: a full rotation period, which is also the
 # empirical pipeline's feature scaling.
 _DEFAULT_INPUT_RANGE: tuple[float, float] = (0.0, 2.0 * np.pi)
-
-# Default number of variational layers in the read-out. Matches
-# ``VQCClassifier(n_var_layers=2)`` and the benchmark's Stage 6a configuration.
-_DEFAULT_N_VAR_LAYERS: int = 2
 
 # Variational angles are drawn from the classifier's own initialisation,
 # ``rng.uniform(-π, π)`` (see ``VQCClassifier.fit``).
@@ -458,19 +465,6 @@ def _compute_one_gradient_sample(
         return None, f"unexpected:{type(e).__name__}:{e}"
 
 
-def _validate_n_var_layers(n_var_layers: object) -> int:
-    """Return ``n_var_layers`` as an int, or raise ``ValueError``."""
-    if (
-        isinstance(n_var_layers, bool)
-        or not isinstance(n_var_layers, (int, np.integer))
-        or int(n_var_layers) < 1
-    ):
-        raise ValueError(
-            f"n_var_layers must be a positive integer, got {n_var_layers!r}."
-        )
-    return int(n_var_layers)
-
-
 # =============================================================================
 # Main Public Function
 # =============================================================================
@@ -491,7 +485,7 @@ def estimate_trainability(
     sampling: SamplingMethod = ...,
     confidence_level: float = ...,
     n_bootstrap_ci: int = ...,
-    n_var_layers: int = ...,
+    n_var_layers: int | None = ...,
 ) -> float: ...
 
 
@@ -510,7 +504,7 @@ def estimate_trainability(
     sampling: SamplingMethod = ...,
     confidence_level: float = ...,
     n_bootstrap_ci: int = ...,
-    n_var_layers: int = ...,
+    n_var_layers: int | None = ...,
 ) -> TrainabilityResult: ...
 
 
@@ -528,7 +522,7 @@ def estimate_trainability(
     sampling: SamplingMethod = "uniform",
     confidence_level: float = _DEFAULT_CONFIDENCE_LEVEL,
     n_bootstrap_ci: int = _DEFAULT_N_BOOTSTRAP_CI,
-    n_var_layers: int = _DEFAULT_N_VAR_LAYERS,
+    n_var_layers: int | None = None,
 ) -> float | TrainabilityResult:
     """Estimate the trainability of a variational model built on an encoding.
 
@@ -611,10 +605,12 @@ def estimate_trainability(
         percentile CIs (only when ``return_details=True``). 200
         stabilizes the percentile endpoints to ~1% jitter at
         negligible cost.
-    n_var_layers : int, default=2
-        Number of variational layers ``L`` in the read-out ``W(θ)``. The
-        default matches :class:`~encoding_atlas.benchmark.VQCClassifier`
-        and the benchmark. The circuit has ``L * n_qubits`` parameters.
+    n_var_layers : int or None, default=None
+        Number of variational layers ``L`` in the read-out ``W(θ)``. ``None``
+        uses one layer per qubit, and at least two: the default of
+        :class:`~encoding_atlas.benchmark.VQCClassifier` and of the benchmark,
+        and the shallowest read-out that depends on every qubit when
+        ``observable="pauli_z"``. The circuit has ``L * n_qubits`` parameters.
 
     Returns
     -------
@@ -713,9 +709,9 @@ def estimate_trainability(
     ...     enc, n_samples=200, seed=42, return_details=True
     ... )
     >>> result["per_parameter_variance"].shape  # n_var_layers * n_qubits
-    (8,)
+    (16,)
     >>> result["n_live_parameters"]  # inside the Z₀ read-out's light cone
-    3
+    10
     >>> result["barren_plateau_risk"]
     'low'
 
@@ -765,7 +761,7 @@ def estimate_trainability(
             f"backend must be one of {sorted(_VALID_BACKENDS)}, got {backend!r}."
         )
 
-    n_var_layers = _validate_n_var_layers(n_var_layers)
+    n_layers = resolve_n_var_layers(n_var_layers, int(encoding.n_qubits))
 
     # Validate parallel argument upfront for a clean ValueError on bad input.
     mode = resolve_parallel_mode(parallel)
@@ -780,7 +776,7 @@ def estimate_trainability(
     rng = create_rng(seed)
     n_features = int(encoding.n_features)
     n_qubits = int(encoding.n_qubits)
-    n_params = variational_parameter_count(n_qubits, n_var_layers)
+    n_params = variational_parameter_count(n_qubits, n_layers)
 
     if verbose:
         _logger.info(
@@ -788,7 +784,7 @@ def estimate_trainability(
             "n_params=%d, n_samples=%d, observable=%r, backend=%r)",
             encoding.__class__.__name__,
             n_qubits,
-            n_var_layers,
+            n_layers,
             n_params,
             n_samples,
             observable,
@@ -809,7 +805,7 @@ def estimate_trainability(
     t_low, t_high = _THETA_RANGE
     X_samples = x_low + unit[:, :n_features] * (x_high - x_low)
     theta_samples = (t_low + unit[:, n_features:] * (t_high - t_low)).reshape(
-        n_samples, n_var_layers, n_qubits
+        n_samples, n_layers, n_qubits
     )
 
     # =========================================================================
@@ -940,7 +936,7 @@ def estimate_trainability(
     # the cost. Parameters outside the read-out's light cone contribute
     # identically-zero gradients, and averaging them in would dilute the
     # variance by a width-dependent factor unrelated to the encoding.
-    live = live_parameter_mask(n_qubits, n_var_layers, observable)
+    live = live_parameter_mask(n_qubits, n_layers, observable)
     n_live = int(np.count_nonzero(live))
     gradient_variance = float(np.mean(per_param_variance[live]))
 
@@ -1063,7 +1059,7 @@ def estimate_trainability(
         gradient_variance_ci_upper=gradient_variance_ci_upper,
         confidence_level=float(confidence_level),
         sampling=str(sampling),
-        n_var_layers=n_var_layers,
+        n_var_layers=n_layers,
         observable=str(observable),
         n_live_parameters=n_live,
         live_parameter_mask=live,
@@ -1082,7 +1078,7 @@ def compute_gradient_variance(
     observable: TrainabilityObservable = "pauli_z",
     seed: int | None = None,
     backend: Literal["pennylane", "qiskit", "cirq"] = "pennylane",
-    n_var_layers: int = _DEFAULT_N_VAR_LAYERS,
+    n_var_layers: int | None = None,
 ) -> float:
     """Compute ``Var[∂C/∂θ_k]`` averaged over the live variational parameters.
 
@@ -1108,8 +1104,9 @@ def compute_gradient_variance(
         Random seed for reproducibility.
     backend : {"pennylane", "qiskit", "cirq"}, default="pennylane"
         Backend that simulates the encoded state.
-    n_var_layers : int, default=2
-        Number of variational layers in the read-out.
+    n_var_layers : int or None, default=None
+        Number of variational layers in the read-out. ``None`` uses one layer
+        per qubit, and at least two; see :func:`estimate_trainability`.
 
     Returns
     -------

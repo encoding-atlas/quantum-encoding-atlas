@@ -189,18 +189,20 @@ print([p.name for p in rank_encodings(by="kernel_accuracy_reference", limit=3)])
 
 # The Pareto-optimal set across accuracy, depth, trainability, and noise
 print(sorted(p.name for p in pareto_front()))
-# ['angle', 'data_reuploading', 'hardware_efficient', 'higher_order_angle', 'qaoa']
+# ['amplitude', 'angle', 'basis', 'data_reuploading', 'hardware_efficient',
+#  'higher_order_angle', 'iqp']
 ```
 
 Accuracies come from nested cross-validation in which each encoding's feature
 range is selected on inner folds, and the input-dependent properties are
-measured at the range selected. Selecting the range reorders the encodings
-almost completely: the entangling feature maps the full period ranked last
-(IQP, ZZ, Pauli, Hamiltonian) reach 0.964–0.972 kernel accuracy once their
-features are scaled into `[0, π/4]` or `[0, π/2]`. On the four objectives,
-`angle` and `higher_order_angle` (depth 1), `hardware_efficient`,
-`data_reuploading` and `qaoa` are Pareto-optimal; `angle` tops the composite
-ranking. The cross-validation is repeated ten times with independent splits, and
+measured at the range selected. Selecting the range reorders the kernels almost
+completely: the entangling feature maps the full period ranked last (IQP, ZZ,
+Pauli, Hamiltonian) reach 0.964–0.972 kernel accuracy once their features are
+scaled into `[0, π/4]` or `[0, π/2]`. `angle` tops the composite ranking, and
+`iqp` has the highest mean VQC accuracy (0.940). The Pareto front compares point
+estimates, so small leads count: `basis` is on it because its sampled
+trainability is 0.0007 above `angle`'s, although the exact values are equal.
+The cross-validation is repeated ten times with independent splits, and
 the 95% intervals in `profile.metrics["vqc_ci"]` and `["kernel_ci"]` are
 [corrected for the overlap between folds](https://encoding-atlas.github.io/quantum-encoding-atlas/concepts/statistical-comparison/#within-one-dataset-cross-validation-scores-are-not-independent). See
 [Feature Scaling](https://encoding-atlas.github.io/quantum-encoding-atlas/concepts/feature-scaling/#how-the-benchmark-selects-the-range).
@@ -235,7 +237,9 @@ print(report["mean"], report["ci_low"], report["ci_high"])
 Both **binary and multi-class** classification are supported — pass multi-class
 labels or a built-in multi-class dataset (`list_multiclass_datasets()`, e.g.
 `"iris3"`, `"blobs3"`); the VQC uses a one-vs-rest ensemble and metrics switch to
-macro averaging automatically.
+macro averaging automatically. By default the VQC has one variational layer per
+qubit, the fewest with which its prediction can depend on every feature; setting
+`vqc_layers` (or `n_var_layers`) below the number of qubits raises a warning.
 
 **Regression** is supported via `task="regression"`, which reports R² and uses
 K-fold splits (stratification is undefined for continuous targets):

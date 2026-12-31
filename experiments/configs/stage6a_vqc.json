@@ -80,7 +80,7 @@
     ],
     "n_inner_folds": 3,
     "vqc_params": {
-      "n_var_layers": 2,
+      "n_var_layers": null,
       "lr": 0.01,
       "epochs": 100
     },

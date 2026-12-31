@@ -78,10 +78,10 @@ Imputing the gap — with zero, or with the column mean — is not a neutral def
 
 | | rank if missing → 0.0 | rank over datasets it ran on |
 |:---|---:|---:|
-| SO(2), VQC | 12.88 | **9.75** |
+| SO(2), VQC | 12.50 | **9.00** |
 | SO(2), kernel-SVM | 13.62 | **11.25** |
 
-Imputing zeros costs the encoding two to three ranks for being *inapplicable* rather than for performing badly, and the distortion falls entirely on the method with the missing cells.
+Imputing zeros costs the encoding between two and four ranks for being *inapplicable* rather than for performing badly, and the distortion falls entirely on the method with the missing cells.
 
 So nothing is imputed. Incomplete methods are excluded and **named**, so the exclusion is reported rather than silent:
 
@@ -175,7 +175,7 @@ Three conditions come with it:
 
 - **Pass `n_folds`.** `compare_encodings_corrected` without it assumes independent scores (one per dataset, or fresh samples) and uses the Wilcoxon test. [`EncodingBenchmark`][cmp] always passes it.
 - **Pair the scores.** Position $i$ must be the same repetition and fold for both encodings. A failed fold is `NaN`, and the pair is dropped; deleting it from one list would shift every later score against the wrong partner.
-- **Repeat with new splits.** The benchmark behind the atlas repeats its 5-fold cross-validation ten times, each with its own split, shared by all encodings and baselines. Its ten runs used to share one split and were tested as independent, which flagged 684 of the 900 encoding pairs compared on VQC accuracy, and 378 of 900 on kernel accuracy, as significantly different. With independent splits and the corrected test, 221 and 112 remain.
+- **Repeat with new splits.** The benchmark behind the atlas repeats its 5-fold cross-validation ten times, each with its own split, shared by all encodings and baselines. Its ten runs used to share one split and were tested as independent, which flagged 684 of the 900 encoding pairs compared on VQC accuracy, and 378 of 900 on kernel accuracy, as significantly different. With independent splits and the corrected test, 221 and 112 remained. In the current atlas, whose VQC reads out every qubit, the counts are 159 and 112.
 
 ---
 

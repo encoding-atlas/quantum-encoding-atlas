@@ -36,11 +36,14 @@ Decision priority (highest to lowest):
    physics_simulation → *hamiltonian*, time_series → *data_reuploading*.
 5. **Feature interactions** — polynomial → *higher_order_angle*,
    custom_pauli → *pauli_feature_map*.
-6. **Priority** (evidence-based) — by feature count. Speed / trainability:
-   2-4 → *higher_order_angle* (depth 1 with feature products), 1 or 5-8 →
-   *angle* (depth 1, benchmark rank 1). Noise resilience: 1 → *angle*, 2-8 →
-   *higher_order_angle* (the highest measured retention). All three: >8 →
-   *amplitude* (logarithmic qubit scaling).
+6. **Priority** (evidence-based) — by feature count. Speed: 2-4 →
+   *higher_order_angle* (depth 1 with feature products), 1 or 5-8 → *angle*
+   (depth 1, benchmark rank 1). Trainability: 1 → *angle*, 2 →
+   *higher_order_angle*, >2 → *amplitude*, whose classifier has the largest
+   gradients because it needs only ``ceil(log2(n_features))`` qubits. Noise
+   resilience: 1 → *angle*, 2-8 → *higher_order_angle* (the highest measured
+   retention). Speed and noise resilience: >8 → *amplitude* (logarithmic qubit
+   scaling).
 7. **Accuracy** (evidence-based) — ≤8 features → *pauli_feature_map*, whose
    quantum-kernel accuracy, with features scaled into ``[0, π/4]``, is the
    best measured among general-purpose encodings; >8 → *amplitude*
@@ -113,13 +116,21 @@ class EncodingDecisionTree:
                                                 "none": {
                                                     "question": "What is your optimisation priority?",
                                                     "options": {
-                                                        "speed / trainability": {
+                                                        "speed": {
                                                             "question": "How many features?",
                                                             "options": {
                                                                 "one": "angle",
                                                                 "few (2-4)": "higher_order_angle",
                                                                 "medium (5-8)": "angle",
                                                                 "many (> 8)": "amplitude",
+                                                            },
+                                                        },
+                                                        "trainability": {
+                                                            "question": "How many features?",
+                                                            "options": {
+                                                                "one": "angle",
+                                                                "two": "higher_order_angle",
+                                                                "more (> 2)": "amplitude",
                                                             },
                                                         },
                                                         "noise_resilience": {
@@ -244,7 +255,7 @@ class EncodingDecisionTree:
 
         # Level 6 — priority (evidence-based; see module docstring).
         if priority in ("speed", "noise_resilience", "trainability"):
-            if n_features > 8:
+            if n_features > (2 if priority == "trainability" else 8):
                 return "amplitude"
             if n_features == 1:
                 return "angle"

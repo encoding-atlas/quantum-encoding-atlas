@@ -217,7 +217,10 @@ def plot_equivariant_comparison(result_7_4: dict, figure_dir: str) -> None:
 
 
 def plot_barren_plateau_regression(result_7_5: dict, profiles: dict, figure_dir: str) -> None:
-    """7.5 multi-series: x=depth, y=log(gradient_var), one line per family."""
+    """7.5 multi-series: x=depth, y=log(gradient_var), one line per family.
+
+    Slopes compare circuits of equal width (see ``analyze_barren_plateau_onset``).
+    """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -245,7 +248,7 @@ def plot_barren_plateau_regression(result_7_5: dict, profiles: dict, figure_dir:
     ax.set_xlabel("Circuit Depth", fontsize=FONT_SIZE_LABEL)
     ax.set_ylabel("log(Gradient Variance)", fontsize=FONT_SIZE_LABEL)
     ax.tick_params(labelsize=FONT_SIZE_TICK)
-    ax.set_title("Barren Plateau Onset by Encoding Family", fontsize=FONT_SIZE_TITLE)
+    ax.set_title("Gradient Variance vs Depth at Equal Width", fontsize=FONT_SIZE_TITLE)
     ax.legend(fontsize=8, loc="best")
     plt.tight_layout()
     _save_figure(fig, figure_dir, "barren_plateau_regression")

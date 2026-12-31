@@ -34,13 +34,17 @@ flowchart TD
     L5 -- "custom Pauli strings" --> PFM([Pauli Feature Map])
     L5 -- "none" --> L6{"<b>Level 6</b><br/>What is your<br/>optimisation priority?"}
 
-    L6 -- "speed / trainability" --> L6A{"How many features?"}
+    L6 -- "speed" --> L6A{"How many features?"}
+    L6 -- "trainability" --> L6C{"How many features?"}
     L6 -- "noise_resilience" --> L6B{"How many features?"}
     L6 -- "accuracy" --> L7{"<b>Level 7</b><br/>How many features?"}
 
     L6A -- "1 or 5 – 8" --> ANGLE([Angle Encoding])
     L6A -- "2 – 4" --> HOA_PR([Higher-Order Angle])
     L6A -- "> 8" --> AMP_PR([Amplitude Encoding])
+    L6C -- "1" --> ANGLE_T([Angle Encoding])
+    L6C -- "2" --> HOA_T([Higher-Order Angle])
+    L6C -- "> 2" --> AMP_T([Amplitude Encoding])
     L6B -- "1" --> ANGLE_N([Angle Encoding])
     L6B -- "2 – 8" --> HOA_N([Higher-Order Angle])
     L6B -- "> 8" --> AMP_N([Amplitude Encoding])
@@ -56,13 +60,13 @@ flowchart TD
     classDef brown  fill:#5d4037,stroke:#3e2723,color:#fff
     classDef pink   fill:#c2185b,stroke:#880e4f,color:#fff
 
-    class BASIS,ANGLE,ANGLE_N green
+    class BASIS,ANGLE,ANGLE_N,ANGLE_T green
     class SO2,CYCLIC,SWAP,SYMI blue
     class TRAIN purple
     class QAOA,HAM yellow
     class DRU_TS orange
-    class HOA,PFM,HOA_PR,HOA_N,PFM_ACC brown
-    class AMP,AMP_PR,AMP_N pink
+    class HOA,PFM,HOA_PR,HOA_N,HOA_T,PFM_ACC brown
+    class AMP,AMP_PR,AMP_N,AMP_T pink
 ```
 
 !!! note "Several encodings have more than one path"
@@ -102,11 +106,14 @@ flowchart TD
 | 4 | Time series / periodic data | Data Re-uploading | Universal approximation, deep circuits |
 | 5 | Polynomial interactions (no entanglement) | Higher-Order Angle | Order-k products, classically simulable |
 | 5 | Custom Pauli string rotations | Pauli Feature Map | Flexible but complex to configure |
-| 6 | Priority = speed or trainability, 2–4 features | Higher-Order Angle | Depth 1 with feature products |
-| 6 | Priority = speed or trainability, 1 or 5–8 features | Angle | Depth 1, no entanglement; benchmark rank 1 |
+| 6 | Priority = speed, 2–4 features | Higher-Order Angle | Depth 1 with feature products |
+| 6 | Priority = speed, 1 or 5–8 features | Angle | Depth 1, no entanglement; benchmark rank 1 |
+| 6 | Priority = trainability, more than 2 features | Amplitude | Fewest qubits, so the largest gradients; normalisation discards the overall scale |
+| 6 | Priority = trainability, 2 features | Higher-Order Angle | Depth 1 with feature products |
+| 6 | Priority = trainability, 1 feature | Angle | Single qubit |
 | 6 | Priority = noise resilience, 2–8 features | Higher-Order Angle | Highest measured retention under noise |
 | 6 | Priority = noise resilience, 1 feature | Angle | Single qubit |
-| 6 | Priority ≠ accuracy, > 8 features | Amplitude | Exponential compression, logarithmic qubits |
+| 6 | Priority = speed or noise resilience, > 8 features | Amplitude | Exponential compression, logarithmic qubits |
 | 7 | Priority = accuracy, ≤ 8 features | Pauli Feature Map | Best measured kernel accuracy among general-purpose encodings, features in $[0, \pi/4]$ |
 | 7 | Priority = accuracy, > 8 features | Amplitude | Beyond the widths the evidence describes, qubit count decides |
 

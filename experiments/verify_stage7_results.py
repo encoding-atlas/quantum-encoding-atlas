@@ -422,6 +422,49 @@ def verify_7_4(profiles: dict, saved: dict, suite: VerificationSuite) -> None:
     suite.check_close("p_value", saved_p, p_val)
 
 
+def verify_7_5(profiles: dict, saved: dict, suite: VerificationSuite) -> None:
+    """Verify 7.5/H4: depth vs gradient variance at equal width.
+
+    The analysis centres every variable within its number of qubits; here the
+    same adjustment is made by least squares with one intercept per width.
+    """
+    suite.section("7.5 Gradient Variance vs Depth [H4] (partial Spearman)")
+
+    result = saved.get("7.5", {})
+    if result.get("status") == "insufficient_data":
+        suite.check_bool("skipped (insufficient data)", True, "matches saved status")
+        return
+
+    rows = [
+        (float(r["depth"]), float(np.log(r["gradient_variance"])), p["family"], r["n_qubits"])
+        for p in profiles.values()
+        for r in p.get("trainability_records") or []
+        if r["gradient_variance"] > 0
+    ]
+    suite.check_equal("circuits", result.get("n_points"), len(rows))
+    depth, log_variance = (np.array([row[i] for row in rows]) for i in (0, 1))
+    names = sorted({row[2] for row in rows})
+    family = np.array([float(names.index(row[2])) for row in rows])
+    widths = [row[3] for row in rows]
+    suite.check_bool("every circuit has a width", None not in widths, f"{sorted(set(widths), key=str)}")
+    intercepts = np.array([[float(w == v) for v in sorted(set(widths), key=str)] for w in widths])
+
+    def partial(x: np.ndarray, y: np.ndarray, z: np.ndarray):
+        design = np.column_stack([intercepts, z])
+        # Rounded so that equal residuals stay ties when they are ranked.
+        residuals = [
+            np.round(v - design @ np.linalg.lstsq(design, v, rcond=None)[0], 9) for v in (x, y)
+        ]
+        return sp_stats.spearmanr(*residuals)
+
+    rho, p_val = partial(depth, log_variance, family)
+    suite.check_close("depth partial rho", result.get("depth_partial_corr"), rho)
+    suite.check_close("depth partial p", result.get("depth_partial_p"), p_val)
+    rho, p_val = partial(family, log_variance, depth)
+    suite.check_close("family partial rho", result.get("family_partial_corr"), rho)
+    suite.check_close("family partial p", result.get("family_partial_p"), p_val)
+
+
 def verify_7_6(profiles: dict, saved: dict, suite: VerificationSuite) -> None:
     """Verify 7.6/H6: VQC vs Kernel ranking — Kendall tau (scipy)."""
     suite.section("7.6 VQC vs Kernel Ranking [H6] (Kendall tau)")
@@ -821,8 +864,8 @@ def verify_hypothesis_verdicts(
                 h1_saved in ("supported", "refuted"),
                 f"verdict={h1_saved!r}, rho={rho:.3f}, p={p_val:.3f}",
             )
-        elif rho <= 0:
-            suite.check_equal("H1 verdict (rho<=0 → refuted)", h1_saved, "refuted")
+        elif rho <= 0 and p_val < 0.10:
+            suite.check_equal("H1 verdict (rho<=0, p<0.10 → refuted)", h1_saved, "refuted")
         else:
             suite.check_equal("H1 verdict (p>=0.10 → inconclusive)", h1_saved, "inconclusive")
     else:
@@ -842,14 +885,15 @@ def verify_hypothesis_verdicts(
         1 for r in non_sym.values()
         if r.get("significant") and r.get("equivariant_mean_acc", 0) > r.get("general_mean_acc", 0)
     )
-    n_sym_tested = sum(1 for r in sym.values() if r.get("p_value") is not None)
+    sym_losses = sum(
+        1 for r in sym.values()
+        if r.get("significant") and r.get("equivariant_mean_acc", 0) < r.get("general_mean_acc", 0)
+    )
 
-    if sym_wins == 0 and n_sym_tested > 0:
+    if sym_losses > 0 and sym_wins == 0:
         h2_expected = "refuted"
-    elif sym_wins > 0 and non_sym_wins == 0:
+    elif sym_wins > 0 and sym_losses == 0 and non_sym_wins == 0:
         h2_expected = "supported"
-    elif sym_wins > 0 and non_sym_wins > 0:
-        h2_expected = "inconclusive"
     else:
         h2_expected = "inconclusive"
 
@@ -918,17 +962,13 @@ def verify_hypothesis_verdicts(
     per_ds_7_6 = r_7_6.get("per_dataset", {})
     overall_7_6 = r_7_6.get("overall", {})
 
-    taus = [r.get("kendall_tau") for r in per_ds_7_6.values() if r.get("kendall_tau") is not None]
+    taus = [r["tau"] for r in per_ds_7_6.values() if r.get("tau") is not None]
     mean_tau = overall_7_6.get("mean_tau", float(np.mean(taus)) if taus else 0.0)
-    n_significant = sum(
-        1 for r in per_ds_7_6.values()
-        if r.get("p_value") is not None and r["p_value"] < 0.05
-    )
     n_ds_tested = overall_7_6.get("n_datasets", len(taus))
 
     if n_ds_tested < 2:
         h6_expected = "inconclusive"
-    elif abs(mean_tau) < 0.5 and n_significant > 0:
+    elif abs(mean_tau) < 0.5:
         h6_expected = "supported"
     elif abs(mean_tau) > 0.8:
         h6_expected = "refuted"
@@ -1002,6 +1042,7 @@ def main() -> int:
     verify_7_2(profiles, saved, suite)
     verify_7_3(profiles, saved, suite)
     verify_7_4(profiles, saved, suite)
+    verify_7_5(profiles, saved, suite)
     verify_7_6(profiles, saved, suite)
     verify_7_7(profiles, saved, suite)
     verify_7_9(profiles, saved, suite)

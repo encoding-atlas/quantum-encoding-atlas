@@ -14,24 +14,34 @@ physics-aware sanity checks:
    higher trainability than deep circuits (with tolerance for noise).
 6. **Per-parameter variance**: Individual parameter variances are non-negative.
 7. **Light cone**: parameters outside ``live_parameter_mask`` have zero
-   variance, and the provenance fields (``observable``, ``n_var_layers``,
-   ``n_live_parameters``) are present and consistent.
-8. **Width invariance**: for encodings that prepare a product of per-feature
-   qubit states, the read-out sees the same two-qubit reduced state at every
-   width, so the gradient variance must not change with ``n_features``.
+   variance, the provenance fields (``observable``, ``n_var_layers``,
+   ``n_live_parameters``) are present and consistent, and the read-out reaches
+   every qubit of the circuit.
+8. **Exact reference**: for ``angle`` and ``basis``, which prepare a product of
+   real single-qubit states, the gradient variance has an exact value that
+   depends on the read-out alone (:func:`product_state_gradient_variance`).
+   The estimates must agree with it at every width and input range.
 9. **Sample quality**: Sufficient successful samples for reliable estimation.
 
 Physics Notes
 -------------
 - **What is measured.** ``Var[∂C/∂θ]`` for the Stage 6a variational
-  classifier, ``C(x, θ) = ⟨Z₀⟩`` after ``U(x)`` and two layers of ``RY(θ)`` +
+  classifier, ``C(x, θ) = ⟨Z₀⟩`` after ``U(x)`` and ``L`` layers of ``RY(θ)`` +
   a linear CNOT chain, at random ``x`` and random initial ``θ``, averaged over
-  the parameters inside the read-out's light cone.
+  the parameters inside the read-out's light cone. ``L`` is one layer per
+  qubit, and at least two.
 
 - **Light cone.** ``Z₀`` commutes with the chain's first CNOT (qubit 0 is its
-  control), so only ``θ[l, q]`` with ``q ≤ n_var_layers - 1 - l`` can move the
-  cost: three parameters at any width. The remaining entries of
-  ``per_parameter_variance`` are zero up to round-off (~1e-33).
+  control), so only ``θ[l, q]`` with ``q ≤ L - 1 - l`` can move the cost. The
+  remaining entries of ``per_parameter_variance`` are zero up to round-off
+  (~1e-33). By the same argument the cost depends on qubits ``0 … L - 1`` of
+  the encoded state only; earlier results used two layers at every width and
+  so described the first two qubits.
+
+- **Decay with width.** One layer per qubit makes the read-out deeper as the
+  circuit grows, and the variance falls with width for every encoding. The
+  exact reference separates that decay, a property of the model, from an
+  error of the estimator.
 
 - **No structural zeros.** Earlier releases differentiated the data ``x``
   with a ±π/2 shift and measured ``P(0…0)``. That produced exact zeros for
@@ -47,6 +57,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import logging
 import math
@@ -113,17 +124,17 @@ ENCODING_FAMILIES: dict[str, list[str]] = {
     "Amplitude": ["amplitude"],
 }
 
-# Encodings whose qubit q depends on feature q alone, so the read-out's
-# reduced state on qubits {0, 1} — and therefore the gradient variance — is
-# the same at every width. HigherOrderAngleEncoding is excluded: it is a
-# product state too, but its qubit angles combine features from across the
-# input, so the reduced state does depend on the width.
-WIDTH_INVARIANT_ENCODINGS: set[str] = {"angle", "basis"}
+# Encodings that prepare a product of real single-qubit states, for which
+# product_state_gradient_variance() is exact. HigherOrderAngleEncoding is one
+# too, but only for its default rotation axis; angle and basis suffice to test
+# the estimator, which treats every encoding alike.
+EXACT_REFERENCE_ENCODINGS: set[str] = {"angle", "basis"}
 
-# Relative tolerance for the width-invariance check. The variance estimate's
-# standard error is ~σ²·√(2/(3(n-1))) ≈ 4% at 500 samples and three live
-# parameters, so 25% is a > 5σ band.
-WIDTH_INVARIANCE_RTOL: float = 0.25
+# Allowed distance from the exact value, in standard errors of the estimate
+# (taken from its bootstrap interval). The check runs on 32 results, so the
+# margin leaves room for the largest of 32 draws and for the bootstrap
+# understating the error of a heavy-tailed variance.
+EXACT_REFERENCE_MAX_Z: float = 5.0
 
 # Upper bound on the variance of a parameter outside the light cone. Exact
 # arithmetic gives zero; double-precision round-off gives ~1e-33.
@@ -274,10 +285,10 @@ def validate_trainability_result(
     # Check 6: Non-entangling encodings should not exhibit barren plateaus.
     #
     # PHYSICAL RATIONALE:
-    # A non-entangling encoding hands the read-out a product state. The
-    # read-out's light cone covers qubits {0, 1} only, so the cost depends on
-    # a two-qubit product state whatever the width, and its gradient variance
-    # cannot decay with n. A "high" risk here would indicate a bug.
+    # A non-entangling encoding hands the read-out a product state, whose
+    # gradient variance is that of the read-out itself: 0.027 at eight qubits
+    # (product_state_gradient_variance), four orders of magnitude above the
+    # "high"-risk threshold. A "high" risk here would indicate a bug.
     if encoding_name in NON_ENTANGLING_ENCODINGS and trainability_estimate is not None:
         if not math.isnan(trainability_estimate):
             is_not_high_risk = barren_plateau_risk != "high"
@@ -389,6 +400,20 @@ def _validate_light_cone(result: dict[str, Any]) -> list[ValidationResult]:
             ),
             details={"max_dead_variance": worst, "n_dead": len(dead)},
         ))
+        # A first-layer parameter is live exactly when its qubit lies inside
+        # the light cone, that is, when the encoded state on it can matter.
+        n_qubits = len(mask) // n_var_layers
+        unread = [q for q in range(n_qubits) if not mask[q]]
+        checks.append(ValidationResult(
+            check_name="readout_reaches_every_qubit",
+            passed=not unread,
+            message=(
+                f"{n_var_layers} layers read all {n_qubits} qubits"
+                if not unread
+                else f"{n_var_layers} layers cannot see qubits {unread} of {n_qubits}"
+            ),
+            details={"n_qubits": n_qubits, "unread_qubits": unread},
+        ))
     return checks
 
 
@@ -464,50 +489,117 @@ def validate_depth_trainability_correlation(results: list[dict[str, Any]]) -> li
     return checks
 
 
-def validate_width_invariance(results: list[dict[str, Any]]) -> list[ValidationResult]:
-    """Product-of-feature-state encodings must not change with width.
+@functools.lru_cache(maxsize=None)
+def product_state_gradient_variance(n_qubits: int, n_var_layers: int) -> float:
+    """Exact ``Var[∂⟨Z₀⟩/∂θ]`` of the read-out acting on real product states.
 
-    For :data:`WIDTH_INVARIANT_ENCODINGS` the read-out sees the same reduced
-    state on qubits {0, 1} at every ``n_features``, so the gradient variance
-    may differ between widths only by sampling noise. A systematic decay
-    would mean the estimator averages over parameters outside the light cone.
+    Averaged over the live parameters, with ``θ`` uniform over a full period.
+    Computed by propagating the read-out's observable backwards as a weighted
+    set of Pauli strings, with no state vector and no sampling, so it shares
+    nothing with the estimator it checks.
+
+    A uniformly random ``RY`` turns ``Z`` or ``X`` on its qubit into
+    ``cos θ · Z ± sin θ · X``: in the second moment, an even mixture of the
+    two, while ``I`` and ``Y`` are unchanged. A CNOT maps each string to
+    another. Differentiating with respect to ``θ_k`` keeps only the strings
+    with ``X`` or ``Z`` on its qubit, again as an even mixture. On a real
+    product state every ``X`` or ``Z`` left at the end contributes
+    ``(⟨X⟩² + ⟨Z⟩²) / 2 = 1/2`` and every ``Y`` contributes zero, whatever the
+    state's angles. The value is therefore independent of the data. The mean
+    gradient is zero, so the second moment is the variance.
+
+    Parameters
+    ----------
+    n_qubits, n_var_layers : int
+        Size of the read-out.
+
+    Returns
+    -------
+    float
+    """
+
+    def second_moment(layer_k: int, qubit_k: int) -> float:
+        # A string is a pair of bit masks (x, z); Y has both bits set.
+        strings: dict[tuple[int, int], float] = {(0, 1): 1.0}
+        for layer in reversed(range(n_var_layers)):
+            for control in reversed(range(n_qubits - 1)):
+                target = control + 1
+                moved: dict[tuple[int, int], float] = defaultdict(float)
+                for (x, z), weight in strings.items():
+                    x ^= (x >> control & 1) << target
+                    z ^= (z >> target & 1) << control
+                    moved[(x, z)] += weight
+                strings = moved
+            for qubit in range(n_qubits):
+                bit = 1 << qubit
+                differentiated = (layer, qubit) == (layer_k, qubit_k)
+                mixed: dict[tuple[int, int], float] = defaultdict(float)
+                for (x, z), weight in strings.items():
+                    if bool(x & bit) != bool(z & bit):
+                        mixed[(x | bit, z & ~bit)] += weight / 2
+                        mixed[(x & ~bit, z | bit)] += weight / 2
+                    elif not differentiated:
+                        mixed[(x, z)] += weight
+                strings = mixed
+        return sum(
+            weight * 0.5 ** bin(x | z).count("1")
+            for (x, z), weight in strings.items()
+            if not x & z
+        )
+
+    moments = [
+        second_moment(layer, qubit)
+        for layer in range(n_var_layers)
+        for qubit in range(n_qubits)
+    ]
+    live = [m for m in moments if m > 0.0]
+    return sum(live) / len(live)
+
+
+def validate_exact_reference(results: list[dict[str, Any]]) -> list[ValidationResult]:
+    """Compare ``angle`` and ``basis`` with their exact gradient variance.
 
     Parameters
     ----------
     results : list[dict]
-        All results from summary.json.
+        All results from summary.json, at every input range.
 
     Returns
     -------
     list[ValidationResult]
-        One check per width-invariant encoding with at least two widths.
+        One check per successful ``pauli_z`` result of an encoding in
+        :data:`EXACT_REFERENCE_ENCODINGS`.
     """
-    by_encoding: dict[str, dict[int, float]] = defaultdict(dict)
-    for entry in results:
-        if entry.get("status") != "success":
-            continue
-        name = entry.get("encoding_name", "unknown")
-        if name not in WIDTH_INVARIANT_ENCODINGS:
-            continue
-        gv = entry.get("result", {}).get("gradient_variance")
-        if gv is not None:
-            by_encoding[name][int(entry.get("encoding_params", {}).get("n_features", 4))] = float(gv)
-
     checks: list[ValidationResult] = []
-    for name, by_width in sorted(by_encoding.items()):
-        if len(by_width) < 2:
+    for entry in results:
+        name = entry.get("encoding_name", "unknown")
+        result = entry.get("result", {})
+        params = entry.get("encoding_params", {})
+        if (
+            entry.get("status") != "success"
+            or name not in EXACT_REFERENCE_ENCODINGS
+            or params.get("rotation", "Y") != "Y"
+            or result.get("observable") != "pauli_z"
+        ):
             continue
-        lo, hi = min(by_width.values()), max(by_width.values())
-        spread = (hi - lo) / hi if hi > 0 else float("inf")
+        n_layers = int(result["n_var_layers"])
+        n_qubits = len(result["live_parameter_mask"]) // n_layers
+        exact = product_state_gradient_variance(n_qubits, n_layers)
+        estimate = float(result["gradient_variance"])
+        half_width = 0.5 * (
+            float(result["gradient_variance_ci_upper"])
+            - float(result["gradient_variance_ci_lower"])
+        )
+        standard_error = half_width / 1.96
+        z = abs(estimate - exact) / standard_error if standard_error > 0 else math.inf
         checks.append(ValidationResult(
-            check_name=f"width_invariance_{name}",
-            passed=spread <= WIDTH_INVARIANCE_RTOL,
+            check_name=f"exact_reference_{name}_n{n_qubits}",
+            passed=z <= EXACT_REFERENCE_MAX_Z,
             message=(
-                f"{name}: gradient_variance by width "
-                f"{ {w: round(v, 4) for w, v in sorted(by_width.items())} } "
-                f"(relative spread {spread:.1%}, tolerance {WIDTH_INVARIANCE_RTOL:.0%})"
+                f"{name} on {n_qubits} qubits, {n_layers} layers: gradient_variance "
+                f"{estimate:.4f}, exact {exact:.4f} ({z:.1f} standard errors)"
             ),
-            details={"by_width": by_width, "relative_spread": spread},
+            details={"estimate": estimate, "exact": exact, "z": z, "params": params},
         ))
     return checks
 
@@ -788,7 +880,7 @@ def run_validation(results_path: str) -> tuple[int, int, list[EncodingValidation
     global_checks.extend(depth_checks)
 
     # Check width invariance of product-of-feature-state encodings
-    global_checks.extend(validate_width_invariance(reference))
+    global_checks.extend(validate_exact_reference(results))
 
     # Add global checks to a synthetic validation
     if global_checks:

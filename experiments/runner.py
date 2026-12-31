@@ -705,9 +705,10 @@ def _handle_trainability(
     """Stage handler: trainability via gradient variance analysis.
 
     Measures ``Var[∂C/∂θ]`` of the Stage 6a variational classifier built on
-    the encoding. ``n_var_layers`` and ``observable`` default to that
-    classifier's own architecture and read-out, so the trainability column
-    describes the model whose accuracy the atlas reports.
+    the encoding. ``n_var_layers`` (``None``: one layer per qubit, at least
+    two) and ``observable`` default to that classifier's own architecture and
+    read-out, so the trainability column describes the model whose accuracy
+    the atlas reports.
     """
     from encoding_atlas.analysis import estimate_trainability
 
@@ -721,7 +722,7 @@ def _handle_trainability(
         backend=config.backend,
         return_details=True,
         verbose=False,
-        n_var_layers=ap.get("n_var_layers", 2),
+        n_var_layers=ap.get("n_var_layers"),
     )
 
     result: dict[str, Any] = dict(train_result)
@@ -1142,6 +1143,13 @@ def _handle_vqc(
        where the encoding acts as a fixed feature map.  Joint optimisation
        of encoding and variational parameters is left to future work.
 
+    .. note::
+       ``vqc_params["n_var_layers"]`` of ``None`` (the published
+       configuration) uses one variational layer per qubit, and at least two.
+       With fewer layers than qubits ``⟨Z₀⟩`` does not depend on the remaining
+       qubits, and the accuracy would describe an encoding of part of the
+       data. The number used is recorded with the result.
+
     Parameters
     ----------
     encoding : BaseEncoding
@@ -1158,10 +1166,12 @@ def _handle_vqc(
         Per-dataset results; see
         :func:`experiments.classification.assemble_nested_result`.
     """
+    from encoding_atlas.analysis._variational import resolve_n_var_layers
     from experiments.classification import encode_nested_features, evaluate_vqc
 
     ap = config.analysis_params
     vqc_params = ap.get("vqc_params", {})
+    n_var_layers = resolve_n_var_layers(vqc_params.get("n_var_layers"), encoding.n_qubits)
 
     # Derive encoding_index from the task seed:
     #   seed == stage_seed + encoding_index  (set by _execute_task)
@@ -1175,7 +1185,7 @@ def _handle_vqc(
                 config.vqc_run_seed(encoding_index, dataset_idx, run), fold
             ),
             inner_seed=config.inner_init_seed,
-            n_var_layers=vqc_params.get("n_var_layers", 2),
+            n_var_layers=n_var_layers,
             lr=vqc_params.get("lr", 0.01),
             epochs=vqc_params.get("epochs", 100),
         )
@@ -1188,6 +1198,7 @@ def _handle_vqc(
         "encoding_name": type(encoding).__name__,
         "n_qubits": encoding.n_qubits,
         "n_features": encoding.n_features,
+        "n_var_layers": n_var_layers,
         "datasets": _run_nested_classification(
             config,
             n_features=encoding.n_features,

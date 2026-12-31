@@ -497,7 +497,7 @@ class TestBackwardCompatibility:
     ) -> None:
         X, y = classification
         vqc = VQCClassifier(_encoding(), epochs=EPOCHS).fit(X, y)
-        assert vqc.params_.shape == (vqc.n_var_layers, _encoding().n_qubits)
+        assert vqc.params_.shape == (vqc.n_var_layers_, vqc.n_qubits_)
         assert len(vqc.loss_history_) >= 1
         assert vqc.status_ in {"success", "diverged"}
         assert vqc.get_final_loss() is not None

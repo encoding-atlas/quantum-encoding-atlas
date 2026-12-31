@@ -62,7 +62,15 @@ EXPECTED_CANONICAL_NAMES = frozenset(
 # With every objective taken from the benchmarked circuit, angle is at least as
 # good as every other encoding on all four objectives.
 EXPECTED_PARETO = frozenset(
-    {"angle", "data_reuploading", "hardware_efficient", "higher_order_angle", "qaoa"}
+    {
+        "amplitude",
+        "angle",
+        "basis",
+        "data_reuploading",
+        "hardware_efficient",
+        "higher_order_angle",
+        "iqp",
+    }
 )
 
 
@@ -305,7 +313,7 @@ class TestParetoFront:
         assert ranks == sorted(ranks)
 
     def test_non_pareto_excluded(self) -> None:
-        assert "iqp" not in {p.name for p in pareto_front()}
+        assert "zz_feature_map" not in {p.name for p in pareto_front()}
 
 
 # =========================================================================
@@ -320,9 +328,24 @@ class TestHypothesisVerdicts:
         verdicts = hypothesis_verdicts()
         assert set(verdicts) == {"H1", "H2", "H3", "H4", "H5", "H6", "H7"}
 
-    def test_h1_refuted(self) -> None:
-        # The expressibility-accuracy hypothesis is refuted (rho < 0).
-        assert hypothesis_verdicts()["H1"]["verdict"] == "refuted"
+    def test_published_verdicts(self) -> None:
+        assert {name: v["verdict"] for name, v in hypothesis_verdicts().items()} == {
+            "H1": "inconclusive",
+            "H2": "inconclusive",
+            "H3": "inconclusive",
+            "H4": "supported",
+            "H5": "supported",
+            "H6": "supported",
+            "H7": "supported",
+        }
+
+    @pytest.mark.parametrize("name", ["H1", "H2"])
+    def test_a_test_that_is_not_significant_is_published_as_inconclusive(
+        self, name: str
+    ) -> None:
+        verdict = hypothesis_verdicts()[name]
+        assert "not" in verdict["evidence"]
+        assert verdict["confidence"] == "low"
 
     def test_each_verdict_has_required_fields(self) -> None:
         for name, verdict in hypothesis_verdicts().items():
@@ -333,7 +356,7 @@ class TestHypothesisVerdicts:
     def test_returns_independent_deep_copy(self) -> None:
         first = hypothesis_verdicts()
         first["H1"]["verdict"] = "MUTATED"
-        assert hypothesis_verdicts()["H1"]["verdict"] == "refuted"
+        assert hypothesis_verdicts()["H1"]["verdict"] == "inconclusive"
 
 
 # =========================================================================

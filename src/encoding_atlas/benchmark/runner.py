@@ -236,7 +236,7 @@ def evaluate_encoding(
     seed: int = 42,
     scale: bool = True,
     scale_range: tuple[float, float] = _DEFAULT_SCALE,
-    vqc_layers: int = 2,
+    vqc_layers: int | None = None,
     vqc_epochs: int = 30,
     vqc_lr: float = 0.05,
     kernel_C: float = 1.0,
@@ -269,8 +269,12 @@ def evaluate_encoding(
         Min-max scale features into ``scale_range`` before encoding.
     scale_range : tuple, default=(0, 2*pi)
         Target range for feature scaling.
-    vqc_layers, vqc_epochs, vqc_lr : int, int, float
-        VQC ansatz depth, training epochs, and learning rate.
+    vqc_layers : int or None, default=None
+        VQC ansatz depth. ``None`` uses one layer per qubit, and at least two;
+        with fewer the model cannot use every feature (see
+        :class:`~encoding_atlas.benchmark.VQCClassifier`).
+    vqc_epochs, vqc_lr : int, float
+        VQC training epochs and learning rate.
     kernel_C : float, default=1.0
         SVM regularisation (classification kernel method).
     kernel_alpha : float, default=1.0
@@ -402,7 +406,7 @@ class EncodingBenchmark:
         baselines: tuple[str, ...] = (),
         custom_datasets: dict[str, tuple[Any, Any]] | None = None,
         n_samples: int = 200,
-        vqc_layers: int = 2,
+        vqc_layers: int | None = None,
         vqc_epochs: int = 30,
         vqc_lr: float = 0.05,
         kernel_C: float = 1.0,

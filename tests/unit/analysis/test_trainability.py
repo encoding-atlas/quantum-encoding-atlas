@@ -10,8 +10,9 @@ inside the read-out's light cone. These tests pin:
   the variance is the mean over exactly the live parameters, and every
   backend gives the same answer.
 - **Physics that the previous definition got wrong.** No encoding has an
-  identically-zero variance; product-state encodings are width-invariant;
-  a global observable produces the cost-function-dependent barren plateau.
+  identically-zero variance; the default read-out reaches every qubit and has
+  its exact variance on product states; a global observable produces the
+  cost-function-dependent barren plateau.
 - **The plumbing.** Sampling ranges, reproducibility, parallel modes,
   Sobol sampling, failure accounting, bootstrap CIs, validation, logging.
 
@@ -51,7 +52,6 @@ from encoding_atlas.analysis.trainability import (
     _BP_HIGH_RISK_THRESHOLD,
     _BP_MEDIUM_RISK_THRESHOLD,
     _DEFAULT_N_SAMPLES,
-    _DEFAULT_N_VAR_LAYERS,
     _EPSILON,
     _MAX_FAILURE_FRACTION,
     _MIN_SAMPLES_ERROR,
@@ -138,7 +138,7 @@ class TestEstimand:
         from encoding_atlas.benchmark import VQCClassifier
 
         encoding = IQPEncoding(n_features=3, reps=2)
-        clf = VQCClassifier(encoding, n_var_layers=2, epochs=1, seed=0)
+        clf = VQCClassifier(encoding, epochs=1, seed=0)
         clf.fit(np.random.default_rng(0).uniform(0, 6, (4, 3)), np.array([0, 1, 0, 1]))
 
         _, recorded = _record_samples(encoding, n_samples=12, seed=3)
@@ -155,7 +155,7 @@ class TestEstimand:
         )
         gradients = np.stack([g for _, _, g in recorded])
         per_parameter = np.var(gradients, axis=0, ddof=1)
-        mask = live_parameter_mask(4, 2, "pauli_z")
+        mask = live_parameter_mask(4, 4, "pauli_z")
 
         assert_allclose(result["per_parameter_variance"], per_parameter, rtol=1e-12)
         assert np.array_equal(result["live_parameter_mask"], mask)
@@ -172,7 +172,7 @@ class TestEstimand:
         )
         X = np.stack([x for x, _, _ in recorded])
         theta = np.stack([t for _, t, _ in recorded])
-        assert X.shape == (200, 3) and theta.shape == (200, 2, 3)
+        assert X.shape == (200, 3) and theta.shape == (200, 3, 3)
         assert X.min() >= 1.0 and X.max() < 2.0
         assert theta.min() >= _THETA_RANGE[0] and theta.max() < _THETA_RANGE[1]
         # The draws cover the range rather than sitting at a constant.
@@ -200,20 +200,34 @@ class TestEstimand:
         result = estimate_trainability(
             encoding, n_samples=20, seed=0, return_details=True
         )
-        assert result["per_parameter_variance"].shape == (2 * encoding.n_qubits,)
+        assert result["per_parameter_variance"].shape == (3 * encoding.n_qubits,)
 
 
 class TestLightCone:
     """Only parameters inside the observable's backward light cone count."""
 
     @pytest.mark.parametrize("n_features", [2, 4, 6])
-    def test_pauli_z_has_three_live_parameters_at_any_width(
+    def test_default_read_out_reaches_every_qubit(self, n_features: int) -> None:
+        """A first-layer angle is live exactly when its qubit can be read."""
+        result = estimate_trainability(
+            AngleEncoding(n_features=n_features),
+            n_samples=20,
+            seed=0,
+            return_details=True,
+        )
+        assert result["n_var_layers"] == n_features
+        assert np.all(result["live_parameter_mask"][:n_features])
+        assert result["n_live_parameters"] == n_features * (n_features + 1) // 2
+
+    @pytest.mark.parametrize("n_features", [2, 4, 6])
+    def test_two_layers_have_three_live_parameters_at_any_width(
         self, n_features: int
     ) -> None:
         result = estimate_trainability(
             AngleEncoding(n_features=n_features),
             n_samples=20,
             seed=0,
+            n_var_layers=2,
             return_details=True,
         )
         assert result["n_live_parameters"] == 3
@@ -232,8 +246,8 @@ class TestLightCone:
         assert result["per_parameter_variance"].shape == (12,)
         assert result["n_live_parameters"] == 3 + 2 + 1
 
-    def test_product_state_encoding_is_width_invariant(self) -> None:
-        """The read-out sees qubits {0, 1} only; for a product state of
+    def test_two_layer_read_out_is_width_invariant(self) -> None:
+        """Two layers see qubits {0, 1} only; for a product state of
         per-feature qubits that reduced state does not depend on the width.
 
         Averaging over all 2n parameters instead would halve the variance from
@@ -241,15 +255,41 @@ class TestLightCone:
         """
         variances = [
             estimate_trainability(
-                AngleEncoding(n_features=n), n_samples=1500, seed=7, return_details=True
+                AngleEncoding(n_features=n),
+                n_samples=1500,
+                seed=7,
+                n_var_layers=2,
+                return_details=True,
             )["gradient_variance"]
             for n in (2, 4, 8)
         ]
         assert max(variances) / min(variances) < 1.15
 
+    @pytest.mark.parametrize(
+        ("n_features", "exact"), [(2, 7 / 24), (3, 3 / 16), (4, 31 / 256)]
+    )
+    @pytest.mark.parametrize("encoding_class", [AngleEncoding, BasisEncoding])
+    def test_default_read_out_has_its_exact_variance_on_product_states(
+        self, encoding_class: type, n_features: int, exact: float
+    ) -> None:
+        """On a product of real qubit states the variance depends on the
+        read-out alone. The values follow from propagating ``Z₀`` backwards as
+        a mixture of Pauli strings (``validate_stage5_trainability``)."""
+        result = estimate_trainability(
+            encoding_class(n_features=n_features),
+            n_samples=3000,
+            seed=11,
+            return_details=True,
+        )
+        assert result["gradient_variance"] == pytest.approx(exact, rel=0.08)
+
     def test_effective_dimension_counts_live_parameters_only(self) -> None:
         result = estimate_trainability(
-            AngleEncoding(n_features=6), n_samples=50, seed=0, return_details=True
+            AngleEncoding(n_features=6),
+            n_samples=50,
+            seed=0,
+            n_var_layers=2,
+            return_details=True,
         )
         assert result["effective_dimension"] == 3.0
 
@@ -262,7 +302,7 @@ class TestPhysics:
         result = estimate_trainability(
             BasisEncoding(n_features=4), n_samples=200, seed=0, return_details=True
         )
-        assert result["gradient_variance"] > 0.1
+        assert result["gradient_variance"] > 0.05  # exactly 31/256 ≈ 0.12
         assert result["barren_plateau_risk"] == "low"
 
     def test_single_layer_diagonal_maps_are_not_flat(self) -> None:
@@ -294,17 +334,21 @@ class TestPhysics:
     def test_all_to_all_entangling_encoding_concentrates_with_width(self) -> None:
         """IQP entangles qubits 0 and 1 with every other qubit, so the reduced
         state the read-out sees approaches maximally mixed as the width grows:
-        an encoding-induced barren plateau (~37x lower variance from 2 to 8)."""
+        an encoding-induced barren plateau (~37x lower variance from 2 to 8).
+        The read-out is held at two layers so that its own depth, which would
+        otherwise grow with the width, plays no part."""
         narrow = estimate_trainability(
             IQPEncoding(n_features=2, reps=2),
             n_samples=300,
             seed=0,
+            n_var_layers=2,
             return_details=True,
         )["gradient_variance"]
         wide = estimate_trainability(
             IQPEncoding(n_features=8, reps=2),
             n_samples=300,
             seed=0,
+            n_var_layers=2,
             return_details=True,
         )["gradient_variance"]
         assert wide < narrow / 10
@@ -338,7 +382,7 @@ class TestReturnValue:
         assert result["n_samples"] == 20
         assert result["n_successful_samples"] == 20
         assert result["n_failed_samples"] == 0
-        assert result["n_var_layers"] == _DEFAULT_N_VAR_LAYERS
+        assert result["n_var_layers"] == 2
         assert result["observable"] == "pauli_z"
         assert result["sampling"] == "uniform"
         assert result["barren_plateau_risk"] in {"low", "medium", "high"}
@@ -453,7 +497,7 @@ class TestOptions:
         )
         assert result["observable"] == observable
         assert np.array_equal(
-            result["live_parameter_mask"], live_parameter_mask(3, 2, observable)
+            result["live_parameter_mask"], live_parameter_mask(3, 3, observable)
         )
 
     def test_observables_give_different_variances(self) -> None:
@@ -567,7 +611,7 @@ class TestValidation:
         with pytest.raises(ValueError, match="backend"):
             estimate_trainability(sample_encoding_2q, n_samples=20, backend="braket")  # type: ignore[arg-type]
 
-    @pytest.mark.parametrize("n_var_layers", [0, -1, 1.5, True, "2", None])
+    @pytest.mark.parametrize("n_var_layers", [0, -1, 1.5, True, "2"])
     def test_invalid_n_var_layers(self, sample_encoding_2q, n_var_layers) -> None:
         with pytest.raises(ValueError, match="n_var_layers"):
             estimate_trainability(
@@ -1151,13 +1195,22 @@ class TestPublicAPI:
 class TestNewModuleConstants:
     """Constants introduced with the classifier-gradient definition."""
 
-    def test_default_n_var_layers_matches_the_benchmark_classifier(self) -> None:
-        import inspect
+    @pytest.mark.parametrize("n_features", [1, 2, 3, 5])
+    def test_default_n_var_layers_matches_the_benchmark_classifier(
+        self, n_features: int
+    ) -> None:
+        """Trainability must describe the model users train by default."""
+        from encoding_atlas.benchmark import VQCClassifier, VQCRegressor
 
-        from encoding_atlas.benchmark import VQCClassifier
-
-        default = inspect.signature(VQCClassifier).parameters["n_var_layers"].default
-        assert _DEFAULT_N_VAR_LAYERS == default == 2
+        encoding = AngleEncoding(n_features=n_features)
+        X = np.linspace(0.0, 1.0, 4 * n_features).reshape(4, n_features)
+        layers = estimate_trainability(
+            encoding, n_samples=50, seed=0, return_details=True
+        )["n_var_layers"]
+        assert layers == max(2, n_features)
+        for model in (VQCClassifier, VQCRegressor):
+            fitted = model(encoding, epochs=1, seed=0).fit(X, [0, 1, 0, 1])
+            assert fitted.n_var_layers_ == layers
 
     def test_theta_range_is_the_classifier_initialisation(self) -> None:
         low, high = _THETA_RANGE

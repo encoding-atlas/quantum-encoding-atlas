@@ -29,9 +29,11 @@ import pathlib
 import re
 import warnings
 
+import numpy as np
 import pytest
 
 from encoding_atlas import get_encoding
+from encoding_atlas.analysis import simulate_encoding_statevector
 from encoding_atlas.guide import recommend_encoding
 from encoding_atlas.guide.rules import ENCODING_RULES, _passes_hard_constraints
 
@@ -44,7 +46,7 @@ EVEN_ONLY = frozenset({"so2_equivariant", "swap_equivariant", "symmetry_inspired
 
 #: Smallest width each constructor actually accepts, measured not assumed.
 EXPECTED_MIN = {
-    "amplitude": 1,
+    "amplitude": 1,  # the rules start at 3, see STRICTER_MIN
     "angle": 1,
     "basis": 1,
     "cyclic_equivariant": 2,
@@ -61,6 +63,10 @@ EXPECTED_MIN = {
     "trainable": 1,
     "zz_feature_map": 1,
 }
+
+
+#: Encodings the rules admit only from a larger width than the constructor.
+STRICTER_MIN = {"amplitude": 3}
 
 
 def _builds(name: str, n_features: int) -> bool:
@@ -131,10 +137,34 @@ class TestDeclaredLimitsMatchReality:
     @pytest.mark.parametrize("name", sorted(ENCODING_RULES))
     def test_min_features_is_the_real_minimum(self, name: str) -> None:
         declared = ENCODING_RULES[name]["min_features"]
-        assert declared == EXPECTED_MIN[name]
-        assert _builds(name, declared) or ENCODING_RULES[name]["requires_even_features"]
-        if declared > 1:
-            assert not _builds(name, declared - 1)
+        smallest = EXPECTED_MIN[name]
+        assert declared == STRICTER_MIN.get(name, smallest)
+        assert _builds(name, smallest) or ENCODING_RULES[name]["requires_even_features"]
+        if smallest > 1:
+            assert not _builds(name, smallest - 1)
+
+    def test_amplitude_starts_where_it_uses_more_than_one_qubit(self) -> None:
+        """Below that, normalisation discards all of one feature, or all but the
+        ratio of two, and the guide must not offer the encoding."""
+
+        def fidelity(first: list[float], second: list[float]) -> float:
+            encoding = get_encoding("amplitude", n_features=len(first))
+            a, b = (
+                simulate_encoding_statevector(encoding, np.array(x))
+                for x in (first, second)
+            )
+            return float(abs(np.vdot(a, b)) ** 2)
+
+        assert fidelity([0.2], [3.0]) == pytest.approx(1.0)
+        assert fidelity([0.2, 0.4], [1.0, 2.0]) == pytest.approx(1.0)
+        limit = ENCODING_RULES["amplitude"]["min_features"]
+        assert get_encoding("amplitude", n_features=limit).n_qubits == 2
+        assert get_encoding("amplitude", n_features=limit - 1).n_qubits == 1
+        for width in (1, 2):
+            for priority in ("accuracy", "trainability", "speed", "noise_resilience"):
+                query = {"n_features": width, "priority": priority}
+                best = recommend_encoding(**query)
+                assert "amplitude" not in [best.encoding_name, *best.alternatives]
 
     @pytest.mark.parametrize("name", sorted(ENCODING_RULES))
     def test_even_flag_matches_the_constructor(self, name: str) -> None:

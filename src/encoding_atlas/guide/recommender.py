@@ -143,7 +143,8 @@ _EXPLANATION_TEMPLATES: dict[str, str] = {
     ),
     "amplitude": (
         "Amplitude encoding provides exponential compression "
-        "({n_qubits} qubits for {n_features} features)"
+        "({n_qubits} qubits for {n_features} features); it normalises each "
+        "sample, so the overall scale of the features is lost"
     ),
     "qaoa": (
         "QAOA-inspired encoding uses cost-mixer layer structure "

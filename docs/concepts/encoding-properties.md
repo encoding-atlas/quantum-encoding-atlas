@@ -76,10 +76,12 @@ This page defines each property, explains what it measures, and provides intuiti
     └───────────────                  └───────────────
 ```
 
-**How it's computed:** each \(\theta_k\) enters exactly one `RY` gate, so the gradient is exact. It is evaluated by the adjoint method and agrees with PennyLane's automatic differentiation of the classifier's circuit to floating-point precision. The variance is averaged over the parameters that can move the cost at all. With the ⟨Z₀⟩ read-out, only \(\theta[l, q]\) with \(q \le L - 1 - l\) lie in the observable's backward light cone — three parameters for the benchmark's two layers, at any width. The rest have identically zero gradient, and averaging them in would make the variance fall like \(1/n\) for reasons that have nothing to do with the encoding.
+**How it's computed:** each \(\theta_k\) enters exactly one `RY` gate, so the gradient is exact. It is evaluated by the adjoint method and agrees with PennyLane's automatic differentiation of the classifier's circuit to floating-point precision. The variance is averaged over the parameters that can move the cost at all. With the ⟨Z₀⟩ read-out, only \(\theta[l, q]\) with \(q \le L - 1 - l\) lie in the observable's backward light cone; the rest have identically zero gradient, and averaging them in would lower the variance for reasons that have nothing to do with the encoding.
 
-!!! note "The classifier sees only its first qubits"
-    A consequence of that light cone: the benchmark classifier's output depends on the encoded state only through its first `n_var_layers` qubits. For a product encoding such as `AngleEncoding` on four features, features `x[2]` and `x[3]` cannot affect the prediction at all; an entangling encoding can route their information onto qubits 0 and 1.
+!!! note "One variational layer per qubit"
+    The same light cone limits what the classifier can see: after \(L\) layers, ⟨Z₀⟩ depends on the first \(L\) qubits of the encoded state and on no others. With two layers, an angle-encoded classifier on four features returns the same prediction whatever the values of `x[2]` and `x[3]`. The benchmark and `VQCClassifier` therefore use one layer per qubit (at least two), the shallowest circuit of this form that can use every feature. If you set `n_var_layers` below the number of qubits, `fit` warns you.
+
+    The read-out then deepens with the circuit, so the variance falls with width for every encoding: for `angle` it is exactly 7/24 ≈ 0.292 on two qubits, 31/256 ≈ 0.121 on four and about 0.027 on eight. Compare encodings at equal width, or pass the same `n_var_layers` to hold the read-out fixed.
 
 !!! warning "Changed definition"
     Releases before this one differentiated the *data* \(x\) with a fixed \(\pm\pi/2\) shift. That shift returns a derivative only when each feature enters a single unit-frequency rotation (plain angle encoding); for the other encodings it returned no derivative at all, and a derivative with respect to data measures input sensitivity rather than trainability. The atlas's trainability column has been re-measured under the definition above.

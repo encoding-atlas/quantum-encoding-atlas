@@ -9,6 +9,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+#### The variational classifier could not see all of its input
+- `VQCClassifier` reads out ⟨Z₀⟩ after `n_var_layers` layers of RY rotations
+  and a linear CNOT chain. That value depends on the first `n_var_layers`
+  qubits only, and the default was two layers at every width. On four features
+  `angle`, `basis`, `symmetry_inspired` and `swap_equivariant` therefore
+  returned the same prediction whatever features 3 and 4 were, and every other
+  four-qubit encoding was judged on half of its state. The default is now one
+  layer per qubit (at least two), the fewest with which a prediction can depend
+  on every qubit. Circuits of one or two qubits are unchanged.
+- Stage 6a uses the same rule. The study that had chosen two layers (6a.5) ran
+  on two-qubit circuits only.
+- `estimate_trainability` measures the classifier's own circuit and follows it.
+  The Stage 5 validator checks `angle` and `basis` against the exact variance
+  of the read-out (7/24 on two qubits, 31/256 on four), computed without a
+  simulator. It replaces a check that the variance must *not* change with
+  width, which held only because the read-out never saw past the second qubit.
+
+#### Hypothesis verdicts claimed more than their tests showed
+- 7.3 (H1) and 7.4 (H2) counted a result that is not significant as a
+  refutation, and H2's evidence then read "general encodings match or exceed
+  equivariant" whichever group was ahead. Refuting either now takes a
+  significant result against it.
+- 7.6 (H6) reported the number of datasets on which the VQC and kernel rankings
+  are significantly *correlated* as the number on which they are "significantly
+  different", and grew more confident with it. The verdict stands: rankings
+  from separate halves of the runs agree at mean τ = 0.85 (VQC) and 0.79
+  (kernel) within a method, but only at 0.37 between the two.
+- 7.5 (H4) compares circuits of equal width. The classifier's share of the
+  gradient variance now falls with the number of qubits for every encoding, and
+  depth grows with width, so a pooled comparison would credit depth with both.
+  `verify_stage7_results.py` recomputes the test independently.
+
+#### The guide could recommend amplitude encoding for one or two features
+- One feature is lost entirely in the normalisation, and two leave only their
+  ratio; the benchmark's two-feature classifiers score 0.51 on `circles` and
+  0.41 on `xor`. The rules now admit `amplitude` from three features.
+
+#### An example in the atlas's documentation showed an old Pareto front
+- The docstring of `encoding_atlas.atlas` listed a front from several atlas
+  versions ago. It is corrected, and the test suite now runs the examples of
+  the `atlas` and `guide` packages.
+
+### Changed
+
+#### Regenerated atlas results
+Stages 5, 6a, 7 and 8; these supersede the VQC and trainability figures of the
+entries below. Kernel results do not change. Of the 124 encoding-dataset pairs
+of Stage 6a, the 64 on two qubits and all classical baselines are reproduced
+exactly; the other 60 change.
+- **Accuracy**: those 60 rise from 0.870 to 0.911 on average (`iris` +5.4
+  points, `digits_01` +4.5, `wine` +4.0, `breast_cancer` +3.3).
+  `hamiltonian` (+12.3), `pauli_feature_map` (+9.8) and `zz_feature_map` (+9.5)
+  gain most. `iqp` now has the highest mean VQC accuracy (0.940).
+- **Trainability** is lower for every circuit of three or more qubits, because
+  the classifier is deeper: `angle` 0.549 (0.719 before), `iqp` 0.466. No
+  measured circuit is at more than low barren-plateau risk.
+- **Operating ranges** change for `qaoa` ([0, π]), `symmetry_inspired` and
+  `swap_equivariant` (both [0, π/2]).
+- **Significant differences**: 159 of 900 encoding pairs on VQC accuracy (221
+  before).
+- **Hypotheses**: H1 inconclusive (was refuted; ρ = −0.37, p = 0.24). H2 stays
+  inconclusive: equivariant encodings lead by 3.8 points on both symmetric
+  datasets, not significantly. H4 supported (partial ρ = −0.745 at equal
+  width). The other verdicts are unchanged.
+- **Pareto front**: `amplitude`, `basis` and `iqp` join `angle`,
+  `higher_order_angle`, `hardware_efficient` and `data_reuploading`; `qaoa`
+  leaves. The front compares point estimates: `basis` is on it through a
+  sampling difference of 0.0007 in trainability from `angle`, whose exact value
+  is the same.
+- **Composite ranking**: `angle` stays first, then `higher_order_angle`,
+  `basis`, `hardware_efficient`, `data_reuploading`. `so2_equivariant` rises to
+  7 (from 11); `swap_equivariant` falls to 11 (from 4) and `symmetry_inspired`
+  to 13 (from 6).
+- **Quantum against classical**: as before, no encoding beats every baseline on
+  any dataset.
+- **Guide**: trainability-first queries for 3 to 8 features on a simulator
+  return `amplitude`, whose classifier has the largest gradients because it
+  needs the fewest qubits. The explanation states that normalisation discards
+  the overall scale. Other recommendations are unchanged.
+
+#### API
+- `n_var_layers` of `VQCClassifier`, `VQCRegressor`, `estimate_trainability`
+  and `compute_gradient_variance`, and `vqc_layers` of `EncodingBenchmark` and
+  `evaluate_encoding`, default to `None`: one layer per qubit, at least two.
+  Pass `2` for the previous behaviour.
+- Fitted estimators expose the number used as `n_var_layers_`. `fit` warns when
+  there are fewer layers than qubits.
+
+### Fixed
+
 #### Significance tests and intervals treated copies of one split as independent
 - The ten runs of Stages 6a and 6b shared one cross-validation split per
   dataset. A kernel SVM is deterministic, so all 124 quantum-kernel cells held

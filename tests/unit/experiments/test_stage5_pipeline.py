@@ -6,14 +6,21 @@ import json
 from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pytest
 
 from encoding_atlas import AngleEncoding, IQPEncoding
+from encoding_atlas.analysis import simulate_encoding_statevector
+from encoding_atlas.analysis._variational import (
+    live_parameter_mask,
+    variational_value_and_gradient_batch,
+)
 from experiments.runner import _handle_trainability
 from experiments.validate_stage5_trainability import (
     _validate_light_cone,
+    product_state_gradient_variance,
+    validate_exact_reference,
     validate_trainability_result,
-    validate_width_invariance,
 )
 
 
@@ -28,13 +35,13 @@ class TestHandler:
         )
         json.dumps(result)  # raises if any ndarray leaked through
         assert result["observable"] == "pauli_z"
-        assert result["n_var_layers"] == 2
+        assert result["n_var_layers"] == 3  # one per qubit
         assert (
             len(result["live_parameter_mask"])
             == len(result["per_parameter_variance"])
-            == 6
+            == 9
         )
-        assert result["n_live_parameters"] == 3
+        assert result["n_live_parameters"] == 6
 
     def test_config_values_reach_the_estimator(self) -> None:
         result = _handle_trainability(
@@ -52,10 +59,15 @@ def _valid_result(**overrides: Any) -> dict[str, Any]:
         "trainability_estimate": 0.7,
         "gradient_variance": 0.3,
         "barren_plateau_risk": "low",
-        "per_parameter_variance": [0.4, 0.2, 1e-33, 1e-34, 0.3, 1e-33, 1e-34, 1e-35],
-        "live_parameter_mask": [True, True, False, False, True, False, False, False],
-        "n_live_parameters": 3,
-        "n_var_layers": 2,
+        "per_parameter_variance": [0.1, 0.1, 0.1, 0.1]
+        + [0.1, 0.1, 0.1, 1e-33]
+        + [0.1, 0.1, 1e-33, 1e-34]
+        + [0.1, 1e-33, 1e-34, 1e-35],
+        "live_parameter_mask": [
+            qubit <= 3 - layer for layer in range(4) for qubit in range(4)
+        ],
+        "n_live_parameters": 10,
+        "n_var_layers": 4,
         "observable": "pauli_z",
         "n_successful_samples": 500,
     }
@@ -102,7 +114,7 @@ class TestValidator:
 
     def test_a_live_dead_parameter_is_caught(self) -> None:
         variances = _valid_result()["per_parameter_variance"]
-        variances[2] = 1e-4  # outside the light cone, but not zero
+        variances[7] = 1e-4  # outside the light cone, but not zero
         checks = {
             c.check_name: c
             for c in _validate_light_cone(
@@ -114,29 +126,75 @@ class TestValidator:
     def test_inconsistent_live_count_is_caught(self) -> None:
         checks = {
             c.check_name: c
-            for c in _validate_light_cone(_valid_result(n_live_parameters=8))
+            for c in _validate_light_cone(_valid_result(n_live_parameters=16))
         }
         assert not checks["provenance_consistent"].passed
 
-    def test_width_dilution_is_caught(self) -> None:
-        """Averaging over all 2n parameters halves the variance from n=4 to 8."""
-
-        def entry(nf: int, gv: float) -> dict[str, Any]:
-            return {
-                "status": "success",
-                "encoding_name": "angle",
-                "encoding_params": {"n_features": nf},
-                "result": {"gradient_variance": gv},
-            }
-
-        diluted = validate_width_invariance(
-            [entry(2, 0.22), entry(4, 0.11), entry(8, 0.055)]
+    def test_a_read_out_that_misses_qubits_is_caught(self) -> None:
+        """Two layers on four qubits: the defect of the earlier results."""
+        two_layers = _valid_result(
+            per_parameter_variance=[0.3, 0.3, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0],
+            live_parameter_mask=[True, True, False, False, True, False, False, False],
+            n_live_parameters=3,
+            n_var_layers=2,
         )
-        flat = validate_width_invariance(
-            [entry(2, 0.294), entry(4, 0.294), entry(8, 0.304)]
+        failed = [c for c in _validate_light_cone(two_layers) if not c.passed]
+        assert [c.check_name for c in failed] == ["readout_reaches_every_qubit"]
+        assert failed[0].details["unread_qubits"] == [2, 3]
+
+    @pytest.mark.parametrize(
+        ("n_qubits", "n_var_layers", "exact"),
+        [(1, 2, 1 / 2), (2, 2, 7 / 24), (4, 2, 7 / 24), (3, 3, 3 / 16)]
+        + [(4, 4, 31 / 256)],
+    )
+    def test_exact_product_state_variance(
+        self, n_qubits: int, n_var_layers: int, exact: float
+    ) -> None:
+        assert product_state_gradient_variance(n_qubits, n_var_layers) == exact
+
+    @pytest.mark.parametrize("n_qubits, n_var_layers", [(3, 2), (3, 3), (4, 4)])
+    def test_exact_variance_agrees_with_the_simulator(
+        self, n_qubits: int, n_var_layers: int
+    ) -> None:
+        """The same number from the simulator, by plain Monte Carlo over θ at
+        four fixed inputs: the exact value does not depend on the data."""
+        rng = np.random.default_rng(0)
+        states = np.stack(
+            [
+                simulate_encoding_statevector(AngleEncoding(n_features=n_qubits), x)
+                for x in rng.uniform(0, 1.0, (4, n_qubits))
+            ]
         )
-        assert [c.passed for c in diluted] == [False]
-        assert [c.passed for c in flat] == [True]
+        thetas = rng.uniform(-np.pi, np.pi, (40_000, n_var_layers, n_qubits))
+        _, gradients = variational_value_and_gradient_batch(
+            states[np.arange(len(thetas)) % len(states)], thetas
+        )
+        live = live_parameter_mask(n_qubits, n_var_layers)
+        estimate = np.mean(gradients.reshape(len(thetas), -1)[:, live] ** 2)
+        assert estimate == pytest.approx(
+            product_state_gradient_variance(n_qubits, n_var_layers), rel=0.03
+        )
+
+    @pytest.mark.parametrize(
+        ("estimate", "passed"), [(31 / 256, True), (0.13, True), (0.2917, False)]
+    )
+    def test_departure_from_the_exact_value_is_caught(
+        self, estimate: float, passed: bool
+    ) -> None:
+        """0.2917 is what two layers give on four qubits."""
+        entry = {
+            "status": "success",
+            "encoding_name": "angle",
+            "encoding_params": {"n_features": 4},
+            "result": _valid_result(
+                gradient_variance=estimate,
+                gradient_variance_ci_lower=estimate - 0.012,
+                gradient_variance_ci_upper=estimate + 0.012,
+            ),
+        }
+        assert [c.passed for c in validate_exact_reference([entry])] == [passed]
+        # Entangling encodings have no such reference.
+        assert validate_exact_reference([{**entry, "encoding_name": "iqp"}]) == []
 
     @pytest.mark.parametrize("risk", ["high"])
     def test_non_entangling_barren_plateau_is_a_failure(self, risk: str) -> None:

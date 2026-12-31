@@ -15,7 +15,7 @@ enc = AngleEncoding(n_features=4, rotation='Y')
 
 ### Which encoding gives the best accuracy?
 
-There is no universally best encoding — performance depends on the dataset, and on the range the features are scaled into. On the benchmark's datasets, once each encoding's [feature range is selected](../concepts/feature-scaling.md#how-the-benchmark-selects-the-range), most encodings reach similar kernel accuracy (0.90–0.98), and the differences between the best ones are within the uncertainty of eight datasets. Expressibility does not predict which encoding will do best; kernel-target alignment on your own data, at a fixed range, does much better — see [Screening on Your Data](screening.md).
+There is no universally best encoding — performance depends on the dataset, and on the range the features are scaled into. On the benchmark's datasets, once each encoding's [feature range is selected](../concepts/feature-scaling.md#how-the-benchmark-selects-the-range), most encodings reach similar kernel accuracy (0.90–0.98), and the differences between the best ones are within the uncertainty of eight datasets. Expressibility is no reliable guide, since its correlation with accuracy changes sign with the feature range; kernel-target alignment on your own data, at a fixed range, does much better — see [Screening on Your Data](screening.md).
 
 The [Benchmarking tutorial](../tutorials/benchmarking.md) shows how to compare encodings systematically on your specific data.
 

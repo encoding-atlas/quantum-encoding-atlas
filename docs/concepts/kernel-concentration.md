@@ -2,7 +2,7 @@
 
 Every other property in this library describes an encoding at a **fixed** circuit width. Kernel concentration describes what happens as that width grows — and it is the property that decides whether a result measured at 2–8 qubits says anything about the same encoding at 20.
 
-It is also the mechanism behind the atlas's headline negative result. Expressibility does not predict accuracy; concentration explains why not — and why the range features are scaled into matters as much as the encoding.
+It is also the mechanism behind one of the atlas's main results: whether expressibility helps or hurts accuracy depends on the range features are scaled into. Concentration explains why, and why that range matters as much as the encoding.
 
 ---
 
@@ -123,18 +123,18 @@ Every built-in encoding has been scanned and the results ship with the package. 
 | Encoding | Rank | Expressibility | Kernel acc. | Ratio @8q | Variance decay/qubit | Horizon | Shots/entry @8q |
 |:---|---:|---:|---:|---:|---:|:---:|---:|
 | `angle` | 1 | 0.933 | 0.956 | 28.8 | 2.38 | — | 37 |
-| `basis` | 2 | — | 0.633 | 13525.3 | 0.97 | — | 4 |
-| `higher_order_angle` | 3 | 0.934 | 0.765 | 29.8 | 2.37 | — | 37 |
-| `swap_equivariant` | 4 | 0.858 | 0.836 | 230.0 | 1.74 | — | 26 |
-| `hardware_efficient` | 5 | 0.947 | 0.861 | 26.3 | 2.55 | — | 70 |
-| `symmetry_inspired` | 6 | 0.919 | 0.849 | 117.1 | 1.82 | — | 51 |
-| `data_reuploading` | 7 | 0.948 | 0.861 | 26.3 | 2.55 | — | 70 |
+| `higher_order_angle` | 2 | 0.934 | 0.765 | 29.8 | 2.37 | — | 37 |
+| `basis` | 3 | — | 0.633 | 13525.3 | 0.97 | — | 4 |
+| `hardware_efficient` | 4 | 0.947 | 0.861 | 26.3 | 2.55 | — | 70 |
+| `data_reuploading` | 5 | 0.948 | 0.861 | 26.3 | 2.55 | — | 70 |
+| `qaoa` | 6 | 0.984 | 0.916 | 15.5 | 2.48 | — | 99 |
+| `so2_equivariant` | 7 | 0.570 | 0.900 | 9.9 | — | — | 8 |
 | `cyclic_equivariant` | 8 | 0.989 | 0.950 | 12.0 | 2.58 | — | 127 |
 | `trainable` | 9 | 0.946 | 0.876 | 26.0 | 2.55 | — | 69 |
-| `qaoa` | 10 | 0.984 | 0.916 | 15.5 | 2.48 | — | 99 |
-| `so2_equivariant` | 11 | 0.570 | 0.900 | 9.9 | — | — | 8 |
-| **`iqp`** | 12 | **0.999** | 0.637 | **1.1** | **3.86** | **2** | 980 |
-| `amplitude` | 13 | — | 0.912 | 2.4 | 1.46 | — | 34 |
+| **`iqp`** | 10 | **0.999** | 0.637 | **1.1** | **3.86** | **2** | 980 |
+| `swap_equivariant` | 11 | 0.858 | 0.836 | 230.0 | 1.74 | — | 26 |
+| `amplitude` | 12 | — | 0.912 | 2.4 | 1.46 | — | 34 |
+| `symmetry_inspired` | 13 | 0.919 | 0.849 | 117.1 | 1.82 | — | 51 |
 | **`pauli_feature_map`** | 14 | **0.999** | 0.679 | **1.8** | **3.53** | **2** | 770 |
 | **`zz_feature_map`** | 15 | **0.999** | 0.679 | **1.8** | **3.53** | **2** | 770 |
 | **`hamiltonian`** | 16 | **0.999** | 0.725 | **1.9** | **3.48** | **2** | 745 |
@@ -144,7 +144,7 @@ Read the bold rows. The four encodings whose kernels reach the Haar floor are:
 - the four with **expressibility $\approx 0.999$**, and
 - at this range, four of the five **least accurate** kernels in the benchmark.
 
-That is the mechanism. High expressibility *means* Haar-likeness; Haar-likeness *implies* a kernel variance at the $\sim d^{-2}$ floor; a kernel at the floor cannot generalise. At a full-period range the encodings that score best on expressibility are the ones whose kernels are least usable — which is why the atlas's pre-registered hypothesis H1 ("expressibility predicts accuracy") came back *refuted*.
+That is the mechanism. High expressibility *means* Haar-likeness; Haar-likeness *implies* a kernel variance at the $\sim d^{-2}$ floor; a kernel at the floor cannot generalise. At a full-period range the encodings that score best on expressibility are the ones whose kernels are least usable. This is why the atlas's pre-registered hypothesis H1 ("expressibility predicts accuracy") has no answer independent of the range: see [the consequence for H1](feature-scaling.md#the-consequence-for-hypothesis-h1).
 
 The remedy is the range. Scaled into the narrower range the benchmark [selects for them](feature-scaling.md#how-the-benchmark-selects-the-range) — $[0, \pi/4]$ or $[0, \pi/2]$ — the same circuits reach 0.964–0.972 kernel accuracy, among the best in the atlas. Concentration is a property of an encoding *and* the range its features sweep.
 

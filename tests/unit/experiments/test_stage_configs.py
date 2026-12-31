@@ -86,10 +86,10 @@ def test_stage5_measures_the_stage6a_classifier() -> None:
     )
     stage6a = json.loads((CONFIGS / "stage6a_vqc.json").read_text(encoding="utf-8"))
     params = stage5["analysis_params"]
-    assert (
-        params["n_var_layers"]
-        == stage6a["analysis_params"]["vqc_params"]["n_var_layers"]
-    )
+    # ``None`` is one layer per qubit, the only choice that reads out all of
+    # them at every width the two stages measure.
+    assert params["n_var_layers"] is None
+    assert stage6a["analysis_params"]["vqc_params"]["n_var_layers"] is None
     assert params["observable"] == "pauli_z"  # the classifier reads out <Z_0>
 
 

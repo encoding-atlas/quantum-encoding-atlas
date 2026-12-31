@@ -118,10 +118,13 @@ class TestTheMechanism:
             "zz_feature_map",
         ]
 
-    def test_concentrated_encodings_are_the_worst_ranked(self) -> None:
-        """All four sit in the bottom third of the 16-encoding ranking."""
-        for profile in concentrated_encodings():
-            assert get_encoding_profile(profile.name).rank >= 12, profile.name
+    def test_concentrated_encodings_rank_in_the_lower_half(self) -> None:
+        """Three of the four are the last three of the 16-encoding ranking."""
+        ranks = sorted(
+            get_encoding_profile(p.name).rank for p in concentrated_encodings()
+        )
+        assert ranks[0] > 8
+        assert ranks[1:] == [14, 15, 16]
 
     def test_concentrated_encodings_are_the_most_expressible(self) -> None:
         """Haar-likeness is what expressibility measures; concentration is its

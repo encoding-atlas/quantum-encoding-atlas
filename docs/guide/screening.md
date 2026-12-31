@@ -163,22 +163,22 @@ At $[0, 2\pi]$:
 
 | Encoding | Alignment | Kernel acc. | Expressibility | Benchmark rank |
 |:---|---:|---:|---:|---:|
-| `amplitude` | 0.520 | 0.912 | — | 13 |
+| `amplitude` | 0.520 | 0.912 | — | 12 |
 | `angle` | 0.476 | 0.956 | 0.933 | 1 |
-| `so2_equivariant` | 0.448 | 0.900 | 0.570 | 11 |
+| `so2_equivariant` | 0.448 | 0.900 | 0.570 | 7 |
 | `cyclic_equivariant` | 0.372 | 0.950 | 0.989 | 8 |
-| `qaoa` | 0.339 | 0.916 | 0.984 | 10 |
-| `swap_equivariant` | 0.310 | 0.836 | 0.858 | 4 |
-| `hardware_efficient` | 0.280 | 0.861 | 0.947 | 5 |
-| `data_reuploading` | 0.280 | 0.861 | 0.948 | 7 |
+| `qaoa` | 0.339 | 0.916 | 0.984 | 6 |
+| `swap_equivariant` | 0.310 | 0.836 | 0.858 | 11 |
+| `hardware_efficient` | 0.280 | 0.861 | 0.947 | 4 |
+| `data_reuploading` | 0.280 | 0.861 | 0.948 | 5 |
 | `trainable` | 0.274 | 0.876 | 0.946 | 9 |
-| `symmetry_inspired` | 0.266 | 0.849 | 0.919 | 6 |
-| `higher_order_angle` | 0.187 | 0.765 | 0.934 | 3 |
-| `basis` | 0.134 | 0.633 | — | 2 |
+| `symmetry_inspired` | 0.266 | 0.849 | 0.919 | 13 |
+| `higher_order_angle` | 0.187 | 0.765 | 0.934 | 2 |
+| `basis` | 0.134 | 0.633 | — | 3 |
 | `hamiltonian` | 0.096 | 0.725 | **0.999** | 16 |
 | `zz_feature_map` | 0.077 | 0.679 | **0.999** | 15 |
 | `pauli_feature_map` | 0.077 | 0.679 | **0.999** | 14 |
-| `iqp` | 0.059 | 0.637 | **0.999** | 12 |
+| `iqp` | 0.059 | 0.637 | **0.999** | 10 |
 
 Read the alignment and expressibility columns side by side. At this range alignment tracks kernel accuracy at ρ = +0.90 across the encodings, while expressibility runs the *other* way (ρ = −0.49). The four circuits scoring ≈ 0.999 on expressibility sit at the bottom on both alignment and accuracy — the mechanism is [kernel concentration](../concepts/kernel-concentration.md). Scaled into their selected ranges, the same four reach 0.964–0.972 kernel accuracy.
 

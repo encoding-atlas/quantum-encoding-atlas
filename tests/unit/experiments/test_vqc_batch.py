@@ -20,6 +20,8 @@ and the tests check exactly that.
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
@@ -35,6 +37,7 @@ from experiments.vqc import (  # noqa: E402
     VQCTrainingJob,
     predict_from_states,
     predict_proba_from_states,
+    run_vqc_single_fold,
     train_vqc_batch,
 )
 
@@ -58,23 +61,29 @@ def _data(n_features: int, n_samples: int, seed: int) -> tuple[np.ndarray, np.nd
     return X, y
 
 
+@pytest.mark.parametrize("n_var_layers", [None, 2])
 @pytest.mark.parametrize(("name", "params"), CASES, ids=[c[0] for c in CASES])
-def test_matches_the_pennylane_classifier(name: str, params: dict) -> None:
+def test_matches_the_pennylane_classifier(
+    name: str, params: dict, n_var_layers: int | None
+) -> None:
     encoding = get_encoding(name, **params)
     X, y = _data(encoding.n_features, 20, seed=3)
     X_test, _ = _data(encoding.n_features, 15, seed=4)
 
-    reference = VQCClassifier(encoding, n_var_layers=2, lr=0.05, epochs=12, seed=17)
+    reference = VQCClassifier(encoding, n_var_layers, lr=0.05, epochs=12, seed=17)
     reference.fit(X, y)
     fit = train_vqc_batch(
         [VQCTrainingJob(simulate_encoding_statevectors_batch(encoding, X), y, 17)],
-        n_var_layers=2,
+        n_var_layers=n_var_layers,
         lr=0.05,
         epochs=12,
     )[0]
 
-    live = live_parameter_mask(encoding.n_qubits, 2).reshape(2, encoding.n_qubits)
+    n_qubits = encoding.n_qubits
+    layers = n_var_layers or max(2, n_qubits)
     ref_params = np.asarray(reference.params_)
+    assert fit.params.shape == ref_params.shape == (layers, n_qubits)
+    live = live_parameter_mask(n_qubits, layers).reshape(layers, n_qubits)
     assert_allclose(fit.params[live], ref_params[live], atol=TIGHT)
     assert np.max(np.abs(fit.params[~live] - ref_params[~live]), initial=0.0) < 1e-6
     assert_allclose(fit.loss_history, reference.loss_history_, atol=TIGHT)
@@ -91,13 +100,16 @@ def test_matches_the_pennylane_classifier(name: str, params: dict) -> None:
     )
 
 
-def test_dead_angles_cannot_change_the_output() -> None:
+@pytest.mark.parametrize("n_var_layers", [2, 4])
+def test_dead_angles_cannot_change_the_output(n_var_layers: int) -> None:
     """Moving an angle outside the light cone leaves every prediction intact."""
     encoding = get_encoding("iqp", n_features=4, reps=2)
     X, y = _data(4, 16, seed=5)
     states = simulate_encoding_statevectors_batch(encoding, X)
-    fit = train_vqc_batch([VQCTrainingJob(states, y, 1)], epochs=3)[0]
-    live = live_parameter_mask(4, 2).reshape(2, 4)
+    fit = train_vqc_batch(
+        [VQCTrainingJob(states, y, 1)], n_var_layers=n_var_layers, epochs=3
+    )[0]
+    live = live_parameter_mask(4, n_var_layers).reshape(n_var_layers, 4)
     moved = fit.params.copy()
     moved[~live] += 1.234
     assert_allclose(
@@ -116,6 +128,27 @@ def test_initial_angles_and_shuffles_follow_the_seed() -> None:
     fit = train_vqc_batch([VQCTrainingJob(states, y, 99)], lr=1e-12, epochs=1)[0]
     expected = np.random.default_rng(99).uniform(-np.pi, np.pi, size=(2, 2))
     assert_allclose(fit.params, expected, atol=1e-9)
+
+
+def test_every_trainer_defaults_to_one_layer_per_qubit() -> None:
+    """The defaults defer to the shared rule, so no entry point can train a
+    classifier that is blind to part of the encoded state."""
+    for entry_point in (
+        VQCClassifier,
+        run_vqc_single_fold,
+        train_vqc_batch,
+    ):
+        default = inspect.signature(entry_point).parameters["n_var_layers"].default
+        assert default is None, entry_point.__name__
+
+    encoding = get_encoding("angle", n_features=3)
+    X, y = _data(3, 8, seed=1)
+    model = VQCClassifier(encoding, epochs=1, seed=0).fit(X, y)
+    assert model.params_.shape == (3, 3)
+    states = simulate_encoding_statevectors_batch(encoding, X)
+    assert train_vqc_batch([VQCTrainingJob(states, y, 0)], epochs=1)[
+        0
+    ].params.shape == (3, 3)
 
 
 class TestJobsAreIndependent:

@@ -480,28 +480,31 @@ def build_trainability_records(
     -------
     dict[str, list[dict[str, Any]]]
         Per canonical encoding name, one record per measured circuit with keys
-        ``config`` (the resolved configuration), ``n_features``, ``depth``,
-        ``gradient_variance`` and ``trainability_estimate``. Stage 5
+        ``config`` (the resolved configuration), ``n_features``, ``n_qubits``,
+        ``depth``, ``gradient_variance`` and ``trainability_estimate``. Stage 5
         configurations without a Stage 1 depth are left out.
     """
-    depth_by_key: dict[str, int] = {}
+    circuit_by_key: dict[str, tuple[int, int | None]] = {}
     for r in resources:
         reg = canonicalize_encoding_name(r["encoding_name"])
-        depth = r.get("result", {}).get("depth")
-        if depth is not None:
-            depth_by_key[config_key(reg, r.get("encoding_params", {}))] = int(depth)
+        result = r.get("result", {})
+        if result.get("depth") is not None:
+            circuit_by_key[config_key(reg, r.get("encoding_params", {}))] = (
+                int(result["depth"]), result.get("n_qubits")
+            )
 
     records: dict[str, list[dict[str, Any]]] = {}
     for r in trainability:
         reg = canonicalize_encoding_name(r["encoding_name"])
         params = r.get("encoding_params", {})
-        depth = depth_by_key.get(config_key(reg, params))
+        depth, n_qubits = circuit_by_key.get(config_key(reg, params), (None, None))
         res = r.get("result", {})
         if depth is None or res.get("gradient_variance") is None:
             continue
         records.setdefault(reg, []).append({
             "config": resolve_encoding_params(reg, params),
             "n_features": _record_width(r),
+            "n_qubits": n_qubits,
             "depth": depth,
             "gradient_variance": float(res["gradient_variance"]),
             "trainability_estimate": res.get("trainability_estimate"),
@@ -969,6 +972,18 @@ def _partial_spearman(
     return spearman_correlation(residuals_x, residuals_y)
 
 
+def _within_groups(
+    values: NDArray[np.floating], groups: list[Any]
+) -> NDArray[np.floating]:
+    """Subtract each group's mean, leaving only the differences within groups."""
+    centred = np.array(values, dtype=float)
+    labels = np.array([repr(g) for g in groups])
+    for label in np.unique(labels):
+        members = labels == label
+        centred[members] -= centred[members].mean()
+    return centred
+
+
 def _compute_pareto_set(objectives: NDArray[np.floating]) -> NDArray[np.bool_]:
     """Compute Pareto-optimal set (all objectives maximized).
 
@@ -1262,16 +1277,22 @@ def analyze_expressibility_vs_accuracy(
                         "evidence": f"Positive correlation (rho={rho:.2f}) suggests necessity.",
                         "test_statistic": {"spearman_rho": rho, "p_value": p_val},
                     }
-        elif rho <= 0:
+        elif rho <= 0 and p_val < 0.10:
             h1_verdict = {
                 "verdict": "refuted", "confidence": "moderate",
-                "evidence": f"No positive correlation between expressibility and accuracy (rho={rho:.2f}).",
+                "evidence": (
+                    f"Expressibility and accuracy are negatively correlated "
+                    f"(rho={rho:.2f}, p={p_val:.3f})."
+                ),
                 "test_statistic": {"spearman_rho": rho, "p_value": p_val},
             }
         else:
+            # No significant correlation in either direction. Absence of
+            # evidence for H1 is not evidence against it.
+            trend = "positive" if rho > 0 else "negative"
             h1_verdict = {
                 "verdict": "inconclusive", "confidence": "low",
-                "evidence": f"Weak positive trend (rho={rho:.2f}) but not significant (p={p_val:.3f}).",
+                "evidence": f"Weak {trend} trend (rho={rho:.2f}) but not significant (p={p_val:.3f}).",
                 "test_statistic": {"spearman_rho": rho, "p_value": p_val},
             }
 
@@ -1347,24 +1368,60 @@ def analyze_equivariant_vs_general(
             if ds in target and "significant" in target[ds]:
                 target[ds]["significant"] = rejected[idx]
 
-    # H2 verdict
-    sym_wins = sum(
-        1 for ds, r in symmetric_results.items()
-        if r.get("significant") and r.get("equivariant_mean_acc", 0) > r.get("general_mean_acc", 0)
-    )
-    non_sym_wins = sum(
-        1 for ds, r in non_symmetric_results.items()
-        if r.get("significant") and r.get("equivariant_mean_acc", 0) > r.get("general_mean_acc", 0)
-    )
-    n_sym_tested = sum(1 for r in symmetric_results.values() if r.get("p_value") is not None)
+    # H2 verdict. A dataset counts for a group only if that group is
+    # significantly better on it; a difference that is not significant counts
+    # for neither.
+    def significantly_better(results: dict[str, Any], sign: int) -> int:
+        return sum(
+            1 for r in results.values()
+            if r.get("significant") and sign * r["mean_difference"] > 0
+        )
 
-    if sym_wins == 0 and n_sym_tested > 0:
+    sym_wins = significantly_better(symmetric_results, +1)
+    sym_losses = significantly_better(symmetric_results, -1)
+    non_sym_wins = significantly_better(non_symmetric_results, +1)
+    tested = {ds: r for ds, r in symmetric_results.items() if r.get("p_value") is not None}
+    test_statistic = {
+        "sym_wins": sym_wins, "sym_losses": sym_losses, "non_sym_wins": non_sym_wins,
+    }
+
+    if not tested:
+        h2_verdict = {
+            "verdict": "inconclusive", "confidence": "low",
+            "evidence": "Insufficient data for symmetric dataset comparisons.",
+            "test_statistic": {},
+        }
+    elif sym_wins == 0 and sym_losses > 0:
         h2_verdict = {
             "verdict": "refuted", "confidence": "moderate",
-            "evidence": f"General encodings match or exceed equivariant on all {n_sym_tested} symmetric datasets.",
-            "test_statistic": {"sym_wins": sym_wins, "non_sym_wins": non_sym_wins},
+            "evidence": (
+                f"General encodings are significantly more accurate on {sym_losses} of "
+                f"{len(tested)} symmetric datasets, equivariant encodings on none."
+            ),
+            "test_statistic": test_statistic,
         }
-    elif sym_wins > 0 and non_sym_wins == 0:
+    elif sym_wins == 0:
+        differences = ", ".join(
+            f"{ds} {100 * r['mean_difference']:+.1f} points" for ds, r in sorted(tested.items())
+        )
+        h2_verdict = {
+            "verdict": "inconclusive", "confidence": "low",
+            "evidence": (
+                f"Equivariant and general encodings do not differ significantly on any of "
+                f"{len(tested)} symmetric datasets ({differences})."
+            ),
+            "test_statistic": test_statistic,
+        }
+    elif sym_losses > 0:
+        h2_verdict = {
+            "verdict": "inconclusive", "confidence": "low",
+            "evidence": (
+                f"Mixed results on symmetric datasets: equivariant encodings are "
+                f"significantly more accurate on {sym_wins}, general encodings on {sym_losses}."
+            ),
+            "test_statistic": test_statistic,
+        }
+    elif non_sym_wins == 0:
         h2_verdict = {
             "verdict": "supported",
             "confidence": "moderate" if sym_wins >= 2 else "low",
@@ -1372,22 +1429,16 @@ def analyze_equivariant_vs_general(
                 f"Equivariant encodings outperform on {sym_wins} symmetric datasets "
                 f"but not on non-symmetric datasets, confirming symmetry-specific advantage."
             ),
-            "test_statistic": {"sym_wins": sym_wins, "non_sym_wins": non_sym_wins},
+            "test_statistic": test_statistic,
         }
-    elif sym_wins > 0 and non_sym_wins > 0:
+    else:
         h2_verdict = {
             "verdict": "inconclusive", "confidence": "low",
             "evidence": (
                 f"Equivariant encodings outperform on both symmetric ({sym_wins}) and "
                 f"non-symmetric ({non_sym_wins}) datasets — advantage is not symmetry-specific."
             ),
-            "test_statistic": {"sym_wins": sym_wins, "non_sym_wins": non_sym_wins},
-        }
-    else:
-        h2_verdict = {
-            "verdict": "inconclusive", "confidence": "low",
-            "evidence": "Insufficient data for symmetric dataset comparisons.",
-            "test_statistic": {},
+            "test_statistic": test_statistic,
         }
 
     return {
@@ -1407,7 +1458,16 @@ def analyze_barren_plateau_onset(
     the Stage 1 depth *of the same circuit* (``trainability_records``, joined
     on the full configuration). Profiles without records contribute their
     single headline configuration.
+
+    Circuits are compared at equal width. The classifier has one variational
+    layer per qubit, so its own share of the gradient variance falls with the
+    number of qubits whatever the encoding, and encodings get deeper with width
+    too. Across widths the two trends would add up to a depth effect that no
+    encoding causes. Depth, log-variance and family are therefore centred
+    within each number of qubits, which is the same as giving every width its
+    own intercept in the regressions.
     """
+    all_widths: list[int | None] = []
     all_depths: list[float] = []
     all_log_vars: list[float] = []
     all_families: list[str] = []
@@ -1421,6 +1481,7 @@ def analyze_barren_plateau_onset(
                 gv = record.get("gradient_variance")
                 depth = record.get("depth")
                 if gv is not None and gv > 0 and depth is not None:
+                    all_widths.append(record.get("n_qubits"))
                     all_depths.append(float(depth))
                     all_log_vars.append(float(np.log(gv)))
                     all_families.append(family)
@@ -1430,6 +1491,7 @@ def analyze_barren_plateau_onset(
             gv = p.get("gradient_variance")
             depth = p.get("depth")
             if gv is not None and gv > 0 and depth is not None:
+                all_widths.append(None)
                 all_depths.append(float(depth))
                 all_log_vars.append(float(np.log(gv)))
                 all_families.append(family)
@@ -1448,32 +1510,43 @@ def analyze_barren_plateau_onset(
             continue
         fam_depths = np.array([all_depths[i] for i in mask])
         fam_log_vars = np.array([all_log_vars[i] for i in mask])
-        if np.std(fam_depths) < 1e-12:
+        fam_widths = [all_widths[i] for i in mask]
+        x = _within_groups(fam_depths, fam_widths)
+        y = _within_groups(fam_log_vars, fam_widths)
+        if np.std(x) < 1e-12:
+            # No two circuits of equal width differ in depth.
             per_family[fam] = {"status": "constant_depth", "n_points": len(mask)}
             continue
-        coeffs = np.polyfit(fam_depths, fam_log_vars, 1)
-        predicted = np.polyval(coeffs, fam_depths)
-        ss_res = np.sum((fam_log_vars - predicted) ** 2)
-        ss_tot = np.sum((fam_log_vars - np.mean(fam_log_vars)) ** 2)
+        slope = float(np.sum(x * y) / np.sum(x**2))
+        ss_res = np.sum((y - slope * x) ** 2)
+        ss_tot = np.sum(y**2)
         r_sq = 1 - ss_res / ss_tot if ss_tot > 1e-12 else 0.0
         per_family[fam] = {
-            "slope": float(coeffs[0]), "intercept": float(coeffs[1]),
+            # The line through the family's centroid, for display.
+            "slope": slope,
+            "intercept": float(np.mean(fam_log_vars) - slope * np.mean(fam_depths)),
             "r_squared": float(r_sq), "n_points": len(mask),
             "encodings": [all_names[i] for i in mask],
         }
 
-    # Partial correlations
-    depths_arr = np.array(all_depths)
-    log_vars_arr = np.array(all_log_vars)
+    # Partial correlations, at equal width
+    depths_arr = _within_groups(np.array(all_depths), all_widths)
+    log_vars_arr = _within_groups(np.array(all_log_vars), all_widths)
 
     # Encode family as integer
     fam_to_int = {f: i for i, f in enumerate(unique_families)}
-    family_codes = np.array([fam_to_int[f] for f in all_families], dtype=float)
+    family_codes = _within_groups(
+        np.array([fam_to_int[f] for f in all_families], dtype=float), all_widths
+    )
 
     depth_partial_corr, depth_partial_p = 0.0, 1.0
     family_partial_corr, family_partial_p = 0.0, 1.0
 
-    if len(depths_arr) >= MIN_SAMPLES_FOR_TEST and np.std(family_codes) > 1e-12:
+    if (
+        len(depths_arr) >= MIN_SAMPLES_FOR_TEST
+        and np.std(family_codes) > 1e-12
+        and np.std(depths_arr) > 1e-12
+    ):
         depth_partial_corr, depth_partial_p = _partial_spearman(
             depths_arr, log_vars_arr, family_codes,
         )
@@ -1487,8 +1560,8 @@ def analyze_barren_plateau_onset(
             "verdict": "supported",
             "confidence": "high" if depth_partial_p < 0.01 else "moderate",
             "evidence": (
-                f"Depth is the dominant predictor of gradient variance "
-                f"(partial rho={depth_partial_corr:.3f}, p={depth_partial_p:.4f}) "
+                f"Among circuits of equal width, depth is the dominant predictor of gradient "
+                f"variance (partial rho={depth_partial_corr:.3f}, p={depth_partial_p:.4f}) "
                 f"after controlling for encoding family "
                 f"(family partial rho={family_partial_corr:.3f}, p={family_partial_p:.4f})."
             ),
@@ -1539,7 +1612,11 @@ def analyze_vqc_vs_kernel_ranking(
     profiles: dict[str, dict[str, Any]],
     datasets: list[str] | None = None,
 ) -> dict[str, Any]:
-    """7.6 / H6: Kendall tau between VQC and kernel accuracy rankings."""
+    """7.6 / H6: Kendall tau between VQC and kernel accuracy rankings.
+
+    The p-value of each dataset tests tau = 0, so a small one means that the two
+    rankings are *related*, not that they differ.
+    """
     if datasets is None:
         datasets = _get_available_datasets(profiles)
 
@@ -1597,13 +1674,13 @@ def analyze_vqc_vs_kernel_ranking(
             "evidence": f"Only {n_datasets_tested} datasets with both VQC and kernel results.",
             "test_statistic": {"mean_tau": mean_tau},
         }
-    elif abs(mean_tau) < 0.5 and n_significant > 0:
+    elif abs(mean_tau) < 0.5:
         h6_verdict = {
             "verdict": "supported",
-            "confidence": "high" if n_significant >= 2 else "moderate",
+            "confidence": "high" if n_significant == 0 else "moderate",
             "evidence": (
-                f"Rankings differ substantially (mean tau={mean_tau:.3f}, "
-                f"significantly different on {n_significant}/{n_datasets_tested} datasets)."
+                f"Rankings differ substantially (mean tau={mean_tau:.3f}), though they are "
+                f"significantly correlated on {n_significant}/{n_datasets_tested} datasets."
             ),
             "test_statistic": {"mean_tau": mean_tau, "n_significant": n_significant},
         }

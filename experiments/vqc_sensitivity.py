@@ -12,6 +12,12 @@ Hyperparameter grid
 - Datasets: moons, circles
 - 3 runs × 5-fold CV per grid cell (36 cells total, 540 fold evaluations)
 
+Both encodings use two qubits, where the benchmark's rule of one variational
+layer per qubit gives two. A single layer reads out only the first qubit, so
+the one-layer cells of ``angle`` classify from the first feature alone. The
+grid says nothing about wider circuits, on which two layers would leave qubits
+unread (:func:`encoding_atlas.analysis._variational.default_n_var_layers`).
+
 Seed strategy
 -------------
 - **base_seed** = 42
@@ -524,7 +530,8 @@ def _compute_analysis(
             for lv, accs in sorted(layer_accs.items())
         }
 
-        # Default config rank (lr=0.01, n_var_layers=2).
+        # Rank of the configuration Stage 6a uses at this width (lr=0.01,
+        # one layer per qubit: n_var_layers=2).
         sorted_group = sorted(
             group,
             key=lambda r: r["mean_accuracy"],

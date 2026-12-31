@@ -8,8 +8,10 @@ as a small, read-only API bundled with the installed package.
 >>> from encoding_atlas.atlas import get_encoding_profile, pareto_front
 >>> get_encoding_profile("angle").rank
 1
->>> sorted(p.name for p in pareto_front())
-['angle', 'basis', 'higher_order_angle', 'swap_equivariant']
+>>> len(pareto_front())
+7
+>>> [p.name for p in pareto_front()][:3]      # best composite rank first
+['angle', 'higher_order_angle', 'basis']
 
 A companion dataset records **fidelity-kernel concentration**: how quickly each
 encoding's kernel collapses onto the Haar floor as the circuit widens. The

@@ -9,6 +9,12 @@ The variational ansatz is ``n_var_layers`` layers of RY rotations followed by a
 linear CNOT chain. Training uses binary cross-entropy with the Adam optimizer
 (online SGD with per-epoch shuffling for reproducible dynamics).
 
+``<Z_0>`` after ``L`` such layers depends on the first ``L`` qubits of the
+encoded state only. The default is therefore one layer per qubit, the
+shallowest model that can use everything the encoding has written; asking for
+fewer raises a warning, because the features held by the remaining qubits then
+cannot influence a prediction.
+
 This mirrors the protocol used to produce the empirical atlas, lifted into the
 installed package so users can benchmark encodings on their own data.
 """
@@ -16,6 +22,7 @@ installed package so users can benchmark encodings on their own data.
 from __future__ import annotations
 
 import logging
+import warnings
 from typing import Any
 
 import numpy as np
@@ -23,6 +30,7 @@ from numpy.typing import NDArray
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.utils.validation import check_is_fitted
 
+from encoding_atlas.analysis._variational import resolve_n_var_layers
 from encoding_atlas.benchmark._estimator import (
     check_feature_matrix,
     check_targets,
@@ -34,6 +42,24 @@ logger = logging.getLogger(__name__)
 
 # Maximum average epoch loss before training is considered diverged.
 _MAX_LOSS = 10.0
+
+
+def _model_layers(n_var_layers: int | None, n_qubits: int) -> int:
+    """Return the layer count to train with, warning if it leaves qubits unread.
+
+    Called from ``fit``; the warning points at the caller of ``fit``.
+    """
+    layers = resolve_n_var_layers(n_var_layers, n_qubits)
+    if layers < n_qubits:
+        warnings.warn(
+            f"n_var_layers={layers} reads out {layers} of the encoding's "
+            f"{n_qubits} qubits: whatever the encoding stores on the others "
+            f"cannot affect the prediction. Use n_var_layers=None (one layer "
+            f"per qubit) or at least {n_qubits} layers.",
+            UserWarning,
+            stacklevel=3,
+        )
+    return layers
 
 
 class VQCClassifier(ClassifierMixin, BaseEstimator):
@@ -48,8 +74,11 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
     encoding : BaseEncoding
         The quantum encoding to benchmark. Must expose ``n_qubits`` and a
         ``get_circuit(x, backend="pennylane")`` method.
-    n_var_layers : int, default=2
-        Number of variational layers after the encoding.
+    n_var_layers : int or None, default=None
+        Number of variational layers after the encoding. ``None`` uses one
+        layer per qubit, and at least two. The prediction depends on the first
+        ``n_var_layers`` qubits only, so ``fit`` warns when there are fewer
+        layers than qubits.
     lr : float, default=0.05
         Adam learning rate.
     epochs : int, default=30
@@ -65,8 +94,11 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
     Attributes
     ----------
     params_ : ndarray
-        Trained variational parameters of shape ``(n_var_layers, n_qubits)``.
-        Set by ``fit``; absent before it.
+        Trained variational parameters of shape ``(n_var_layers_, n_qubits_)``.
+        Set by ``fit``; absent before it. A one-vs-rest ensemble has none of
+        its own.
+    n_var_layers_ : int
+        Number of variational layers used. Set by ``fit``.
     loss_history_ : list[float]
         Mean training loss per epoch.
     status_ : str
@@ -84,10 +116,10 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
     >>> X, y = get_dataset("moons", n_samples=24, seed=0)
     >>> search = GridSearchCV(
     ...     VQCClassifier(AngleEncoding(n_features=2), epochs=2),
-    ...     {"n_var_layers": [1, 2]},
+    ...     {"n_var_layers": [2, 3]},
     ...     cv=2,
     ... ).fit(X, y)
-    >>> search.best_params_["n_var_layers"] in (1, 2)
+    >>> search.best_params_["n_var_layers"] in (2, 3)
     True
     """
 
@@ -100,7 +132,7 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
     def __init__(
         self,
         encoding: Any = None,
-        n_var_layers: int = 2,
+        n_var_layers: int | None = None,
         lr: float = 0.05,
         epochs: int = 30,
         seed: int | None = None,
@@ -115,7 +147,8 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
 
     def _validate_hyperparameters(self) -> None:
         """Validate constructor arguments at ``fit`` time (sklearn contract)."""
-        require_at_least("n_var_layers", self.n_var_layers, 1)
+        if self.n_var_layers is not None:
+            require_at_least("n_var_layers", self.n_var_layers, 1)
         require_positive("lr", self.lr)
         require_at_least("epochs", self.epochs, 1)
         if self.encoding is None:
@@ -126,7 +159,7 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
         import pennylane as qml
 
         n_qubits = self.n_qubits_
-        n_var_layers = self.n_var_layers
+        n_var_layers = self.n_var_layers_
         self._device = qml.device("lightning.qubit", wires=n_qubits)
         encoding = self.encoding
 
@@ -160,6 +193,7 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
             return self._fit_multiclass(X, y)
 
         # --- Binary path (labels in {0, 1}) -------------------------------
+        self.n_var_layers_ = _model_layers(self.n_var_layers, self.n_qubits_)
         self._ovr_models = None
         self._qnode = None
         import pennylane as qml
@@ -172,7 +206,7 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
 
         rng = np.random.default_rng(self.seed)
         self.params_ = pnp.array(
-            rng.uniform(-np.pi, np.pi, size=(self.n_var_layers, self.n_qubits_)),
+            rng.uniform(-np.pi, np.pi, size=(self.n_var_layers_, self.n_qubits_)),
             requires_grad=True,
         )
 
@@ -225,6 +259,7 @@ class VQCClassifier(ClassifierMixin, BaseEstimator):
             sub.fit(X, (y == cls).astype(np.intp))
             self._ovr_models.append(sub)
             statuses.append(sub.status_)
+        self.n_var_layers_ = self._ovr_models[0].n_var_layers_
         self.status_ = "diverged" if "diverged" in statuses else "success"
         self.loss_history_ = []
         return self
@@ -292,8 +327,11 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
     ----------
     encoding : BaseEncoding
         The quantum encoding to benchmark.
-    n_var_layers : int, default=2
-        Number of variational layers after the encoding.
+    n_var_layers : int or None, default=None
+        Number of variational layers after the encoding. ``None`` uses one
+        layer per qubit, and at least two. The prediction depends on the first
+        ``n_var_layers`` qubits only, so ``fit`` warns when there are fewer
+        layers than qubits.
     lr : float, default=0.05
         Adam learning rate.
     epochs : int, default=30
@@ -304,7 +342,10 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
     Attributes
     ----------
     params_ : ndarray
-        Trained variational parameters. Set by ``fit``; absent before it.
+        Trained variational parameters of shape ``(n_var_layers_, n_qubits_)``.
+        Set by ``fit``; absent before it.
+    n_var_layers_ : int
+        Number of variational layers used. Set by ``fit``.
     loss_history_ : list[float]
         Mean training loss per epoch.
     status_ : str
@@ -316,7 +357,7 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
     def __init__(
         self,
         encoding: Any = None,
-        n_var_layers: int = 2,
+        n_var_layers: int | None = None,
         lr: float = 0.05,
         epochs: int = 30,
         seed: int | None = None,
@@ -329,7 +370,8 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
 
     def _validate_hyperparameters(self) -> None:
         """Validate constructor arguments at ``fit`` time (sklearn contract)."""
-        require_at_least("n_var_layers", self.n_var_layers, 1)
+        if self.n_var_layers is not None:
+            require_at_least("n_var_layers", self.n_var_layers, 1)
         require_positive("lr", self.lr)
         require_at_least("epochs", self.epochs, 1)
         if self.encoding is None:
@@ -340,7 +382,7 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
         import pennylane as qml
 
         n_qubits = self.n_qubits_
-        n_var_layers = self.n_var_layers
+        n_var_layers = self.n_var_layers_
         self._device = qml.device("lightning.qubit", wires=n_qubits)
         encoding = self.encoding
 
@@ -369,6 +411,7 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
         X = check_feature_matrix(self, X, reset=True)
         y = check_targets(y, X.shape[0], dtype=np.float64)
         self.n_qubits_ = int(self.encoding.n_qubits)
+        self.n_var_layers_ = _model_layers(self.n_var_layers, self.n_qubits_)
 
         self._qnode = None
         self._build_circuit()
@@ -383,7 +426,7 @@ class VQCRegressor(RegressorMixin, BaseEstimator):
 
         rng = np.random.default_rng(self.seed)
         self.params_ = pnp.array(
-            rng.uniform(-np.pi, np.pi, size=(self.n_var_layers, self.n_qubits_)),
+            rng.uniform(-np.pi, np.pi, size=(self.n_var_layers_, self.n_qubits_)),
             requires_grad=True,
         )
 
@@ -441,7 +484,7 @@ def run_vqc_single_fold(
     y_train: NDArray[np.intp],
     y_test: NDArray[np.intp],
     *,
-    n_var_layers: int = 2,
+    n_var_layers: int | None = None,
     lr: float = 0.05,
     epochs: int = 30,
     seed: int = 42,
@@ -496,7 +539,7 @@ def run_vqc_regression_fold(
     y_train: NDArray[np.floating[Any]],
     y_test: NDArray[np.floating[Any]],
     *,
-    n_var_layers: int = 2,
+    n_var_layers: int | None = None,
     lr: float = 0.05,
     epochs: int = 30,
     seed: int = 42,

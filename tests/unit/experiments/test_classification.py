@@ -593,3 +593,67 @@ class TestEvaluators:
             {"train_accuracy", "precision", "recall", "f1"} <= set(o.metrics)
             for o in outer
         )
+
+
+class TestStage6aLayers:
+    """Stage 6a trains, and records, one variational layer per qubit."""
+
+    @pytest.mark.parametrize(
+        ("name", "params", "vqc_params", "layers"),
+        [
+            ("angle", {"n_features": 2}, {"n_var_layers": None}, 2),
+            ("angle", {"n_features": 4}, {"n_var_layers": None}, 4),
+            ("angle", {"n_features": 4}, {}, 4),
+            ("angle", {"n_features": 4}, {"n_var_layers": 1}, 1),
+            # Layers follow qubits: 4 features on 2, and 2 features on 3.
+            ("amplitude", {"n_features": 4}, {"n_var_layers": None}, 2),
+            (
+                "so2_equivariant",
+                {"n_features": 2, "max_angular_momentum": 2},
+                {"n_var_layers": None},
+                3,
+            ),
+        ],
+    )
+    def test_layers_reach_the_trainer_and_the_result(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        name: str,
+        params: dict,
+        vqc_params: dict,
+        layers: int,
+    ) -> None:
+        import experiments.vqc as vqc_module
+        from experiments.config import ExperimentConfig
+        from experiments.runner import _handle_vqc
+
+        trained: list[tuple[int, ...]] = []
+        real = vqc_module.train_vqc_batch
+
+        def spy(jobs, **kwargs):
+            fits = real(jobs, **kwargs)
+            trained.extend(fit.params.shape for fit in fits)
+            return fits
+
+        monkeypatch.setattr(vqc_module, "train_vqc_batch", spy)
+        config = ExperimentConfig(
+            stage="vqc",
+            base_seed=42,
+            backend="pennylane",
+            encoding_specs=[],
+            analysis_params={
+                "datasets": ["moons", "iris"],
+                "n_runs": 1,
+                "n_folds": 2,
+                "max_samples": 16,
+                "feature_ranges": [[0.0, PI]],
+                "vqc_params": {**vqc_params, "lr": 0.05, "epochs": 1},
+            },
+            output_dir="unused",
+        )
+        encoding = get_encoding(name, **params)
+        result = _handle_vqc(encoding, config, config.stage_seed)
+        assert result["n_var_layers"] == layers
+        assert trained == [(layers, encoding.n_qubits)] * 2
+        dataset = "moons" if encoding.n_features == 2 else "iris"
+        assert result["datasets"][dataset]["status"] == "success"

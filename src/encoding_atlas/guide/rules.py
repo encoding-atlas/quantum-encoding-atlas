@@ -303,7 +303,10 @@ ENCODING_RULES: dict[str, EncodingRule] = {
             "shallow_circuits",
             "speed",
         ],
-        "min_features": 1,
+        # One or two features fit on a single qubit, where normalisation leaves
+        # at most their ratio: one feature is lost entirely, and the benchmark's
+        # two-feature classifiers are at chance on circles and xor.
+        "min_features": 3,
         "max_features": None,
         "simulable": False,
         "requires_data_type": None,

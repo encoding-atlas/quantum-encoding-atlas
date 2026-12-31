@@ -12,6 +12,11 @@ The variational ansatz consists of L layers, each containing:
 The measurement is the expectation value of Z on qubit 0, which is mapped
 to class probabilities via (1 + ⟨Z⟩) / 2.
 
+After L layers that expectation depends on qubits 0 … L-1 of the encoded state
+and on no others, so the benchmark uses one layer per qubit (at least two):
+the shallowest ansatz with which every encoded feature can reach the read-out
+(:func:`encoding_atlas.analysis._variational.default_n_var_layers`).
+
 Training uses binary cross-entropy loss with the Adam optimizer (online SGD
 with per-epoch shuffling for order-independent training dynamics).
 
@@ -44,6 +49,8 @@ from typing import Any, Optional
 import numpy as np
 from numpy.typing import NDArray
 
+from encoding_atlas.analysis._variational import resolve_n_var_layers
+
 logger = logging.getLogger(__name__)
 
 # Maximum loss value before considering training diverged
@@ -74,8 +81,9 @@ class VQCClassifier:
     encoding : BaseEncoding
         The quantum encoding to use. Must have a get_circuit() method
         that returns a PennyLane-compatible circuit function.
-    n_var_layers : int, default=2
-        Number of variational layers after encoding.
+    n_var_layers : int or None, default=None
+        Number of variational layers after encoding. ``None`` uses one layer
+        per qubit, and at least two.
     lr : float, default=0.01
         Learning rate for Adam optimizer.
     epochs : int, default=100
@@ -107,12 +115,12 @@ class VQCClassifier:
     def __init__(
         self,
         encoding: Any,
-        n_var_layers: int = 2,
+        n_var_layers: Optional[int] = None,
         lr: float = 0.01,
         epochs: int = 100,
         seed: Optional[int] = None,
     ) -> None:
-        if n_var_layers < 1:
+        if n_var_layers is not None and n_var_layers < 1:
             raise ValueError(f"n_var_layers must be at least 1, got {n_var_layers}")
         if lr <= 0:
             raise ValueError(f"lr must be positive, got {lr}")
@@ -120,7 +128,7 @@ class VQCClassifier:
             raise ValueError(f"epochs must be at least 1, got {epochs}")
 
         self.encoding = encoding
-        self.n_var_layers = n_var_layers
+        self.n_var_layers = resolve_n_var_layers(n_var_layers, encoding.n_qubits)
         self.lr = lr
         self.epochs = epochs
         self.seed = seed
@@ -407,7 +415,7 @@ def run_vqc_single_fold(
     X_test: NDArray[np.floating],
     y_train: NDArray[np.intp],
     y_test: NDArray[np.intp],
-    n_var_layers: int = 2,
+    n_var_layers: Optional[int] = None,
     lr: float = 0.01,
     epochs: int = 100,
     seed: int = 42,
@@ -425,8 +433,9 @@ def run_vqc_single_fold(
         Training and test features.
     y_train, y_test : np.ndarray
         Training and test labels.
-    n_var_layers : int, default=2
-        Number of variational layers.
+    n_var_layers : int or None, default=None
+        Number of variational layers. ``None`` uses one per qubit, and at least
+        two.
     lr : float, default=0.01
         Learning rate.
     epochs : int, default=100
@@ -600,7 +609,7 @@ def _validate_jobs(jobs: Sequence[VQCTrainingJob]) -> int:
 def train_vqc_batch(
     jobs: Sequence[VQCTrainingJob],
     *,
-    n_var_layers: int = 2,
+    n_var_layers: Optional[int] = None,
     lr: float = 0.01,
     epochs: int = 100,
 ) -> list[VQCFit]:
@@ -628,7 +637,7 @@ def train_vqc_batch(
     ----------
     jobs : sequence of VQCTrainingJob
         The classifiers to train. All must share one qubit count.
-    n_var_layers : int, default=2
+    n_var_layers : int or None, default=None
         Variational layers, as ``VQCClassifier(n_var_layers=...)``.
     lr : float, default=0.01
         Adam step size.
@@ -650,8 +659,6 @@ def train_vqc_batch(
         variational_value_and_gradient_batch,
     )
 
-    if isinstance(n_var_layers, bool) or not isinstance(n_var_layers, (int, np.integer)) or n_var_layers < 1:
-        raise ValueError(f"n_var_layers must be a positive integer, got {n_var_layers!r}")
     if isinstance(epochs, bool) or not isinstance(epochs, (int, np.integer)) or epochs < 1:
         raise ValueError(f"epochs must be a positive integer, got {epochs!r}")
     if not (isinstance(lr, (int, float, np.floating)) and np.isfinite(lr) and lr > 0):
@@ -660,7 +667,7 @@ def train_vqc_batch(
     dim = _validate_jobs(jobs)
     n_qubits = dim.bit_length() - 1
     n_jobs = len(jobs)
-    n_var_layers = int(n_var_layers)
+    n_layers = resolve_n_var_layers(n_var_layers, n_qubits)
 
     sizes = np.array([len(job.labels) for job in jobs], dtype=np.intp)
     offsets = np.concatenate(([0], np.cumsum(sizes)[:-1])).astype(np.intp)
@@ -670,9 +677,9 @@ def train_vqc_batch(
     labels = np.concatenate([np.asarray(job.labels) for job in jobs]).astype(np.int64)
 
     rngs = [np.random.default_rng(job.seed) for job in jobs]
-    thetas = np.empty((n_jobs, n_var_layers, n_qubits), dtype=np.float64)
+    thetas = np.empty((n_jobs, n_layers, n_qubits), dtype=np.float64)
     for j, rng in enumerate(rngs):
-        thetas[j] = rng.uniform(-np.pi, np.pi, size=(n_var_layers, n_qubits))
+        thetas[j] = rng.uniform(-np.pi, np.pi, size=(n_layers, n_qubits))
 
     first_moment = np.zeros_like(thetas)
     second_moment = np.zeros_like(thetas)

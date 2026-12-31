@@ -262,7 +262,7 @@ def evaluate_vqc(
     *,
     outer_seed: Callable[[int, int], int],
     inner_seed: Callable[[int, int], int],
-    n_var_layers: int,
+    n_var_layers: Optional[int],
     lr: float,
     epochs: int,
 ) -> Outcomes:
@@ -279,8 +279,10 @@ def evaluate_vqc(
     inner_seed : callable
         ``(outer_fold_seed, inner_fold) -> seed`` of a model trained on an
         inner split. The seed does not depend on the range.
-    n_var_layers, lr, epochs : int, float, int
-        Classifier hyperparameters (:class:`experiments.vqc.VQCClassifier`).
+    n_var_layers : int or None
+        Variational layers; ``None`` uses one per qubit, and at least two.
+    lr, epochs : float, int
+        Further classifier hyperparameters (:class:`experiments.vqc.VQCClassifier`).
 
     Returns
     -------

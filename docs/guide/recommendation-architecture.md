@@ -131,7 +131,7 @@ flowchart LR
 | pauli_feature_map | -- | -- | -- | -- | 12 | -- | -- |
 | data_reuploading | -- | -- | -- | -- | 8 | -- | -- |
 | hardware_efficient | -- | -- | -- | -- | -- | -- | -- |
-| amplitude | -- | -- | -- | -- | -- | -- | -- |
+| amplitude | -- | -- | -- | 3 | -- | -- | -- |
 | qaoa | -- | -- | -- | -- | -- | -- | -- |
 | hamiltonian | -- | -- | -- | -- | -- | -- | -- |
 | trainable | -- | -- | -- | -- | -- | -- | YES |
@@ -145,7 +145,11 @@ flowchart LR
 
     `min_features` and `max_features` are not symmetric. `min_features` is a
     **constructor** limit — below it the encoding raises, so recommending it
-    would hand back a name the caller cannot build. `max_features` is usually
+    would hand back a name the caller cannot build. The exception is
+    `amplitude`, which builds from one feature but starts at three here: one or
+    two features fit on a single qubit, where normalisation leaves at most
+    their ratio, and the benchmark's two-feature classifiers are at chance on
+    `circles` and `xor`. `max_features` is usually
     **advisory**: the ceiling past which an encoding stops being practical,
     deliberately set well below what the constructor still accepts (it builds
     fine one feature above the stated max for all of `higher_order_angle`,
@@ -358,13 +362,17 @@ flowchart TD
     L5 -- "custom_pauli" --> PFM([pauli_feature_map])
     L5 -- "none" --> L6{"<b>Level 6</b><br/>priority?"}
 
-    L6 -- "speed / trainability" --> L6A{"n_features?"}
+    L6 -- "speed" --> L6A{"n_features?"}
+    L6 -- "trainability" --> L6C{"n_features?"}
     L6 -- "noise_resilience" --> L6B{"n_features?"}
     L6 -- "accuracy" --> L7{"<b>Level 7</b><br/>n_features?"}
 
     L6A -- "1 or 5 – 8" --> ANGLE([angle])
     L6A -- "2 – 4" --> HOA2([higher_order_angle])
     L6A -- "> 8" --> AMP2([amplitude])
+    L6C -- "1" --> ANGLE3([angle])
+    L6C -- "2" --> HOA4([higher_order_angle])
+    L6C -- "> 2" --> AMP4([amplitude])
     L6B -- "1" --> ANGLE2([angle])
     L6B -- "2 – 8" --> HOA3([higher_order_angle])
     L6B -- "> 8" --> AMP3([amplitude])
@@ -384,10 +392,13 @@ flowchart TD
     style PFM fill:#4a9,stroke:#333,color:#fff
     style ANGLE fill:#4a9,stroke:#333,color:#fff
     style ANGLE2 fill:#4a9,stroke:#333,color:#fff
+    style ANGLE3 fill:#4a9,stroke:#333,color:#fff
     style HOA2 fill:#4a9,stroke:#333,color:#fff
     style HOA3 fill:#4a9,stroke:#333,color:#fff
+    style HOA4 fill:#4a9,stroke:#333,color:#fff
     style AMP2 fill:#4a9,stroke:#333,color:#fff
     style AMP3 fill:#4a9,stroke:#333,color:#fff
+    style AMP4 fill:#4a9,stroke:#333,color:#fff
     style PFM2 fill:#4a9,stroke:#333,color:#fff
     style DRU2 fill:#4a9,stroke:#333,color:#fff
     style AMP fill:#4a9,stroke:#333,color:#fff
@@ -439,7 +450,7 @@ zz_feature_map      — max_features=12          → SURVIVES
 pauli_feature_map   — max_features=12          → SURVIVES
 data_reuploading    — max_features=8           → SURVIVES (6 <= 8)
 hardware_efficient  — no constraints           → SURVIVES
-amplitude           — no constraints           → SURVIVES
+amplitude           — min_features=3           → SURVIVES (6 >= 3)
 qaoa                — no constraints           → SURVIVES
 hamiltonian         — no constraints           → SURVIVES
 trainable           — requires trainable=True  → ELIMINATED (trainable=False)
@@ -476,7 +487,7 @@ amplitude           +0.048              —               -0.15 (deep), -0.08 (a
 Recommendation(
     encoding_name  = "hardware_efficient",
     explanation    = "Hardware-efficient encoding minimises gate decomposition overhead on "
-                     "real quantum devices [benchmark: rank 5/16; best accuracy 0.96 with a "
+                     "real quantum devices [benchmark: rank 4/16; best accuracy 0.96 with a "
                      "quantum kernel, features min-max scaled into [0, π]]",
     alternatives   = ["angle", "pauli_feature_map", "zz_feature_map"],
     confidence     = 0.70,

@@ -152,7 +152,7 @@
     "n_samples": 500,
     "input_range": [0.0, 6.283185307179586],
     "observable": "pauli_z",
-    "n_var_layers": 2
+    "n_var_layers": null
   },
   "output_dir": "experiments/results/raw/stage5_trainability"
 }

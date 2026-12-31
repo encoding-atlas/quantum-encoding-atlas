@@ -92,11 +92,11 @@ What selection changed, on the atlas's 16 encodings:
 
 | | VQC | Quantum kernel |
 |:---|---:|---:|
-| Mean accuracy gain over $[0, 2\pi]$ | +18.6 points | +13.9 points |
-| Kendall τ, selected vs $[0, 2\pi]$ ranking | 0.20 (p = 0.31) | 0.07 (p = 0.72) |
-| Encodings whose most-selected range is not $[0, 2\pi]$ | 14 | 15 |
+| Mean accuracy gain over $[0, 2\pi]$ | +17.4 points | +13.9 points |
+| Kendall τ, selected vs $[0, 2\pi]$ ranking | 0.37 (p = 0.052) | 0.07 (p = 0.72) |
+| Encodings whose most-selected range is not $[0, 2\pi]$ | 15 | 15 |
 
-The largest gains are exactly where the scan below predicts them: `iqp` rises from 0.536 to 0.917 VQC accuracy, `higher_order_angle` from 0.509 to 0.856, `basis` from 0.577 to 0.859. With the range selected, the ranking that $[0, 2\pi]$ produced barely survives.
+The largest gain is where the scan above predicts it: `iqp` rises from 0.551 to 0.940 VQC accuracy, followed by `higher_order_angle` (0.560 to 0.876) and `pauli_feature_map` (0.594 to 0.839). With the range selected, the VQC ranking that $[0, 2\pi]$ produced survives only weakly, and the kernel ranking not at all.
 
 The atlas records, for every encoding, the range its headline circuit selected most often — its *operating range* — and measures expressibility, entanglement and trainability **at that range**, so each property describes the regime its accuracy came from. Noise resilience is the exception: it is a ratio of capped expressibilities, which degenerates at narrow ranges, so it is compared at $[0, 2\pi]$ for every encoding. Every input-dependent quantity is also published at $[0, 2\pi]$ under a `_reference` name:
 
@@ -105,8 +105,8 @@ from encoding_atlas.atlas import atlas_metadata, get_encoding_profile
 
 iqp = get_encoding_profile("iqp")
 iqp.feature_range                          # (0.0, 0.785...) — [0, π/4]
-iqp.metric("vqc_accuracy")                 # selected range: 0.917
-iqp.metric("vqc_accuracy_reference")       # [0, 2π]: 0.536
+iqp.metric("vqc_accuracy")                 # selected range: 0.940
+iqp.metric("vqc_accuracy_reference")       # [0, 2π]: 0.551
 atlas_metadata()["feature_range_protocol"]["candidate_ranges"]
 ```
 
@@ -127,7 +127,7 @@ The scan answers it by recomputing the correlation at each range, with expressib
 
 **The sign reverses.** At the reference range the association is negative and significant, reproducing the direction the study reports. At $[0, \pi/2]$ it is positive and more significant.
 
-The benchmark's own answer, with each encoding at its selected range and expressibility measured there, is negative again: ρ = −0.69 (p = 0.013, 12 entangling encodings) against VQC accuracy. The two analyses differ in model (kernel against VQC), datasets and design — one fixed range for every encoding against each encoding at its own — and agree only that the association depends on the regime in which it is measured.
+The benchmark's own test puts each encoding at the range selected for it, measures expressibility there, and compares the 12 entangling encodings with VQC accuracy: ρ = −0.37 (p = 0.24). That is no significant association in either direction, so the atlas records H1 as *inconclusive*. Against kernel accuracy, across the 14 encodings with a recorded expressibility, ρ = +0.80 (p = 0.0006), in line with the scan's narrow ranges, although expressibility is measured at the VQC's range and the kernel often selects another. Whether expressibility helps depends on the regime in which it is measured.
 
 ```python
 from encoding_atlas.atlas import expressibility_accuracy_correlation

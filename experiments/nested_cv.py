@@ -157,8 +157,8 @@ def record_input_range(record: Mapping[str, Any]) -> FeatureRange:
 def reference_range_records(records: Sequence[Mapping[str, Any]]) -> list[Any]:
     """The records measured at the reference range ``[0, 2π]``.
 
-    Comparisons *across* configurations (reps scaling, depth correlations,
-    width invariance, H3, H4) are made within this one shared input regime:
+    Comparisons *across* configurations (reps scaling, depth correlations, H3,
+    H4) are made within this one shared input regime:
     only the benchmarked configurations are measured at the other ranges.
     """
     return [r for r in records if record_input_range(r) == REFERENCE_RANGE]

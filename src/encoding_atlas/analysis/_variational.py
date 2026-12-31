@@ -45,9 +45,15 @@ backward light cone commutes with the evolved observable, and its gradient is
 identically zero for every input state. With the classifier's ``Z₀`` read-out
 the CNOT chain's first gate has qubit 0 as *control*, which ``Z₀`` commutes
 with, so the light cone grows by one qubit per layer going backwards:
-``θ[l, q]`` is live exactly when ``q ≤ L - 1 - l``. For the benchmark's
-``L = 2`` that is three parameters at any width. :func:`live_parameter_mask`
+``θ[l, q]`` is live exactly when ``q ≤ L - 1 - l``. :func:`live_parameter_mask`
 identifies the live set for any observable.
+
+The same cone decides which part of the encoded state the read-out can see:
+qubits ``0 … L - 1`` and no others. With fewer layers than qubits, ``C`` is
+therefore independent of whatever the encoding wrote on the remaining qubits,
+for every ``θ``. For a product encoding that is a set of input features the
+model cannot use. ``L ≥ n`` is necessary and sufficient for the read-out to
+reach every qubit, so :func:`default_n_var_layers` uses one layer per qubit.
 
 Qubit ordering
 --------------
@@ -81,6 +87,8 @@ from encoding_atlas.core.exceptions import NumericalInstabilityError
 __all__ = [
     "VARIATIONAL_OBSERVABLES",
     "VariationalObservable",
+    "default_n_var_layers",
+    "resolve_n_var_layers",
     "variational_parameter_count",
     "apply_variational_circuit",
     "variational_expectation",
@@ -105,6 +113,71 @@ _Tensor = NDArray[np.complex128]
 
 # A gate is ("ry", layer, qubit) or ("cnot", control, target).
 _Gate = tuple[str, int, int]
+
+
+# Fewest layers the default read-out uses. One layer already reaches a single
+# qubit; two is what the benchmark has always used at that width.
+_MIN_DEFAULT_LAYERS: int = 2
+
+
+def default_n_var_layers(n_qubits: int) -> int:
+    """Number of layers of the benchmark's read-out: one per qubit, at least two.
+
+    This is the shallowest read-out whose ``Z₀`` expectation can depend on every
+    qubit of the encoded state (see *Light cone* in the module docstring), and
+    hence on every feature the encoding has written there.
+
+    Parameters
+    ----------
+    n_qubits : int
+        Circuit width, ``1 <= n_qubits``.
+
+    Returns
+    -------
+    int
+        ``max(2, n_qubits)``.
+
+    Raises
+    ------
+    ValueError
+        If ``n_qubits`` is not positive.
+    """
+    if n_qubits < 1:
+        raise ValueError(f"n_qubits must be positive, got {n_qubits}.")
+    return max(_MIN_DEFAULT_LAYERS, int(n_qubits))
+
+
+def resolve_n_var_layers(n_var_layers: object, n_qubits: int) -> int:
+    """Validate ``n_var_layers``, replacing ``None`` by the default for the width.
+
+    Parameters
+    ----------
+    n_var_layers : int or None
+        Requested number of layers; ``None`` selects
+        :func:`default_n_var_layers`.
+    n_qubits : int
+        Circuit width.
+
+    Returns
+    -------
+    int
+
+    Raises
+    ------
+    ValueError
+        If ``n_var_layers`` is neither ``None`` nor a positive integer.
+    """
+    if n_var_layers is None:
+        return default_n_var_layers(n_qubits)
+    if (
+        isinstance(n_var_layers, bool)
+        or not isinstance(n_var_layers, (int, np.integer))
+        or int(n_var_layers) < 1
+    ):
+        raise ValueError(
+            f"n_var_layers must be a positive integer or None, got {n_var_layers!r}."
+        )
+    return int(n_var_layers)
 
 
 def variational_parameter_count(n_qubits: int, n_var_layers: int) -> int:
